@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {beam} from "./js/mechanics.js";
+import {estimate} from "./js/manufacturing.js";
+const v={L:100,a:100,b:20,h:10,F:10,t:1,skin:1,infill:100,axis:"XY",material:"PLA",support:"cant"};
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+const end=beam(v);close(end.M,1000);close(end.stress,3);close(end.deflection,8/11);
+const mid=beam({...v,a:50,support:"simple"});close(mid.M,250);close(mid.deflection,1/22);
+assert.throws(()=>beam({...v,a:101}));assert.ok(beam({...v,axis:"Z"}).n<end.n);
+assert.ok(beam({...v,infill:20}).I<end.I);close(estimate(1000,600,.4,2,100,1.24,5,10,2).mass,1.24);
+console.log("Verificados momento, tensión, flecha, anisotropía, sección parcial, dominio y masa.");

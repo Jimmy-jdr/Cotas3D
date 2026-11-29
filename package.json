@@ -1,0 +1,21 @@
+{
+  "name": "cotas3d-pwa",
+  "version": "1.0.4",
+  "description": "",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "CC-BY-NC-ND-4.0",
+  "type": "module",
+  "dependencies": {
+    "@google/model-viewer": "^4.4.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "opentype.js": "^1.3.4",
+    "replicad": "^1.2.1",
+    "replicad-opencascadejs": "^1.2.1",
+    "three": "^0.187.0"
+  }
+}

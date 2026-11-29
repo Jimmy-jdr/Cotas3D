@@ -1,0 +1,19 @@
+Licencias de terceros incluidas. Las bibliotecas conservan sus licencias originales.
+
+replicad 1.2.1 — MIT — replicad.txt
+replicad-opencascadejs 1.2.1 — LGPL-2.1-only — replicad-opencascadejs.txt
+three 0.187.0 — MIT — three.txt
+fflate 0.8.3 — MIT — fflate.txt
+flatbush 4.9.0 — ISC — flatbush.txt
+opentype.js 2.0.0 — MIT — replicad-node_modules-opentype.js.txt
+@google/model-viewer 4.4.0 — Apache-2.0 — google-model-viewer.txt
+@monogrid/gainmap-js 3.7.3 — MIT — monogrid-gainmap-js.txt
+lit 3.3.3 — BSD-3-Clause — lit.txt
+lit-element 4.2.2 — BSD-3-Clause — lit-element.txt
+lit-html 3.3.3 — BSD-3-Clause — lit-html.txt
+@lit/reactive-element 2.1.2 — BSD-3-Clause — lit-reactive-element.txt
+DejaVu Sans — ver DejaVu.txt
+Código fuente del núcleo distribuido: https://github.com/sgenoud/replicad/tree/main/packages/replicad-opencascadejs
+OpenCascade.js: https://github.com/donalffons/opencascade.js
+Open CASCADE Technology: https://dev.opencascade.org/resources/licensing
+model-viewer incluye avisos de sus dependencias en vendor/model-viewer.min.js.

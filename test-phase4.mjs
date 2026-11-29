@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {inspect} from "./js/metrology.js";
+const inspect45=(m,U=null)=>inspect(45,m,44.90,45.10,U);
+const below=inspect45(44.85);assert.ok(Math.abs(below.delta+.15)<1e-9);
+assert.ok(Math.abs(below.relative+1/3)<1e-9);assert.ok(below.decision.startsWith("Fuera"));
+for(const m of [44.9,45,45.1])assert.ok(inspect45(m).decision.startsWith("Dentro"));
+assert.ok(inspect45(44.91,.03).decision.startsWith("Indeterminado"));
+assert.ok(inspect45(45,.03).decision.includes("dentro"));assert.ok(inspect45(45.3,.03).decision.includes("fuera"));
+assert.equal(inspect(5,4.95,null,null,null).decision,"Sin límites de aceptación");
+assert.throws(()=>inspect(5,4.95,4.9,null,null));assert.throws(()=>inspect45(45,-.1));
+console.log("Desviación, extremos inclusivos, zona indeterminada y entradas inválidas verificados.");

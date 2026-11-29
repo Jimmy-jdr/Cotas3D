@@ -1,1 +1,114 @@
-# Cotas3D
+# Cotas3D · 1.0.4
+
+© 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
+
+## Publicar por primera vez
+
+1. Descarga el ZIP y extráelo en tu ordenador. Abre la carpeta que contiene **index.html**.
+2. Entra en GitHub con la cuenta **Jimmy-jdr**. Abre el repositorio público **Cotas3D** o créalo si aún no existe.
+3. En la pestaña **Code**, elige **Add file → Upload files**. Arrastra el contenido extraído, incluidas las carpetas completas. Comprueba que **index.html**, **manifest.json** y **service-worker.js** quedan directamente en la raíz. Arrastrar el ZIP entero dejaría GitHub sin una página de inicio.
+4. Pulsa **Commit changes** y guarda los archivos en la rama **main**.
+5. En **Settings → Pages → Build and deployment**, elige **Deploy from a branch**, **main**, **/(root)** y **Save**.
+6. Cuando GitHub indique que la publicación ha terminado, abre https://jimmy-jdr.github.io/Cotas3D/. Pulsa **Abrir ejemplo**. Deberías ver una placa de **45 × 30 × 4 mm**, con seis agujeros avellanados.
+7. Espera al mensaje **Aplicación disponible sin conexión** antes de cerrar. La primera descarga incluye el motor geométrico, los modelos de ejemplo y las librerías. El archivo WASM incluido ocupa unos 22 MB antes de la compresión de transporte.
+8. En Android o en un navegador de escritorio compatible pulsa **Instalar aplicación**. En iPhone abre el enlace en Safari, pulsa **Compartir → Añadir a pantalla de inicio** y confirma. Para comprobar el modo sin conexión, desactiva la red, cierra y vuelve a abrir la aplicación, cambia una cota y exporta un STL.
+
+La aplicación está compilada. Estos pasos no requieren instalar Node ni ejecutar comandos. La apertura con doble clic sobre index.html no permite probar los módulos, el WASM y el service worker. GitHub Pages proporciona HTTPS.
+
+## La primera práctica
+
+Abre la placa de ejemplo. El **paso** es la distancia entre centros consecutivos. Los centros exteriores quedan a medio paso de los bordes. Por eso, con tres columnas y 15 mm de paso, el ancho es 45 mm. Cambia a cuatro columnas: la envolvente debe pasar a 60 × 30 × 4 mm. Deshaz el cambio. Para un agujero de 4 mm y avellanado de 8 mm a 90°, la profundidad del cono es (8 − 4)/2 = 2 mm. Desplaza la sección Z para ver el tramo cilíndrico y el asiento.
+
+En **Descargas** guarda JSON para recuperar tus parámetros. Abre el STEP en Fusion o FreeCAD y mide entre los centros. STEP transfiere sólidos B-rep en milímetros; el árbol de operaciones del generador queda en el código. Abre el 3MF en Bambu Studio y elige el perfil real de impresora, boquilla y material antes de laminar. El archivo contiene geometría y colocación en placa. El STL binario se interpreta en mm. ZIP reúne JSON, STEP, STL y 3MF del mismo diseño.
+
+## La galga de holguras
+
+Abre **Calidad → Diseñar galga**. Se producen dos sólidos con base en Z=0, el pasador de Ø 5 mm y una placa con diez taladros. El grabado de referencia se materializa en **relieve**. Las cifras expresan holgura **diametral**, de 0,05 a 0,50 mm en pasos de 0,05. Por ejemplo, 0,20 significa taladro nominal de Ø 5,20 para pasador nominal de Ø 5,00. El juego radial teórico es 0,10 mm por lado. No confundas este juego intencionado con la tolerancia admisible de una medida.
+
+Imprime ambos en el mismo trabajo, sin reescalar. Mide el pasador con el calibre y prueba los agujeros en orden. Registra material, orientación y altura de capa. En **Calidad** selecciona la holgura elegida y pulsa **Guardar en el diseño**. El ajuste queda en el JSON y en el navegador. Las cotas explícitas de las piezas de nivel 1 se mantienen como las introdujo el alumno.
+
+## Realidad aumentada
+
+El visor convierte mm a metros y usa escala fija. Abre Diseño, espera a que el sólido esté listo, pulsa **Ver en realidad aumentada** y luego el botón del visor. Autoriza la cámara si el dispositivo la solicita. La escala nominal es 1:1; contrasta, por ejemplo, el largo de la placa con una regla sobre la mesa.
+
+- Android compatible: WebXR muestra diseños editados. Los seis ejemplos predeterminados tienen además GLB publicados para Scene Viewer. Scene Viewer necesita una URL recuperable por la aplicación nativa. Para cotas editadas, esta entrega utiliza WebXR en Android. Un dispositivo que solo admita Scene Viewer puede abrir los ejemplos predeterminados.
+- iPhone compatible: model-viewer genera el USDZ para Quick Look al abrir la RA. Un PC y los dispositivos sin RA conservan el visor 3D. La disponibilidad externa de los servicios de RA depende del teléfono. El modo sin conexión verificado corresponde al diseño y la exportación local.
+- La vista explosionada separa el pasador para inspección. Las exportaciones y la RA usan la disposición de fabricación. El plano de sección y la transparencia de inspección no eliminan material del sólido.
+
+## Cambiar la identidad visual
+
+Sustituye los archivos dentro de **icons/** manteniendo nombre y formato:
+
+| Archivo | Preparación |
+|---|---|
+| logo.svg | Logotipo horizontal con marca y símbolo. El original tiene proporción 590:180 y letras trazadas. |
+| icon-192.png | Icono cuadrado de 192 × 192 px. |
+| icon-512.png | Icono cuadrado de 512 × 512 px. También se usa como imagen de portada. |
+| icon-maskable-512.png | 512 × 512, opaco, con el fondo hasta el borde. Sitúa todos los elementos esenciales dentro del círculo central de radio 204,8 px (40 % del lado). Las esquinas pueden recortarse. |
+| apple-touch-icon.png | 180 × 180, fondo opaco. iOS aplica la máscara del sistema. |
+| favicon.ico | Icono multirresolución para las pestañas del navegador. Se incluyen 16, 32 y 48 px. |
+
+**symbol.svg** es el original editable del pictograma. Las PNG con nombres de piezas son imágenes de las plantillas. Las variables de color están al principio de **styles.css**; cambia también los colores del manifiesto y el meta theme-color si cambias la barra del navegador.
+
+Para renovar iconos sin recompilar, cambia también el identificador de caché al principio de **service-worker.js** (por ejemplo, añade "-logo2" al final de CACHE). Publica los archivos juntos. Abre la web con conexión y acepta **Nueva versión disponible**. Si el lanzador del teléfono retiene el icono anterior, guarda antes tu JSON, elimina el acceso instalado y vuelve a añadir la web. Borrar los datos del sitio elimina los diseños conservados en ese navegador.
+
+## Organización y mantenimiento
+
+- **js/config.js** reúne nombre, autoría, contacto, versión, último código Safe Creative y sitio GoatCounter. Los identificadores sin facilitar están vacíos. Las estadísticas se incorporarán en la fase 8. La interfaz consulta esta configuración en tiempo de ejecución. El manifiesto, la caché y el arte del logotipo son recursos estáticos.
+- **js/templates.js** contiene esquemas, valores iniciales y validación. **js/cad.js** genera sólidos con replicad. **js/worker.js** los calcula en segundo plano. **js/view.js** controla cámara, malla, placa y sección. **js/exports.js** escribe STL, 3MF, GLB y ZIP. **js/ui.js** gestiona el estado, navegación y guardado.
+- **app.js** y **js/engine.js** son los módulos ya empaquetados para publicación. En **vendor/** se distribuyen el runtime, WASM y fuente tipográfica. **models/** contiene los GLB de los ejemplos; **licenses/** incluye el texto legal y avisos de terceros.
+- Para modificar el código, instala Node 22 o superior. Desde esta carpeta ejecuta `npm ci --legacy-peer-deps` y `npm run build`. Para comprobarlo localmente puedes usar `python -m http.server 8000` y abrir http://localhost:8000. El proceso genera los dos módulos empaquetados, el manifiesto y la caché con una huella del contenido. Para una nueva versión aumenta **PROJECT.version** antes de compilar.
+- Para incorporar una plantilla sencilla, toma **casquillo** como ejemplo mínimo: declara su identificador, objetivo y parámetros, añade la operación B-rep en **generate**, valida las restricciones dimensionales y devuelve una lista de objetos con nombre y sólido. Añade su miniatura y GLB base, actualiza las pruebas y recompila. Ejemplo: una arandela de Ø 20/8 × 2 tiene un volumen teórico de π × (10² − 4²) × 2 = 527,79 mm³. Contrasta la medida en el CAD receptor.
+- Para una publicación posterior, conserva los nombres de recursos, sube el contenido del ZIP nuevo a la raíz y repite la comprobación con el sitio actualizado. Exporta los JSON personales antes de borrar datos o cambiar de navegador.
+
+## Alcance y registro de cambios
+
+**1.0.1 · Primera entrega publicable.** Se adopta 1.0.1 para identificar el primer ZIP incremental. Incluye instalación y actualización, funcionamiento local tras precarga, nueve pestañas, seis plantillas/ejemplos con lecciones de iniciación, selección de placa, parámetros guardados, deshacer/rehacer, giro manual en Z y orientación de impresión predeterminada con base plana. No se aplica un optimizador de orientación arbitraria. El indicador de envolvente comprueba el volumen nominal rectangular; Bambu Studio comprueba las exclusiones del equipo. En H2D se usa el volumen de una boquilla (325 × 320 × 325 mm). Comprueba el perfil y el cabezal seleccionado.
+
+**Entregas previstas.** Fase 2, análisis de laminado y resistencia. Fase 3, planos normalizados. Fase 4, metrología, historial de calibración y probeta de puentes/voladizos. Fase 5, componentes y niveles 2–3. Fase 6, nivel 4 con la caja térmica. Fase 7, ejercicios y retos. Fase 8, manual y fichas en PDF, estadísticas y herramientas de difusión. Las pestañas reservadas muestran su estado. Esta versión no emite dictámenes resistentes ni conformidad con normas de dibujo.
+
+## Referencias técnicas
+
+- [Publicar desde una rama en GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+- [Iconos y zona segura de una PWA, MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Define_app_icons)
+- [Núcleo CAD replicad](https://replicad.xyz/) y [fuentes de OpenCascade.js](https://github.com/donalffons/opencascade.js)
+- [model-viewer: ejemplos de RA y fijación de escala](https://modelviewer.dev/examples/augmentedreality/)
+- [Bambu Lab H2D: ficha técnica](https://cdn1.bambulab.com/documentation/h2d/en/H2D_Laser_Full_Combo_20250305.pdf) y [A1 mini: especificaciones](https://bambulab.com/en/a1-mini/tech-specs)
+- [Especificación del formato 3MF](https://github.com/3MFConsortium/spec_core)
+- [Licencia del proyecto, texto oficial en español](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.es). Se incluye copia local en licenses/licencia.html. Las licencias propias de las bibliotecas se detallan en licenses/index.txt.
+
+## Versión 1.0.2 · Fabricación y cálculos
+
+Publica todo este ZIP siguiendo los pasos anteriores. La versión incluida sustituye los módulos de la 1.0.1 y conserva el formato de sus diseños. Abre el sitio con conexión y acepta la actualización para renovar el contenido sin conexión. No necesitas volver a instalar la PWA.
+
+**Fabricación.** Abre un diseño, cambia el eje vertical en el comparador y desplaza la capa o reproduce la secuencia. La sección corresponde a la geometría CAD. Los candidatos a puentes se buscan comparando la capa actual con la anterior, en líneas de muestreo en X e Y. Se marca la luz mayor de 20 mm con material apoyado en ambos extremos. El muestreo puede omitir puentes diagonales o estrechos. El resultado depende también de las trayectorias del laminador. Las orientaciones alternativas son de estudio. La resistencia comparada supone esfuerzo longitudinal en X; la probeta de referencia aparece seleccionada en Cálculos.
+
+**Cálculos.** Ajusta densidad, relleno, perímetros y caudal para el consumo. Para flexión, selecciona el filamento de referencia, la dirección, los apoyos y la sección resistente. La sección se introduce manualmente; identifica qué tramo de la pieza se puede idealizar como viga. Abre el informe y usa «Imprimir informe / Guardar PDF». Las hipótesis, referencias y ejemplos numéricos están en metodo.html, accesible sin conexión. Los enlaces externos requieren red. El análisis de interferencias de componentes se integrará al incorporar su geometría en fase 5. Los avisos de debilidad de esta entrega se limitan a dimensiones y casos de flexión, sin un mapa general de tensiones.
+
+La plantilla «Probeta de flexión» permite imprimir una barra rectangular. Sus cotas de ancho y canto alimentan el cálculo. Introduce la luz efectiva según el montaje; en un voladizo deja material para sujetar la probeta. Los ajustes de la fase 2 se guardan con el JSON del diseño. Para repetir las comprobaciones numéricas ejecuta `node test-phase2.mjs` desde la raíz.
+
+## Versión 1.0.3 · Plano de fabricación
+
+Sube todo el contenido del ZIP a la raíz de la rama publicada, incluidas las carpetas **ejemplos**, **js** y **vendor**. Espera a que GitHub Pages termine el despliegue y acepta la actualización. Comprueba el pie v1.0.3. Los JSON de las fases anteriores siguen siendo válidos.
+
+1. En Inicio abre el ejemplo de placa y entra en Plano. Selecciona A4 horizontal y escala 2:1. Activa el perfil derecho o las ocultas si aportan información.
+2. Completa autor, grupo, fecha, revisión y material. Indica una referencia de tolerancias generales y su clase solo si el ejercicio las establece. La holgura del diseño se conserva como parámetro aparte.
+3. Descarga el PDF y el DXF. El PDF es vectorial y lleva el formato físico de la hoja. Al imprimir, selecciona tamaño real. El DXF contiene vistas, cotas, marco y texto en espacio modelo; la geometría de la pieza siempre está en mm a 1:1. Las líneas de cota y sus textos son entidades gráficas independientes. Para cambiar el valor de una cota, modifica el diseño y regenera el plano.
+4. Para la galga, selecciona placa o pasador. Desde Descargas, el ZIP del diseño incluye los planos de cada sólido junto con STEP, STL, 3MF y JSON. Si el formato o la escala elegidos no caben, usa escala automática.
+5. Comprueba la placa cambiando el número de columnas de tres a cuatro. Debe pasar de 45 a 60 mm de longitud. En ejemplos/ se adjuntan las dos salidas de la placa original.
+
+**Método.** El worker proyecta las aristas del B-rep mediante eliminación de líneas ocultas de OpenCascade. Líneas y circunferencias completas conservan entidades nativas en DXF. Para el resto de curvas se usa subdivisión adaptativa. El corte de la placa y su rayado se construyen con las dimensiones de la matriz y del asiento cónico de la plantilla. No es un seccionador universal para sólidos arbitrarios. Las reglas de acotación son específicas de cada plantilla. El cálculo de cabida verifica el espacio reservado para las vistas; revisa visualmente cada salida, especialmente con escalas pequeñas. La metodología y las referencias están disponibles en **dibujo.html**.
+
+## 1.0.4 · Calidad y organización en cinco áreas
+
+Actualiza el sitio subiendo el contenido completo del ZIP a la raíz de Jimmy-jdr/Cotas3D. Espera al despliegue, acepta la actualización y comprueba el pie v1.0.4. Las indicaciones anteriores que nombran las nueve secciones se corresponden ahora con estos recorridos:
+
+| Área | Apartados |
+|---|---|
+| Taller | Inicio, Diseño |
+| Fabricación | Placa, capas y orientaciones |
+| Ingeniería | Cálculos, Plano, Calidad |
+| Aula y descargas | Descargas, Ejercicios |
+| Acerca de | Autoría, licencia y cambios |
+
+Práctica inicial: abre la placa de ejemplo y sigue Ingeniería → Calidad → Guía práctica. Se incluyen selección gráfica de cotas, desviación con signo y magnitud, límites de especificación opcionales, incertidumbre opcional, perfiles con historial y gráfica, y una probeta CAD para puentes y voladizos. Exporta el historial JSON desde Calidad antes de borrar los datos de tu navegador. El diseño JSON conserva la configuración del perfil; el historial de ensayos tiene su propia descarga. El manual integral del proyecto sigue previsto para la fase 8.
