@@ -1,3 +1,4 @@
+import {thermalDims} from "./advanced-designs.js";
 // Numerical comparisons use a sub-nanometre guard only for binary rounding.
 export function inspect(nominal,measured,low,high,U){
  if(!Number.isFinite(nominal)||nominal<=0||!Number.isFinite(measured)||measured<=0)throw Error("Introduce una medida positiva en mm.");
@@ -39,7 +40,21 @@ export function features(s,meshes){
  if(s.id==="escuadra")dim("slot","Ancho del coliso",v.slot,[v.length*.5,v.width*.23-v.slot/2],[v.length*.5,v.width*.23+v.slot/2],"XY","interior");
  if(s.id==="engranaje")dim("face","Ancho de dentado",v.height,[0,0],[0,v.height],"XZ","altura");
  if(s.id==="bisagra")dim("leafspan","Longitud axial",v.height,[0,0],[0,v.height],"XZ","altura");
- if(!items.length||s.placements||["organizador","caja","corredera","escuadra","bisagra","engranaje","abrazadera"].includes(s.id)){
+ if(s.id==="termica"){
+ const {divide,D}=thermalDims(v),x=divide+v.wall;
+ dim("air","Separación entre tabiques",v.air,[x,D*.3],[x+v.air,D*.3],"XY","interior");
+ dim("pass","Ancho del paso de hilos",v.pass,[x,D/2-v.pass/2],[x,D/2+v.pass/2],"XY","interior");
+ }
+ if(s.id==="garita"){
+ diameter("rod","Paso de varilla en la base",v.rod,v.dia/2-11.5,0);
+ dim("pitchZ","Altura del plato con separador",v.spacing,[v.dia+4,0],[v.dia+4,v.spacing],"XZ","altura",1);
+ }
+ if(s.id==="carril"){
+ const e=v.rail/2+v.gap,y=2.8+v.arm+.3;
+ dim("jaw","Luz interior entre patillas",2*e,[-e,y],[e,y],"XY","interior");
+ dim("tips","Boca entre dientes",v.rail-2*v.catch,[-v.rail/2+v.catch,y+v.lip+v.gap],[v.rail/2-v.catch,y+v.lip+v.gap],"XY","interior");
+ }
+ if(!items.length||s.placements||["organizador","caja","corredera","escuadra","bisagra","engranaje","abrazadera","termica","garita","carril"].includes(s.id)){
  for(const [i,m] of meshes.entries()){const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
  for(let j=0;j<m.vertices.length;j++){const k=j%3;low[k]=Math.min(low[k],m.vertices[j]);high[k]=Math.max(high[k],m.vertices[j])}
  dim("ancho"+i,m.name+" · extensión X",high[0]-low[0],[low[0],(low[1]+high[1])/2],[high[0],(low[1]+high[1])/2],"XY","longitud",i);

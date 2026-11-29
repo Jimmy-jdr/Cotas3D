@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122c32">
+  <title>Montaje y ensayo de las piezas de nivel 4</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .guia { max-width: 78ch; margin-inline: auto; padding: 1rem clamp(.9rem, 4vw, 2.2rem) 2rem; overflow-wrap: break-word }
+    .guia h1 { font-size: clamp(2rem, 7vw, 3.2rem); margin-block: .5em }
+    .guia h2 { margin: 1.8em 0 .5em; border-bottom: 1px solid var(--line); padding-bottom: .25em }
+    .guia h3 { margin: 1.2em 0 .3em; font-size: 1.05rem }
+    .guia ul,.guia ol { padding-inline-start: 1.4em }
+    .guia li { margin-block: .5em }
+    @media print {
+      body main.guia > :not(#cálculos) { display: block !important }
+      body main.guia > .volver { display: none !important }
+      .guia { padding: 0; max-width: none }
+      .guia h2,.guia h3 { break-after: avoid }
+    }
+  </style>
+</head>
+<body>
+<main class="guia">
+  <a class="volver" href="../">Volver al taller</a>
+  <h1>Montaje y ensayo de las piezas de nivel 4</h1>
+  <p>Las tres plantillas plantean problemas distintos. En la caja interesa cuánto cambia la lectura del sensor al calentar la electrónica. En la garita interesa cómo influyen el sol y la ventilación. En el soporte interesa si el clip encaja en el carril real y retiene la carga después de varios montajes.</p>
+  <ol>
+    <li><a href="#caja">Caja de dos cámaras para ESP32 y DHT22</a></li>
+    <li><a href="#garita">Garita de platos para el sensor</a></li>
+    <li><a href="#carril">Soporte con clip para carril de 35 mm</a></li>
+  </ol>
+  <p>Elige la plantilla en <strong>Taller</strong>. Antes de imprimir, guarda el diseño en JSON, revisa la sección y abre el 3MF en Bambu Studio. Recorre las capas de las ranuras, los apoyos y los taladros. Conserva el perfil de laminado y anota orientación, material y boquilla para reproducir el ensayo.</p>
+
+  <h2 id="caja">1. Caja de dos cámaras para ESP32 y DHT22</h2>
+  <p>La doble pared con aire intermedio y la tapa local de la electrónica limitan la comunicación directa entre cámaras. El cableado, el fondo común y las aberturas siguen ofreciendo caminos de transferencia de calor. El efecto sobre la lectura se mide con el montaje completo.</p>
+  <h3>Del calibre al montaje</h3>
+  <ol>
+    <li>Mide el ancho y largo reales del DevKit de 30 pines, los salientes, la altura del conjunto y la posición del USB-C desde una misma cara de referencia. Mide también el enchufe con su sobremolde y el espacio que necesita al introducirlo. Los DevKit vendidos con el mismo nombre pueden montar conectores distintos.</li>
+    <li>Mide el DHT22 que vas a instalar, incluidos placa auxiliar, terminales y cables. Como referencia, el dibujo del AM2302 de Aosong indica 15,4 × 25,3 × 7,8 mm para su cuerpo. Un módulo en placa requiere medir también su envolvente. <a href="https://aosong.com/uploadfiles/2025/04/20250417105409216.pdf">Aosong, manual del AM2302, figura 1</a>.</li>
+    <li>Comprueba en sección la salida del conector, el paso bajo para los cables entre cámaras, la salida del aire de la electrónica y la posición de la rejilla sobre el sensor. Elige ranuras, agujeros o hexágonos. La abertura mínima de diseño es de 1,5 mm en esta actividad. Comprueba el paso libre impreso con una galga apropiada.</li>
+    <li>Imprime una muestra del cierre con la misma orientación que tendrá en la caja. Con pestañas, comprueba montaje y apertura repetidos. Con insertos M3, toma diámetro del taladro, profundidad y pared de la ficha del inserto adquirido y comprueba que el tornillo permite apretar la tapa antes de hacer tope en el fondo. M3 identifica la rosca. Por ejemplo, existen insertos comerciales M3 de 5,7 mm y de 4 mm de largo. <a href="https://cnckitchen.store/products/heat-set-insert-m3-x-5-7-100-pieces">CNC Kitchen M3 × 5,7</a> · <a href="https://cnckitchen.store/products/made-for-voron-gewindeeinsatz-threaded-insert-m3x5x4-100-stk-pcs">CNC Kitchen M3 × 4, serie VORON</a>.</li>
+    <li>Apoya el DevKit en los cuatro apoyos de borde. Coloca el DHT22 en su cuna dejando libres sus ranuras. Las parejas de ranuras del fondo admiten bridas pequeñas para sujetar ambos componentes. Asienta la tapa interior en los resaltes antes de colocar la superior. Guía los cables por el paso inferior y verifica que ninguna tapa los pellizca. Enchufa y desenchufa el USB-C antes de cerrar. Si usas las orejetas, presenta también el conjunto contra la pared prevista para comprobar el acceso y la ventilación.</li>
+  </ol>
+  <h3>¿Qué diferencia de temperatura introduce la caja?</h3>
+  <p>Fija el mismo programa de trabajo del ESP32, su alimentación, la orientación de la caja y la posición de un termómetro independiente en el aire que entra. Haz una serie con el DHT22 cerca del ESP32 y otra con el mismo sensor en su compartimento, con la caja cerrada. Define y anota cómo reconocerás el régimen estable. Repite ambas configuraciones en orden inverso para detectar cambios del ambiente. El AM2302 especifica al menos 2 s entre lecturas. <a href="https://aosong.com/uploadfiles/2025/04/20250417105409216.pdf">Aosong, tabla de características eléctricas</a>.</p>
+  <p>Para cada par simultáneo calcula <strong>ΔT = T<sub>sensor</sub> − T<sub>referencia</sub></strong>. Resume la media de ΔT y su dispersión durante el intervalo estable. Ejemplo ficticio con referencia a 22,0 °C en ambas series: 24,1 °C junto a la placa da +2,1 °C y 22,6 °C en su cámara da +0,6 °C. La diferencia entre esos dos sesgos respecto a la referencia es 1,5 °C. Para interpretar tu ensayo, contrasta la diferencia con la resolución, la incertidumbre de la referencia y la repetibilidad observada.</p>
+
+  <h2 id="garita">2. Garita de platos para el sensor</h2>
+  <p>Los platos proyectan sombra sobre el sensor y los huecos laterales permiten circular al aire. Aumentar la separación favorece la circulación y también puede abrir un camino directo a la radiación o a las gotas. El capítulo sobre temperatura de la Guía OMM n.º 8 trata los abrigos y la exposición del termómetro. Las dimensiones de esta plantilla son variables de un prototipo didáctico. <a href="https://community.wmo.int/site/knowledge-hub/programmes-and-initiatives/instruments-and-methods-of-observation-programme-imop/guide-instruments-and-methods-of-observation-wmo-no-8-0">OMM, volumen I, capítulo 2</a>.</p>
+  <ol>
+    <li>Elige el número, el diámetro y la separación de los platos. Comprueba en sección que hay altura para el sensor y su cable. Monta el sensor centrado, sin contacto con una superficie calentada por el sol, y comprueba el solape mirando a través de los huecos desde varias inclinaciones.</li>
+    <li>En la placa, los platos descansan sobre la cara plana. Para montarlos invierte cada plato y el techo, con el alero y los tres separadores hacia abajo. Pasa tres varillas M3 por la base, los platos y el techo. Añade arandelas y tuercas y comprueba el paso de agua junto a las varillas. El paso vertical se mide entre caras equivalentes de platos consecutivos.</li>
+    <li>Imprime un par de platos y comprueba la separación real, la alineación y el paso del aire. Ensambla la cubierta superior y los platos en el orden previsto. Con la electrónica retirada, prueba salpicaduras desde varios ángulos con papel absorbente en la posición del sensor y anota las condiciones. Esta prueba solo informa sobre el prototipo ensayado.</li>
+    <li>Para comparar dos separaciones, mantén el color, el material, la posición, el sensor y la altura. Registra hora, sol o sombra, viento y lecturas simultáneas de una referencia protegida y ventilada. Compara periodos semejantes y repite. Un sensor expuesto directamente al sol puede servir para mostrar el efecto de la radiación, pero también recibe calor y distorsiona la comparación si lo usas como referencia ambiental.</li>
+  </ol>
+
+  <h2 id="carril">3. Soporte con clip para carril de 35 mm</h2>
+  <p>La referencia española de montaje mecánico sobre carriles es <strong>UNE-EN 60715:2017</strong>. El catálogo de AENOR la indica en vigor, idéntica a EN e IEC 60715:2017. La norma trata la compatibilidad de montaje. La capacidad de carga y la durabilidad del clip FDM se determinan para el material, orientación y ejemplar impresos. <a href="https://tienda.aenor.com/p/norma-une-en-60715-2017-n0059314">Ficha de UNE-EN 60715:2017</a> · <a href="https://webstore.iec.ch/en/publication/29026">Ficha de IEC 60715:2017</a>.</p>
+  <p>En el carril Phoenix Contact 0807012 el ancho exterior es de 35 mm, la altura de 7,5 mm y la chapa de 1 mm. La referencia 1206586 conserva 35 mm de ancho y alcanza 15 mm de altura con otro perfil de borde. Mira el dibujo de la referencia instalada y mide su ala en el punto de enganche. <a href="https://www.phoenixcontact.com/en-us/products/din-rail-ns-35-75-perf-1000mm-0807012?type=pdf">Phoenix Contact 0807012, dibujo acotado</a> · <a href="https://www.phoenixcontact.com/en-us/products/din-rail-ns-3515-zn-unperf-2000mm-1206586?type=pdf">Phoenix Contact 1206586, dibujo acotado</a>.</p>
+  <ol>
+    <li>Trabaja en banco con un tramo de carril suelto y fijado. Mide el ancho sobre las alas, su espesor y el espacio bajo el borde. Selecciona la holgura y el espesor del clip. Comprueba en la vista de sección que el gancho puede pasar el borde y asentarse debajo.</li>
+    <li>Imprime el soporte y anota la orientación de las capas respecto a la flexión. Engancha primero un borde y presiona hasta que asiente el otro. Comprueba a mano si hay juego, deformación residual o grietas. Repite con una segunda holgura conservando los demás ajustes.</li>
+    <li>Define antes del ensayo un número de ciclos y una carga de prueba adecuados al montaje de aula. Con un dinamómetro alineado en la dirección de extracción, registra la fuerza de liberación antes y después de los ciclos, además de la dirección de tiro. Observa también el deslizamiento longitudinal. Son modos de fallo diferentes.</li>
+    <li>Para interpretar la prueba, identifica el primer fallo y el estado posterior del clip. La pieza sirve para prácticas de montaje en banco. Una fuerza de extracción medida una vez resulta insuficiente para asignar una carga de servicio o autorizar su empleo como soporte de aparamenta en una instalación.</li>
+  </ol>
+  <h2>Qué entregar</h2>
+  <p>Conserva el JSON del diseño, el 3MF utilizado, una foto del montaje, las referencias de los componentes y una tabla con valor nominal, valor medido, unidad, instrumento y condiciones. En <strong>Ingeniería</strong> puedes registrar las cotas críticas de la pieza. Adjunta las series térmicas o de fuerza por separado, identifica el cambio que introducirías y repite una medición después de corregir la pieza.</p>
+</main>
+</body>
+</html>

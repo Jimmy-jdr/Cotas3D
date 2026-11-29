@@ -1,3 +1,4 @@
+import {advancedCad} from "./advanced-cad.js";
 import {levelCad} from "./level-cad.js";
 import {draw,makeCylinder, makeBox, sketchCircle, sketchPolysides, sketchText} from "replicad";
 const cylinder=(r,h,x=0,y=0,z=0)=>makeCylinder(r,h,[x,y,z]);
@@ -7,7 +8,7 @@ function centeredText(text,size,h,x,y,z){
  return shape.translate(x-center[0],y-center[1],z);
 }
 export function generate(id,v,placements){
- const advanced=levelCad(id,v,placements);if(advanced)return advanced;
+ const advanced=advancedCad(id,v) || levelCad(id,v,placements);if(advanced)return advanced;
  const h=v.height, named=(name,shape)=>[{name,shape}];
  if(["arandela","casquillo","hex"].includes(id)){
  const blank=id==="hex"?sketchPolysides(v.flat/Math.sqrt(3),6).extrude(h):cylinder(v.outer/2,h);

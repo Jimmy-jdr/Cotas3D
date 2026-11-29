@@ -1,3 +1,4 @@
+import {thermalDims} from "./advanced-designs.js";
 import {layout} from "./catalog.js";
 import * as T from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
@@ -40,8 +41,15 @@ export function createView(host){
  const refs=new T.Group();scene.add(refs);
  function references(s){
  for(const m of refs.children.slice()){m.geometry.dispose();m.material.dispose();refs.remove(m)}
- if(s.id==="carcasa"){const v=s.values,L=layout(s.placements,v.margin,v.wall);refs.rotation.copy(group.rotation);refs.position.copy(group.position);
+ const v=s.values;refs.rotation.copy(group.rotation);refs.position.copy(group.position);
  function block(x,y,z,w,d,h,color,opacity){const geo=new T.BoxGeometry(w,d,h),mat=new T.MeshStandardMaterial({color,transparent:true,opacity});const mesh=new T.Mesh(geo,mat);mesh.position.set(x+w/2,y+d/2,z+h/2);refs.add(mesh)}
+ if(s.id==="termica"){
+ const {boardX,boardY,sensorX,sensorY}=thermalDims(v);
+ block(boardX,boardY,v.wall+v.stand,v.boardL,v.boardW,1.6,0xd89935,.9);
+ block(boardX,boardY,v.wall+v.stand+1.6,v.boardL,v.boardW,v.boardH-1.6,0xe2ac4d,.25);
+ block(sensorX,sensorY,v.wall,v.sensorW,v.sensorL,v.sensorH,0x5779af,.7);
+ }
+ if(s.id==="carcasa"){const L=layout(s.placements,v.margin,v.wall);
  for(const p of L.parts){const c=p.component,z=v.wall+v.stand;if(p.holes.length){
  const outline=new T.Shape();outline.moveTo(p.x,p.y);outline.lineTo(p.x+p.w,p.y);outline.lineTo(p.x+p.w,p.y+p.d);outline.lineTo(p.x,p.y+p.d);outline.closePath();
  for(const [hx,hy] of p.holes){const rad=Math.min(1.3,hx-p.x,p.x+p.w-hx,hy-p.y,p.y+p.d-hy);if(rad>.1){const hole=new T.Path();hole.absarc(hx,hy,rad,0,Math.PI*2,true);outline.holes.push(hole)}}

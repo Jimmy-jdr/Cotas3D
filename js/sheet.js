@@ -89,6 +89,9 @@ export function sheet(project,state,opt){
  if(id==="organizador")notes.push(v.cols+" columnas × "+v.rows+" filas; divisores y base "+fmt(v.wall)+" mm.");
  if(id==="escuadra")notes.push("Dos colisos de ancho "+fmt(v.slot)+" mm; nervio y alas de espesor "+fmt(v.wall)+" mm.");
  if(id==="puente")notes.push("Luz "+fmt(v.span)+" mm; altura libre "+fmt(v.height)+" mm; cara inclinada "+fmt(v.angle)+"° desde la vertical.","Pilares de 4 mm; base y tablero de 2 mm; profundidad 10 mm.");
+ if(id==="termica")notes.push(...(opt.index===0?["Cámara entre tabiques "+fmt(v.air)+" mm · paso de hilos "+fmt(v.pass)+" × 3,5 mm.","Ventana USB "+fmt(v.usbW)+" × "+fmt(v.usbH)+" mm."]:opt.index===1?["Rejilla de "+v.grille.toLowerCase()+" · abertura "+fmt(v.opening)+" mm.","Cierre "+v.fasten+"."]:["Tapa interior independiente · espesor "+fmt(v.wall)+" mm."]));
+ if(id==="garita")notes.push("Tres pasos Ø"+fmt(v.rod)+" mm a 120° sobre círculo Ø"+fmt(v.dia-23)+" mm.","Conjunto: "+v.count+" platos intermedios · paso vertical "+fmt(v.spacing)+" mm.");
+ if(id==="carril")notes.push("Carril medido "+fmt(v.rail)+" mm · ala "+fmt(v.lip)+" mm.","Holgura por lado "+fmt(v.gap)+" mm · solape del diente "+fmt(v.catch)+" mm.");
  if(id==="viga")notes.push("Sección rectangular constante.");
  rect(20,10,W-30,H-20,"MARCO");
  const right=W-10;line([20,47],[right,47],"MARCO");

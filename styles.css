@@ -3,3 +3,25 @@
 #paper{background:#dae2dd;border:1px solid var(--line);margin:1em 0;overflow:auto}#paper svg{display:block;width:100%;min-width:620px;height:auto}#sheetFields{margin-top:0}
 .subsections{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}.subsections [aria-current]{background:var(--accent);color:var(--onaccent)}#q-part,#q-plot{display:block;width:100%;max-width:640px;height:auto;border-radius:9px;margin:.7rem 0}#q-result{font-weight:bold}#q-table{overflow:auto;margin:1rem 0;max-height:360px}#q-table table{width:100%;border-collapse:collapse}#q-table td,#q-table th{padding:.4em;text-align:left;border-bottom:1px solid var(--line)}#calidad>article{margin-bottom:1rem}
 @media print{#subsections{display:none}}
+
+/* Keep every destination visible, including at narrow widths and increased text size. */
+nav{flex-wrap:wrap;overflow:visible}
+nav button{min-height:44px}
+@media(max-width:800px){
+ nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:3px max(8px,env(safe-area-inset-right)) 3px max(8px,env(safe-area-inset-left));gap:2px;align-items:stretch}
+ nav button{grid-column:span 2;min-width:0;padding:6px 2px;font-size:.88rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+ nav button:nth-child(n+4){grid-column:span 3}
+ nav button[aria-current]{background:var(--bg)}
+ .work,.work article,main section,article,.field>*{min-width:0}
+ .work{grid-template-columns:minmax(0,1fr)}
+ #viewport canvas{max-width:100%}
+ #paper svg{min-width:0}
+ #cards,.pinputs{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+ header,main,footer{padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right))}
+ main,footer,header{overflow-wrap:anywhere}
+ #comparison table,#q-table table{table-layout:fixed;width:100%}
+ #comparison td,#comparison th,#q-table td,#q-table th{padding:.28em .12em;font-size:.83rem;overflow-wrap:anywhere}
+ #q-table{max-height:none}
+ .field select,.pinputs select,article>label select{max-width:100%;min-width:0}
+ .field:has(select){grid-template-columns:minmax(0,1fr)}
+}

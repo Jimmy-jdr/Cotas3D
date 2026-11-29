@@ -1,6 +1,21 @@
-# Cotas3D · 1.0.5
+# Cotas3D · 1.0.6
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
+
+## Actualizar desde la fase 5
+
+1. Descomprime **Cotas3D-1.0.6.zip**. Sube el contenido de la carpeta que contiene `index.html` a la raíz de la rama que publica GitHub Pages. Incluye la nueva carpeta `docs/` y las actualizaciones de `js/`, `icons/` y `ejemplos/`.
+2. Espera al despliegue de Pages. Abre Cotas3D con conexión y pulsa **Nueva versión disponible · Actualizar** si aparece. Si ya tenías la PWA abierta, ciérrala, ábrela de nuevo y comprueba el pie **v1.0.6**. Puedes conservar tus diseños. Exportar un JSON antes de actualizar te deja una copia.
+3. En el móvil, abre **Taller**. Comprueba que puedes pulsar **Acerca de** desde el primer momento. En pantallas estrechas verás tres pestañas arriba y dos debajo. También puedes abrir **Ingeniería → Plano** para ver la hoja ajustada al ancho y descargar el PDF para ampliar detalles.
+4. En **Taller → Inicio** elige una de las tres últimas tarjetas. **Aula y descargas → Descargas** incluye el ejemplo editable de caja y la guía de ensayos disponible sin conexión después de la primera carga.
+
+### Taller de nivel 4
+
+- **Caja ESP32 + DHT22.** La base, la tapa interna y la tapa exterior son tres sólidos independientes. Ajusta la envolvente de tu DevKit de 30 pines, el enchufe USB-C y la cuna del DHT22. El bloque ámbar y el azul representan los componentes en la vista y sirven para comprobar su posición. Elige el cierre, el pasacables y la forma de la rejilla. Mide el sesgo térmico de tu montaje siguiendo la guía.
+- **Garita de platos.** El conjunto incluye base, entre dos y siete platos intermedios y techo. Los separadores están integrados. El montaje emplea tres varillas M3, arandelas y tuercas. Comprueba el asiento del sensor de cuerpo suelto y la orientación de los aleros. Si la disposición completa supera tu placa, exporta el STL y usa la separación en objetos del laminador para distribuirlos entre varias placas.
+- **Clip TH 35.** Ajusta ancho y espesor del ala de tu muestra, holgura, longitud de las patillas, espesor y solape. Los dos agujeros posteriores de Ø 3,4 mm están a 16 mm entre centros. Repite el ensayo en un carril de banco antes de interpretar la retención.
+
+La guía `docs/fase6.html` contiene los protocolos, el ejemplo de comparación térmica y las referencias. Los planos por pieza y las cotas críticas se consultan en **Ingeniería**. Los ensayos reproducibles de la geometría están en `test-phase6.mjs` y se ejecutan con `node test-phase6.mjs` después de instalar las dependencias. Comprueban continuidad, validez de la geometría OpenCascade, interferencias de las tapas, exportación STEP y límites de entrada.
 
 ## Publicar por primera vez
 
