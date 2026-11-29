@@ -1,3 +1,4 @@
+import {layout} from "./catalog.js";
 import * as T from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 export function createView(host){
@@ -36,5 +37,24 @@ export function createView(host){
  if(axis==="z"){start.x=end.x=box.max.x+1;start.z=box.min.z;end.z=start.z+length}else{start.x-=length/2;end.x+=length/2}
  const g=new T.BufferGeometry().setFromPoints([start,end]);dim=new T.Line(g,new T.LineBasicMaterial({color:0xa84e00,depthTest:false}));dim.renderOrder=10;scene.add(dim);render()
  }
- return {group,update,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ const refs=new T.Group();scene.add(refs);
+ function references(s){
+ for(const m of refs.children.slice()){m.geometry.dispose();m.material.dispose();refs.remove(m)}
+ if(s.id==="carcasa"){const v=s.values,L=layout(s.placements,v.margin,v.wall);refs.rotation.copy(group.rotation);refs.position.copy(group.position);
+ function block(x,y,z,w,d,h,color,opacity){const geo=new T.BoxGeometry(w,d,h),mat=new T.MeshStandardMaterial({color,transparent:true,opacity});const mesh=new T.Mesh(geo,mat);mesh.position.set(x+w/2,y+d/2,z+h/2);refs.add(mesh)}
+ for(const p of L.parts){const c=p.component,z=v.wall+v.stand;if(p.holes.length){
+ const outline=new T.Shape();outline.moveTo(p.x,p.y);outline.lineTo(p.x+p.w,p.y);outline.lineTo(p.x+p.w,p.y+p.d);outline.lineTo(p.x,p.y+p.d);outline.closePath();
+ for(const [hx,hy] of p.holes){const rad=Math.min(1.3,hx-p.x,p.x+p.w-hx,hy-p.y,p.y+p.d-hy);if(rad>.1){const hole=new T.Path();hole.absarc(hx,hy,rad,0,Math.PI*2,true);outline.holes.push(hole)}}
+ const thick=Math.min(1.6,c.h);const board=new T.Mesh(new T.ExtrudeGeometry(outline,{depth:thick,bevelEnabled:false}),new T.MeshStandardMaterial({color:0xd89935}));board.position.z=z;refs.add(board);
+ if(c.h>thick)block(p.x,p.y,z+thick,p.w,p.d,c.h-thick,0xffbc52,.24);
+ }else block(p.x,p.y,z,p.w,p.d,c.h,0xd89935,.65);
+ if(c.port){const [cx,cy]=p.socket,w=c.port,depth=Math.min(3,p.w,p.d);
+ const metal={0:[cx,cy-w/2,depth,w],90:[cx-w/2,cy,w,depth],180:[cx-depth,cy-w/2,depth,w],270:[cx-w/2,cy-depth,w,depth]}[p.turn];
+ block(metal[0],metal[1],z+c.portZ,metal[2],metal[3],c.portH,0x596776,1)}
+
+ if(c.port&&c.keep){const [x,y]=p.socket,k=c.keep,W=c.port;const q={0:[x-k,y-W/2,k,W],90:[x-W/2,y-k,W,k],180:[x,y-W/2,k,W],270:[x-W/2,y,W,k]}[p.turn];block(q[0],q[1],z+c.portZ,q[2],q[3],c.portH,0x9d62e8,.35)}
+ }}
+ render();
+ }
+ return {group,update,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }

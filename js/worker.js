@@ -31,7 +31,7 @@ self.onmessage=async({data})=>{
  }
  const {id,values,rev}=data;
  validate(templates.find(t=>t.id===id),values);
- const next=generate(id,values);
+ const next=generate(id,values,data.placements);
  const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance:.18})}));
  parts.forEach(p=>p.shape.delete());parts=next;current=rev;
  const volume=parts.reduce((v,p)=>v+measureVolume(p.shape),0);

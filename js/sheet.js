@@ -82,6 +82,12 @@ export function sheet(project,state,opt){
  if(round||id==="hex"){const cx=x+w*s/2,cy=base+d*s/2;line([cx,base-2],[cx,base+d*s+2],"EJES");line([x-2,cy],[x+w*s+2,cy],"EJES")}
  if(id==="llavero")notes.push("Taladro Ø4 pasante; centro a 4 mm del borde izquierdo y a media anchura.","Texto: "+v.text+" · "+v.mode.toLowerCase()+" "+fmt(v.depth)+" mm · cuerpo "+fmt(v.height)+" mm.","DejaVu Sans, tamaño nominal "+fmt(v.font)+" mm; inicio del contorno a X=10 mm, centrado en Y.");
  if(id==="calibre"&&!pin)notes.push("Centros desde esquina inferior izquierda: X=7+12i (i=0…4); Y=7+12j (j=0,1).","Ø taladro = 5 + marca (mm); marcas 0,05 a 0,50 en orden de fila inferior a superior.","Base "+fmt(v.height)+" mm; marcas en relieve 0,4 mm.");
+ if(["caja","carcasa","corredera"].includes(id))notes.push("Pared "+fmt(v.wall)+" mm; holgura por lado "+fmt(v.gap)+" mm.",v.closure?"Cierre: "+v.closure+(v.closure==="Tornillos"?" "+v.screw+" · "+v.insert:"")+"; montaje: "+v.mount+".":"Tapa guiada por los dos laterales.");
+ if(id==="engranaje")notes.push("Dentado recto · módulo "+fmt(v.module)+" mm · "+(opt.index?v.mate:v.teeth)+" dientes · ángulo de presión "+v.pressure+"°.","Eje nominal Ø"+fmt(v.shaft)+" mm · "+v.key+"; juego tangencial de la pareja "+fmt(v.lash)+" mm.");
+ if(id==="bisagra")notes.push("Eje Ø"+fmt(v.pin)+" mm; juego radial y separación axial por extremo "+fmt(v.gap)+" mm.");
+ if(id==="abrazadera")notes.push("Tubo Ø"+fmt(v.tube)+" mm; asiento Ø"+fmt(v.tube+2*v.gap)+" mm; pared "+fmt(v.wall)+" mm.");
+ if(id==="organizador")notes.push(v.cols+" columnas × "+v.rows+" filas; divisores y base "+fmt(v.wall)+" mm.");
+ if(id==="escuadra")notes.push("Dos colisos de ancho "+fmt(v.slot)+" mm; nervio y alas de espesor "+fmt(v.wall)+" mm.");
  if(id==="puente")notes.push("Luz "+fmt(v.span)+" mm; altura libre "+fmt(v.height)+" mm; cara inclinada "+fmt(v.angle)+"° desde la vertical.","Pilares de 4 mm; base y tablero de 2 mm; profundidad 10 mm.");
  if(id==="viga")notes.push("Sección rectangular constante.");
  rect(20,10,W-30,H-20,"MARCO");

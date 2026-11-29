@@ -1,3 +1,4 @@
+import {advanced} from "./level-templates.js";
 const mm = (id,label,value,min,max,help,step=.1) => ({id,label,value,min,max,step,help});
 const outer=mm("outer","Diámetro exterior",22,6,100,"Mide de borde a borde pasando por el centro.");
 const bore=mm("bore","Diámetro del taladro",6,1,60,"Comprueba el agujero con las mordazas interiores.");
@@ -13,6 +14,7 @@ export const templates=[
  {id:"text",label:"Inscripción",value:"FP",help:"De 1 a 12 letras o cifras."},{id:"mode",label:"Acabado",value:"Relieve",choices:["Relieve","Grabado"]},mm("font","Tamaño de letra",8,4,15,"Altura tipográfica nominal."),{...height,value:3},mm("depth","Altura o profundidad del texto",0.6,.2,2,"Usa un múltiplo de la altura de capa.")]),
  item("viga","Probeta de flexión","Contrastar la flecha calculada con la de una barra impresa.",[mm("length","Longitud total",120,20,300,"Reserva material para el empotramiento o el apoyo."),mm("width","Ancho",20,3,60,"Dimensión de la sección perpendicular al canto."),{...height,value:10}]),
  item("puente","Probeta de puentes y voladizos","Comparar una luz libre y una cara inclinada con la impresión real.",[mm("span","Luz del puente",25,5,60,"Distancia libre entre pilares."),{...height,label:"Altura libre",value:12,min:6,max:30},mm("angle","Ángulo desde la vertical (°)",45,15,65,"Inclinación de la cara externa.",1)]),
+ ...advanced,
  item("calibre","Galga de holguras","Comparar diez encajes con un pasador de Ø 5 mm.",[mm("height","Espesor de la galga",4,2,8,"Imprime la galga y el pasador en la misma placa.")])
 ];
 export function defaults(t){return Object.fromEntries(t.params.map(p=>[p.id,p.value]))}

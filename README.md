@@ -1,4 +1,4 @@
-# Cotas3D · 1.0.4
+# Cotas3D · 1.0.5
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
 
@@ -112,3 +112,9 @@ Actualiza el sitio subiendo el contenido completo del ZIP a la raíz de Jimmy-jd
 | Acerca de | Autoría, licencia y cambios |
 
 Práctica inicial: abre la placa de ejemplo y sigue Ingeniería → Calidad → Guía práctica. Se incluyen selección gráfica de cotas, desviación con signo y magnitud, límites de especificación opcionales, incertidumbre opcional, perfiles con historial y gráfica, y una probeta CAD para puentes y voladizos. Exporta el historial JSON desde Calidad antes de borrar los datos de tu navegador. El diseño JSON conserva la configuración del perfil; el historial de ensayos tiene su propia descarga. El manual integral del proyecto sigue previsto para la fase 8.
+
+## 1.0.5 · Biblioteca y niveles 2 y 3
+
+Publica el contenido completo del ZIP y abre Taller → Carcasa de componentes. La página montaje.html incluye el ejercicio con ESP32, el sistema de coordenadas, las limitaciones de las referencias, cierres y cálculo del dentado. Las piezas nuevas participan en las vistas CAD, exportaciones, planos y metrología. La biblioteca se puede editar desde una carcasa y se intercambia en JSON. Guarda el diseño para conservar el montaje completo.
+
+El título inicial, Open Graph y los metadatos para Apple se generan a partir de PROJECT.name al compilar. Para compartir utiliza https://jimmy-jdr.github.io/Cotas3D/. La URL del repositorio github.com conduce a una página controlada por GitHub. Una aplicación de mensajería puede conservar una vista previa de la publicación anterior.

@@ -1,0 +1,73 @@
+{
+  "placements": [
+    {
+      "component": {
+        "id": "medido",
+        "window": true,
+        "name": "ESP32 DevKit V1 · 30 pines USB-C",
+        "source": "Envolvente docente orientativa; medir el ejemplar.",
+        "w": 52,
+        "d": 28,
+        "h": 10,
+        "holes": [
+          [
+            2.5,
+            2.5
+          ],
+          [
+            49.5,
+            2.5
+          ],
+          [
+            2.5,
+            25.5
+          ],
+          [
+            49.5,
+            25.5
+          ]
+        ],
+        "port": 10,
+        "portH": 4,
+        "portY": 14,
+        "portZ": 0,
+        "keep": 12
+      },
+      "x": 0,
+      "y": 0,
+      "turn": 0
+    }
+  ],
+  "schema": 1,
+  "id": "carcasa",
+  "values": {
+    "wall": 2,
+    "gap": 0.25,
+    "margin": 8,
+    "stand": 5,
+    "pilot": 2,
+    "headroom": 4,
+    "closure": "Labio",
+    "screw": "M3",
+    "insert": "Piloto plástico",
+    "insertD": 4.1,
+    "insertL": 5,
+    "vent": "Ranuras",
+    "mount": "Sin orejetas"
+  },
+  "plate": "X1 / P1",
+  "bed": [
+    256,
+    256,
+    256
+  ],
+  "rotation": 0,
+  "tolerance": 0.2,
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "material": "PLA",
+  "drawing": {
+    "index": 0,
+    "scale": "auto"
+  }
+}

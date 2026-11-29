@@ -33,5 +33,17 @@ export function features(s,meshes){
  if(s.id==="puente"){dim("span","Luz libre entre pilares",v.span,[4,4],[4+v.span,4],"XZ","interior");dim("clear","Altura libre bajo el tablero",v.height,[5,2],[5,v.height+2],"XZ","altura")}
  if(s.id==="calibre"){diameter("pin","Diámetro del pasador",5,69,12,"exterior",1);
  for(let i=0;i<10;i++){const gap=(i+1)*.05;diameter("hole"+i,"Agujero · marca "+gap.toFixed(2).replace(".",","),5+gap,7+i%5*12,7+Math.floor(i/5)*12)}height(v.height)}
+ if(s.id==="organizador")dim("bay","Luz del primer compartimento X",v.cols===1?v.length-2*v.wall:v.length/v.cols-1.5*v.wall,[v.wall,v.wall],[v.cols===1?v.length-v.wall:v.length/v.cols-v.wall/2,v.wall],"XY","interior");
+ if(["carcasa","caja","corredera"].includes(s.id))dim("wall","Pared del cuerpo",v.wall,[0,v.wall+1],[v.wall,v.wall+1],"XY","exterior");
+ if(s.id==="abrazadera")diameter("inner","Diámetro interior de asiento",v.tube+2*v.gap,0,0);
+ if(s.id==="escuadra")dim("slot","Ancho del coliso",v.slot,[v.length*.5,v.width*.23-v.slot/2],[v.length*.5,v.width*.23+v.slot/2],"XY","interior");
+ if(s.id==="engranaje")dim("face","Ancho de dentado",v.height,[0,0],[0,v.height],"XZ","altura");
+ if(s.id==="bisagra")dim("leafspan","Longitud axial",v.height,[0,0],[0,v.height],"XZ","altura");
+ if(!items.length||s.placements||["organizador","caja","corredera","escuadra","bisagra","engranaje","abrazadera"].includes(s.id)){
+ for(const [i,m] of meshes.entries()){const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
+ for(let j=0;j<m.vertices.length;j++){const k=j%3;low[k]=Math.min(low[k],m.vertices[j]);high[k]=Math.max(high[k],m.vertices[j])}
+ dim("ancho"+i,m.name+" · extensión X",high[0]-low[0],[low[0],(low[1]+high[1])/2],[high[0],(low[1]+high[1])/2],"XY","longitud",i);
+ dim("alto"+i,m.name+" · altura Z",high[2]-low[2],[low[0],low[2]],[low[0],high[2]],"XZ","altura",i);}
+ }
  return items;
 }

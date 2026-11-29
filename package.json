@@ -1,6 +1,6 @@
 {
   "name": "cotas3d-pwa",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "",
   "scripts": {
     "build": "node build.mjs"
