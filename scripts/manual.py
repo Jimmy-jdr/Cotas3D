@@ -77,7 +77,7 @@ def table(el):
     return t
 doc=html.parse(str(root/"docs/manual.html"))
 canvas=Canvas(str(root/"docs/manual.pdf"),pagesize=A4)
-canvas.setTitle("Cotas3D 1.1.2 · Manual de uso")
+canvas.setTitle("Cotas3D 1.1.3 · Manual de uso")
 canvas.setAuthor("Jaime Díaz Rodríguez (Jimmy-jdr)")
 for page,section in enumerate(doc.xpath("//section"),1):
     chapter=section.get("id","indice")
@@ -115,6 +115,6 @@ for page,section in enumerate(doc.xpath("//section"),1):
     box=KeepInFrame(width,H-118,blocks,hAlign="LEFT",vAlign="TOP")
     _,height=box.wrapOn(canvas,width,H-118);box.drawOn(canvas,margin,H-51-height)
     canvas.setFont("Cotas",9);canvas.setFillColor(colors.HexColor(green))
-    canvas.drawString(margin,26,"Cotas3D  ·  Manual de uso  ·  1.1.2")
+    canvas.drawString(margin,26,"Cotas3D  ·  Manual de uso  ·  1.1.3")
     canvas.drawRightString(W-margin,26,str(page));canvas.showPage()
 canvas.save()
