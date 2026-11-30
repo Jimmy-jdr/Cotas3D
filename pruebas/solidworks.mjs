@@ -17,6 +17,16 @@ async function pedir(data){
  respuesta=null;await self.onmessage({data:{...data,rev}});assert.equal(respuesta?.rev,rev);assert.notEqual(respuesta.type,"error",respuesta.message);return respuesta;
 }
 function volumen(id,v){
+ if(id==="abrazadera"){
+  const r=v.tube/2+v.gap,R=r+v.wall,a=.55*r;
+  const franja=q=>q*q*Math.asin(a/q)+a*Math.sqrt(q*q-a*a);
+  return v.width*(Math.PI*(R**2-r**2)-franja(R)+franja(r));
+ }
+ if(id==="puente")return 10*((8+v.span)*(v.height+4)-v.span*v.height+v.height*Math.tan(v.angle*Math.PI/180)*(2+v.height/2));
+ if(id==="organizador"){
+  const libre=(l,n)=>Array.from({length:n},(_,i)=>Math.max(0,l/n-(i===0?v.wall:v.wall/2)-(i+1===n?v.wall:v.wall/2))).reduce((a,b)=>a+b,0);
+  return v.length*v.width*v.height-libre(v.length,v.cols)*libre(v.width,v.rows)*(v.height-v.wall);
+ }
  if(id==="viga")return v.length*v.width*v.height;
  const r=v.bore/2;
  if(id==="placa"){
