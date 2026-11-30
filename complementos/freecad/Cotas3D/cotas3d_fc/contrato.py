@@ -5,10 +5,12 @@ from pathlib import Path
 
 SCHEMA = json.loads(Path(__file__).with_name('design-1.schema.json').read_text(encoding='utf8'))
 NOMBRES = {'viga':'Probeta de flexión', 'casquillo':'Casquillo', 'arandela':'Arandela',
-           'hex':'Distanciador hexagonal', 'placa':'Placa perforada'}
+           'hex':'Distanciador hexagonal', 'abrazadera':'Abrazadera para tubo', 'carcasa':'Carcasa de componentes','termica':'Caja ESP32 + DHT22','garita':'Garita de platos','engranaje':'Engranajes rectos','caja':'Caja configurable','corredera':'Caja con tapa deslizante','escuadra':'Soporte en L','bisagra':'Bisagra','carril':'Clip TH 35','puente':'Probeta de puente y voladizo','organizador':'Organizador', 'placa':'Placa perforada'}
 PARAM = {'length':'Largo', 'width':'Ancho', 'height':'Altura', 'outer':'DiametroExterior',
          'bore':'DiametroTaladro', 'flat':'EntreCaras', 'cols':'Columnas', 'rows':'Filas',
-         'pitch':'Paso', 'sink':'DiametroAvellanado'}
+         'tube':'DiametroTubo','gap':'Holgura','dia':'DiametroPlato','count':'NumeroPlatos','spacing':'PasoVertical','skirt':'Desnivel','thick':'EspesorPlato','rod':'DiametroVarilla','module':'Modulo','teeth':'DientesPinon','mate':'DientesRueda','lash':'JuegoTangencial','shaft':'DiametroEje','keyW':'AnchoChaveta','keyD':'ProfundidadChaveta','margin':'Margen','headroom':'ReservaSuperior','slot':'AnchoColiso','leaf':'AnchoHoja','pin':'DiametroEje','rail':'AnchoCarril','lip':'EspesorAla','arm':'Brazo','spring':'Patilla','catch':'Solape','insertD':'DiametroInserto','insertL':'LargoInserto','pitchX':'PasoX','pitchY':'PasoY','stand':'AlturaPoste','pilot':'Piloto','window':'Ventana','windowH':'AltoVentana','angle':'Angulo','span':'Luz','wall':'Pared', 'pitch':'Paso', 'sink':'DiametroAvellanado'}
+
+PARAM.update({'boardL': 'LongitudPCB', 'boardW': 'AnchoPCB', 'boardH': 'AlturaPCB', 'sensorL': 'LargoSensor', 'sensorW': 'AnchoSensor', 'sensorH': 'AlturaSensor', 'air': 'CamaraAire', 'usbW': 'AnchoUSB', 'usbH': 'AltoUSB', 'usbZ': 'NivelUSB', 'usbY': 'DescentroUSB', 'glandD': 'DiametroPasacables', 'opening': 'Abertura', 'pilotD': 'PilotoInserto', 'pilotL': 'ProfundidadInserto', 'pass': 'PasoHilos'})
 
 def numero(v):
     return type(v) is int or (type(v) is float and math.isfinite(v))
@@ -51,10 +53,12 @@ def leer(path):
     if s.get('units','mm')!='mm': raise ValueError('Las dimensiones deben estar en mm.')
     pieza=s['id']
     if not isinstance(pieza,str) or pieza not in NOMBRES:
-        raise ValueError('Plantilla no disponible en FreeCAD 1.0.0. Elige viga, casquillo, arandela, hex o placa.')
+        raise ValueError('Plantilla pendiente en este complemento. Consulta la matriz de compatibilidad.')
     for k in ('plate','bed','rotation','tolerance','nozzle','layer','material'):
         revisar(s[k],SCHEMA['properties'][k],k)
-    return pieza,validar_cotas(pieza,s['values'])
+    valores=validar_cotas(pieza,s['values'])
+    if pieza=='carcasa':valores['Distribucion']=distribucion(s)
+    return pieza,valores
 
 def validar_cotas(pieza,v):
     reglas=next(r for r in SCHEMA['oneOf'] if r['properties']['id']['const']==pieza)['properties']['values']
@@ -62,6 +66,21 @@ def validar_cotas(pieza,v):
     for k,rule in reglas['properties'].items():
         if k not in v: raise ValueError(f'Falta values.{k}.')
         revisar(v[k],rule,'values.'+k)
+    if pieza=='termica':
+        if not isinstance(v['mark'],str) or v['mark'].strip():raise ValueError('El grabado térmico está pendiente de reconstrucción fiel.')
+        if v['stand']+v['usbZ']-v['usbH']/2<.8:raise ValueError('La ventana USB invade el fondo.')
+    if pieza=='garita' and v['spacing']<=v['thick']+v['skirt']+.8:
+        raise ValueError('El paso debe dejar ventilación entre platos.')
+    if pieza=='engranaje':
+        if v['key']=='Eje en D':raise ValueError('El perfil de eje en D está pendiente. No se ha generado geometría.')
+        z=min(v['mate'],v['teeth'])
+        if z<math.ceil(2/math.sin(math.radians(float(v['pressure'])))**2-1e-9) or v['shaft']/2+(v['keyD'] if v['key']=='Chavetero' else 0)+1>=v['module']*(z/2-1.25):
+            raise ValueError('Comprueba los dientes y el material alrededor del eje.')
+    if pieza=='caja':
+        if v['pcb']=='Cuatro postes' and (v['pitchX']>v['length']-2*v['wall']-5 or v['pitchY']>v['width']-2*v['wall']-5 or v['stand']+v['wall']+3>=v['height']):
+            raise ValueError('Los postes de PCB deben caber dentro de la caja.')
+        if v['window'] and (v['window']>=v['width']-2*v['wall'] or v['windowH']>v['height']-3*v['wall']):
+            raise ValueError('La ventana debe conservar pared y fondo.')
     if pieza in ('arandela','casquillo','hex') and v['flat' if pieza=='hex' else 'outer']<=v['bore']:
         raise ValueError('El taladro debe ser menor que el exterior.')
     if pieza=='placa' and not (v['bore']<=v['sink']<v['pitch'] and (v['sink']-v['bore'])/2<v['height']):
@@ -69,7 +88,20 @@ def validar_cotas(pieza,v):
     return {k:v[k] for k in reglas['required']}
 
 def volumen(pieza,v):
+    if pieza=='abrazadera':
+        r=v['tube']/2+v['gap']
+        R=r+v['wall']
+        a=.55*r
+        def franja(radio):
+            return a*math.sqrt(radio**2-a*a)+radio**2*math.asin(a/radio)
+        return (math.pi*(R*R-r*r)-franja(R)+franja(r))*v['width']
     h=v['height']
+    if pieza=='organizador':
+        area=sum((x1-x0)*(y1-y0) for x0,x1,_,_ in intervalos(v,'length','cols') for y0,y1,_,_ in intervalos(v,'width','rows'))
+        return v['length']*v['width']*h-area*(h-v['wall'])
+    if pieza=='puente':
+        avance=h*math.tan(math.radians(v['angle']))
+        return 10*((8+v['span'])*(h+4)-v['span']*h+avance*(2+h/2))
     if pieza=='viga': return v['length']*v['width']*h
     if pieza=='placa':
         r,R=v['bore']/2,v['sink']/2
@@ -78,3 +110,39 @@ def volumen(pieza,v):
         return v['cols']*v['rows']*(v['pitch']**2*h-vacio)
     base=math.sqrt(3)*v['flat']**2/2 if pieza=='hex' else math.pi*v['outer']**2/4
     return h*(base-math.pi*v['bore']**2/4)
+
+def intervalos(v,dimension,cuenta):
+    """Tramos libres entre paredes de borde y divisores centrados en i·L/n."""
+    n=int(v[cuenta])
+    largo,t=v[dimension],v['wall']
+    for i in range(n):
+        a=t if i==0 else i*largo/n+t/2
+        b=largo-t if i+1==n else (i+1)*largo/n-t/2
+        if b-a>1e-8:
+            ea='Pared' if i==0 else f"{PARAM[dimension]} * {i} / {n} + Pared / 2"
+            eb=PARAM[dimension]+' - Pared' if i+1==n else f"{PARAM[dimension]} * {i+1} / {n} - Pared / 2"
+            yield a,b,ea,eb
+
+def contornos_puente(v):
+    h,l=v['height'],v['span']
+    a=h*math.tan(math.radians(v['angle']))
+    e='-Altura * tan(Angulo)'
+    return [
+        [(0,0,None,None),(l+8,0,'Luz + 8 mm',None),(l+8,h+4,'Luz + 8 mm','Altura + 4 mm'),
+         (-a,h+4,e,'Altura + 4 mm'),(-a,h+2,e,'Altura + 2 mm'),(0,2,None,'2 mm')],
+        [(4,2,'4 mm','2 mm'),(4+l,2,'4 mm + Luz','2 mm'),
+         (4+l,h+2,'4 mm + Luz','Altura + 2 mm'),(4,h+2,'4 mm','Altura + 2 mm')]]
+
+def distribucion(s):
+    ps=s.get('placements')
+    if not isinstance(ps,list) or not 1<=len(ps)<=12:raise ValueError("La carcasa requiere entre uno y doce componentes.")
+    for p in ps:
+        if not isinstance(p,dict) or not isinstance(p.get('component'),dict):raise ValueError("Ficha de componente inválida.")
+        c=p['component']
+        if not isinstance(c.get('name'),str) or not c['name'].strip() or len(c['name'])>80 or not isinstance(c.get('source'),str) or len(c['source'])>300:raise ValueError("Falta el nombre o la fuente del componente.")
+        if not all(numero(c.get(k)) and 0<=c[k]<=300 for k in ('w','d','h','port','portH','portY','portZ','keep')) or min(c['w'],c['d'],c['h'])<1:raise ValueError("Dimensiones de módulo inválidas.")
+        if c['portY']-c['port']/2<0 or c['portY']+c['port']/2>c['d'] or c['port'] and (c['portH']<=0 or c['portZ']+c['portH']>c['h']):raise ValueError("Ventana fuera del módulo.")
+        if not all(numero(p.get(k)) and abs(p[k])<=250 for k in ('x','y')) or not numero(p.get('turn')) or p['turn'] not in (0,90,180,270):raise ValueError("Posición o giro no válido.")
+        if not isinstance(c.get('holes'),list) or len(c['holes'])>12 or not all(isinstance(h,list) and len(h)==2 and all(numero(t) for t in h) and 0<=h[0]<=c['w'] and 0<=h[1]<=c['d'] for h in c['holes']):raise ValueError("Taladros de módulo inválidos.")
+        if 'window' in c and not isinstance(c['window'],bool):raise ValueError("Opción de ventana no válida.")
+    return json.dumps(ps,ensure_ascii=False,separators=(',',':'))

@@ -1,9 +1,10 @@
 """Recetas nativas para FreeCAD 1.1, en milímetros."""
+from .operaciones import AMPLIADAS, contrastar
 import math
 import FreeCAD as App
 import Part
 import Sketcher
-from .contrato import NOMBRES, PARAM, leer, volumen, validar_cotas
+from .contrato import NOMBRES, PARAM, leer, volumen, validar_cotas, intervalos, contornos_puente
 
 V = App.Vector
 C = Sketcher.Constraint
@@ -17,12 +18,14 @@ def cota(sk, expresion, *args):
 
 def poligono(sk, vertices):
     """Cada vértice se comparte por coincidencia y tiene sus dos coordenadas definidas."""
+    offset=sk.GeometryCount
     for i, (x, y, _, _) in enumerate(vertices):
         nx, ny = vertices[(i+1) % len(vertices)][:2]
         sk.addGeometry(Part.LineSegment(V(x,y,0), V(nx,ny,0)), False)
     for i in range(len(vertices)):
-        sk.addConstraint(C("Coincident", i, 2, (i+1) % len(vertices), 1))
+        sk.addConstraint(C("Coincident", offset+i, 2, offset+(i+1) % len(vertices), 1))
     for i, (x, y, ex, ey) in enumerate(vertices):
+        i+=offset
         for valor, expr, eje, axis in [(x,ex,"X",-2),(y,ey,"Y",-1)]:
             if expr is None:
                 sk.addConstraint(C("PointOnObject", i, 1, axis))
@@ -47,6 +50,20 @@ def rectangulo(sk, v):
         ex,ey="Parametros.Columnas * Parametros.Paso","Parametros.Filas * Parametros.Paso"
     poligono(sk,[(0,0,None,None),(x,0,ex,None),(x,y,ex,ey),(0,y,None,ey)])
 
+def abrazadera(sk,v):
+    diam=v["tube"]+2*v["gap"]
+    circulo(sk,diam+2*v["wall"],"Parametros.DiametroTubo + 2 * Parametros.Holgura + 2 * Parametros.Pared")
+    circulo(sk,diam,"Parametros.DiametroTubo + 2 * Parametros.Holgura")
+
+def puente(sk,v):
+    import re
+    # Placement se asigna de una vez para que la rotación llegue al documento.
+    sk.Placement=App.Placement(V(0,0,0),App.Rotation(V(1,0,0),90))
+    def exp(s):
+        return re.sub(r"Angulo|Altura|Luz",lambda m:"Parametros."+m.group(),s) if s else None
+    for contorno in contornos_puente(v):
+        poligono(sk,[(x,y,exp(ex),exp(ey)) for x,y,ex,ey in contorno])
+
 def anillo(sk,v):
     circulo(sk,v["outer"],"Parametros.DiametroExterior")
     circulo(sk,v["bore"],"Parametros.DiametroTaladro")
@@ -58,7 +75,7 @@ def hexagono(sk,v):
                  (0,-b,None,"-"+ey),(-a,-b/2,"-"+ex,"-"+ey+" / 2"),(-a,b/2,"-"+ex,ey+" / 2")])
     circulo(sk,v["bore"],"Parametros.DiametroTaladro")
 
-PERFILES={"viga":rectangulo,"placa":rectangulo,"arandela":anillo,"casquillo":anillo,"hex":hexagono}
+PERFILES={"puente":puente,"abrazadera":abrazadera,"organizador":rectangulo,"viga":rectangulo,"placa":rectangulo,"arandela":anillo,"casquillo":anillo,"hex":hexagono}
 
 def mecanizar_placa(doc,body,v):
     sk=body.newObject("Sketcher::SketchObject","Centros")
@@ -103,15 +120,31 @@ def verificar(doc,pieza,v):
             raise ValueError("Error al recalcular "+obj.Label)
         if obj.TypeId=="Sketcher::SketchObject" and not obj.FullyConstrained:
             raise ValueError("Croquis sin definir por completo: "+obj.Label)
+    if pieza in AMPLIADAS:
+        medidas=[]
+        for body in doc.findObjects("PartDesign::Body"):
+            shape=body.Shape
+            if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1:
+                raise ValueError("Sólido incorrecto en "+body.Label)
+            b=shape.BoundBox
+            medidas.append((shape.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
+        contrastar(pieza,v,medidas)
+        return sum(m[0] for m in medidas)
     shape=doc.Cuerpo.Shape
     if shape.isNull() or len(shape.Solids)!=1 or not shape.isValid():
         raise ValueError("El cuerpo debe contener un sólido válido.")
     esperado=volumen(pieza,v)
     if abs(shape.Volume-esperado)>max(.01,esperado*1e-5):
         raise ValueError("Volumen fuera de tolerancia: "+str(shape.Volume))
-    if pieza in ("viga","placa"):
-        w,h=(v["length"],v["width"]) if pieza=="viga" else (v["pitch"]*v["cols"],v["pitch"]*v["rows"])
+    if pieza in ("viga","placa","organizador"):
+        w,h=(v["length"],v["width"]) if pieza in ("viga","organizador") else (v["pitch"]*v["cols"],v["pitch"]*v["rows"])
         caja=(0,0,0,w,h,v["height"])
+    elif pieza=="puente":
+        caja=(-v["height"]*math.tan(math.radians(v["angle"])),-10,0,v["span"]+8,0,v["height"]+4)
+    elif pieza=="abrazadera":
+        r=v["tube"]/2+v["gap"]
+        R=r+v["wall"]
+        caja=(-R,-R,0,R,math.sqrt(R*R-(.55*r)**2),v["width"])
     else:
         w=v.get("flat",v.get("outer"))
         h=2*w/math.sqrt(3) if pieza=="hex" else w
@@ -144,10 +177,20 @@ def importar(path):
         hoja=doc.addObject("Spreadsheet::Sheet","Parametros")
         for fila,(clave,valor) in enumerate(v.items(),1):
             celda="B"+str(fila)
+            if isinstance(valor,str):
+                hoja.set("A"+str(fila),clave+" (opción de importación)")
+                hoja.set(celda,"'"+valor)
+                hoja.setAlias(celda,"Opcion"+clave)
+                continue
             hoja.set("A"+str(fila),PARAM[clave])
-            hoja.set(celda,str(valor)+("" if clave in ("cols","rows") else " mm"))
+            hoja.set(celda,str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave=="angle" else " mm")))
             hoja.setAlias(celda,PARAM[clave])
         doc.recompute()
+        if pieza in AMPLIADAS:
+            from .secciones import construir
+            construir(doc,pieza,v)
+            verificar(doc,pieza,v)
+            return doc
         body=doc.addObject("PartDesign::Body","Cuerpo")
         sk=body.newObject("Sketcher::SketchObject","Perfil")
         body.addProperty("App::PropertyString","PlantillaCotas3D","Cotas3D")
@@ -157,9 +200,39 @@ def importar(path):
         doc.recompute()
         pad=body.newObject("PartDesign::Pad","Base")
         pad.Profile=sk
-        enlace(pad,"Length","Parametros.Altura")
+        enlace(pad,"Length","Parametros.Ancho" if pieza=="abrazadera" else ("10 mm" if pieza=="puente" else "Parametros.Altura"))
         doc.recompute()
         tip=mecanizar_placa(doc,body,v) if pieza=="placa" else pad
+        if pieza=="abrazadera":
+            radio=v["tube"]/2+v["gap"]
+            a=.55*radio
+            alto=radio+v["wall"]+1
+            r="(Parametros.DiametroTubo / 2 + Parametros.Holgura)"
+            ex="0.55 * "+r
+            ey=r+" + Parametros.Pared + 1 mm"
+            perfil=body.newObject("Sketcher::SketchObject","Boca")
+            enlace(perfil,"Placement.Base.z","Parametros.Ancho")
+            poligono(perfil,[(-a,0,"-"+ex,None),(a,0,ex,None),(a,alto,ex,ey),(-a,alto,"-"+ex,ey)])
+            doc.recompute()
+            tip=body.newObject("PartDesign::Pocket","Abertura")
+            tip.Profile=perfil
+            enlace(tip,"Length","Parametros.Ancho")
+            doc.recompute()
+        if pieza=="organizador":
+            import re
+            def expresion(texto):
+                return re.sub(r"Largo|Ancho|Pared",lambda m:"Parametros."+m.group(),texto)
+            for x0,x1,ex0,ex1 in intervalos(v,"length","cols"):
+                for y0,y1,ey0,ey1 in intervalos(v,"width","rows"):
+                    perfil=body.newObject("Sketcher::SketchObject","Compartimento")
+                    enlace(perfil,"Placement.Base.z","Parametros.Altura")
+                    poligono(perfil,[(x,y,expresion(ex),expresion(ey)) for x,y,ex,ey in [
+                        (x0,y0,ex0,ey0),(x1,y0,ex1,ey0),(x1,y1,ex1,ey1),(x0,y1,ex0,ey1)]])
+                    doc.recompute()
+                    tip=body.newObject("PartDesign::Pocket","Vaciado")
+                    tip.Profile=perfil
+                    enlace(tip,"Length","Parametros.Altura - Parametros.Pared")
+                    doc.recompute()
         body.Tip=tip
         verificar(doc,pieza,v)
         if App.GuiUp:
@@ -177,9 +250,14 @@ def valores_actuales(doc,pieza):
     reglas=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==pieza)["properties"]["values"]
     v={}
     for clave in reglas["required"]:
+        if clave not in PARAM:
+            v[clave]=getattr(doc.Parametros,"Opcion"+clave)
+            continue
         dato=getattr(doc.Parametros,PARAM[clave])
-        if clave in ("cols","rows"):
+        if clave in ("cols","rows","teeth","mate","count"):
             v[clave]=float(dato)
         else:
-            v[clave]=dato.getValueAs("mm").Value
-    return validar_cotas(pieza,v)
+            v[clave]=dato.getValueAs("deg" if clave=="angle" else "mm").Value
+    datos=validar_cotas(pieza,v)
+    if pieza=="carcasa":datos["Distribucion"]=doc.Parametros.OpcionDistribucion
+    return datos

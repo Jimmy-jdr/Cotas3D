@@ -1,3 +1,7 @@
+# Historial de la entrega inicial
+
+Para el estado actual consulte VALIDACION-1.1.4.md y compatibilidad.html.
+
 # Cotas3D 1.1.3 · Informe de FreeCAD
 
 ## Alcance

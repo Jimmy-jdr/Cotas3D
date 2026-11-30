@@ -18,6 +18,8 @@ def ejecutar(destino):
     base=Path(__file__).resolve().parents[1]
     carpeta=Path(tempfile.mkdtemp(prefix="Cotas3D-FreeCAD-",dir=destino))
     archivos=sorted((base/"ejemplos").glob("*.json"))+sorted((base/"pruebas/extremos").glob("*.json"))
+    archivos+=sorted((base/"pruebas/secciones").glob("*.json"))
+    from .operaciones import AMPLIADAS
     referencias=json.loads((base/"pruebas/medidas-pwa.json").read_text())
     informe={"FreeCAD":App.Version(),"sistema":platform.platform(),"casos":[]}
     ruta=carpeta/"resultados.json"
@@ -30,27 +32,39 @@ def ejecutar(destino):
             doc=importar(archivo)
             vol=verificar(doc,pieza,v)
             caso["volumen_inicial_mm3"]=vol
-            medidas=referencias[archivo.name]
-            ref=medidas["volumen"]
-            b=doc.Cuerpo.Shape.BoundBox
-            if max(abs(x-y) for x,y in zip((b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax),sum(medidas["envolvente"],[])))>.001:
-                raise ValueError("Envolvente distinta de la referencia PWA.")
-            if abs(ref-vol)>max(.01,ref*1e-5):
-                raise ValueError("Volumen distinto de la referencia PWA.")
-            clave={"placa":"pitch","hex":"flat","arandela":"outer","casquillo":"bore","viga":"width"}[pieza]
-            editar(doc,v,clave,v[clave]-1 if clave=="pitch" and v[clave]>=35 else v[clave]+1)
-            if pieza=="placa" and v["cols"]>1:
-                editar(doc,v,"cols",3 if v["cols"]!=3 else 4)
-            fich=carpeta/(archivo.stem+".FCStd")
-            doc.saveAs(str(fich))
-            App.closeDocument(doc.Name)
-            doc=None
-            doc=App.openDocument(str(fich))
-            verificar(doc,pieza,v)
-            if valores_actuales(doc,pieza)!=v:
-                raise ValueError("Las cotas reabiertas difieren de las guardadas.")
-            editar(doc,v,"height",v["height"]-1 if v["height"]>=70 else v["height"]+1)
-            caso["resultado"]="CORRECTO"
+            if pieza in AMPLIADAS:
+                clave={"escuadra":"length","carril":"width","bisagra":"leaf","corredera":"length","caja":"length","termica":"boardL","garita":"spacing","engranaje":"height","carcasa":"margin"}[pieza]
+                viejo=v[clave]
+                ajuste=1 if pieza in ("garita","carcasa") else 2
+                editar(doc,v,clave,viejo-ajuste if archivo.stem.endswith("maximo") else viejo+ajuste)
+                fich=carpeta/(archivo.stem+".FCStd")
+                doc.saveAs(str(fich));App.closeDocument(doc.Name);doc=None
+                doc=App.openDocument(str(fich));verificar(doc,pieza,v)
+                editar(doc,v,clave,viejo)
+                caso["resultado"]="CORRECTO"
+            else:
+                medidas=referencias[archivo.name]
+                ref=medidas["volumen"]
+                b=doc.Cuerpo.Shape.BoundBox
+                if max(abs(x-y) for x,y in zip((b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax),sum(medidas["envolvente"],[])))>.001:
+                    raise ValueError("Envolvente distinta de la referencia PWA.")
+                if abs(ref-vol)>max(.01,ref*1e-5):
+                    raise ValueError("Volumen distinto de la referencia PWA.")
+                clave={"abrazadera":"gap","puente":"span","organizador":"length","placa":"pitch","hex":"flat","arandela":"outer","casquillo":"bore","viga":"width"}[pieza]
+                editar(doc,v,clave,.4 if clave=="gap" else v[clave]-1 if clave=="pitch" and v[clave]>=35 else v[clave]+1)
+                if pieza=="placa" and v["cols"]>1:
+                    editar(doc,v,"cols",3 if v["cols"]!=3 else 4)
+                fich=carpeta/(archivo.stem+".FCStd")
+                doc.saveAs(str(fich))
+                App.closeDocument(doc.Name)
+                doc=None
+                doc=App.openDocument(str(fich))
+                verificar(doc,pieza,v)
+                if valores_actuales(doc,pieza)!=v:
+                    raise ValueError("Las cotas reabiertas difieren de las guardadas.")
+                segunda="width" if pieza=="abrazadera" else "height"
+                editar(doc,v,segunda,v[segunda]-1 if v[segunda]>=70 else v[segunda]+1)
+                caso["resultado"]="CORRECTO"
         except Exception:
             fallos+=1
             caso.update(resultado="REVISAR",detalle=traceback.format_exc())

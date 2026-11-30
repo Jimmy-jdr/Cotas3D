@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "units": "mm",
+  "templateRevision": 1,
+  "id": "carril",
+  "values": {
+    "rail": 35,
+    "lip": 1,
+    "gap": 0.3,
+    "arm": 9,
+    "spring": 1.8,
+    "catch": 1.2,
+    "width": 18
+  },
+  "plate": "X1 / P1",
+  "bed": [
+    256,
+    256,
+    256
+  ],
+  "rotation": 0,
+  "tolerance": 0.2,
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "material": "PLA"
+}
