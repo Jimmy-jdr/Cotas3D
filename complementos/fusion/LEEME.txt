@@ -1,0 +1,10 @@
+Cotas3D para Autodesk Fusion · versión 1.0.0
+
+1. Extrae todo este ZIP en una carpeta permanente.
+2. Abre fusion.html con tu navegador. Incluye instrucciones ilustradas para Windows y macOS.
+3. En Fusion añade Cotas3DFusion en la pestaña Complementos.
+4. Importa ejemplos/placa.json y sigue la práctica de la guía.
+
+EnsayoCotas3D es un script opcional para comprobar archivos F3D dentro de Fusion.
+INFORME.md recoge el alcance, las fuentes y las pruebas pendientes.
+© 2026 Jaime Díaz Rodríguez (Jimmy-jdr) · CC BY-NC-ND 4.0.

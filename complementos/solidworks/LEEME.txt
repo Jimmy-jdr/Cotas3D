@@ -1,0 +1,21 @@
+Cotas3D para SOLIDWORKS · complemento 1.0.0 · PWA 1.1.2
+
+1. En Windows, extrae todos los archivos del ZIP antes de empezar.
+2. Abre solidworks.html en tu navegador. Incluye ilustraciones e instrucciones.
+3. Cierra SOLIDWORKS. Ejecuta Instalar.cmd con clic derecho → Ejecutar como administrador.
+4. Abre SOLIDWORKS → Herramientas → Complementos. Marca Cotas3D y Al iniciar.
+5. Abre una pieza y pulsa Importar diseño Cotas3D. Empieza por ejemplos/placa.json.
+6. Guarda como .sldprt. Ejecuta Comprobar instalación Cotas3D y conserva el informe.
+
+La DLL se genera en el PC con el compilador de .NET Framework y las tres bibliotecas
+de la instalación local de SOLIDWORKS. El ensayo sobre SOLIDWORKS 2026 SP5 en
+Windows 11 x64 está pendiente. Consulta INFORME.md para el alcance y las tolerancias.
+
+Código · src/Contrato.cs, Modelo.cs y Complemento.cs
+Casos nominales y variantes · ejemplos/
+Casos límite y no válidos · pruebas/extremos/ y pruebas/invalidos/
+Desinstalación · desmarca Activo y Al iniciar, cierra SOLIDWORKS y ejecuta
+Desinstalar.cmd como administrador desde la carpeta extraída.
+
+© 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal e independiente.
+CC BY-NC-ND 4.0. Contacto: jimmy.jdr112@gmail.com

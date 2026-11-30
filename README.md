@@ -1,8 +1,30 @@
-# Cotas3D · 1.1.0
+# Cotas3D · 1.1.2
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
 
-## Publicar la versión 1.1.0
+## Publicar la versión 1.1.2
+
+Extrae Cotas3D-1.1.2.zip y sube el contenido a la raíz de la rama de GitHub Pages. Abre la web con conexión, actualiza y comprueba v1.1.2 en el pie. En Aula y descargas → Descargas abre la guía SOLIDWORKS y descarga el ZIP. Las instrucciones detalladas de GitHub Desktop figuran más abajo.
+
+### Cambios en 1.1.2
+
+- Complemento SOLIDWORKS 1.0.0 para cinco plantillas, instalación local en Windows, ocho diseños de ejemplo y diez casos límite. Compilación y pruebas en SOLIDWORKS pendientes.
+- [Guía de instalación](docs/solidworks.html), [manual actualizado](docs/manual.pdf) e [informe técnico](complementos/solidworks/INFORME.md).
+- Descarga y guía incluidas en la caché sin conexión de la PWA.
+
+## Historial · Publicar la versión 1.1.1
+
+Extrae Cotas3D-1.1.1.zip y sube **todo su contenido** a la raíz de la rama que publica Jimmy-jdr/Cotas3D. Mantén las carpetas y espera al despliegue de Pages. Abre la PWA con conexión, acepta la actualización y comprueba v1.1.1 en el pie. Cuando esté disponible sin conexión, vuelve a abrir Descargas y prueba la guía y el ZIP de Fusion.
+
+### Registro de cambios
+
+- Complemento Cotas3D para Fusion 1.0.0, código editable en complementos/fusion, instalación y uso ilustrados en docs/fusion.html.
+- Cinco plantillas, lectura de diseños 1.0.8/1.1.x, parámetros nativos y ensayo de regeneración y persistencia en Fusion.
+- Descarga independiente en descargas/Cotas3D-Fusion-1.0.0.zip, disponible en Aula y descargas. Manual PDF actualizado.
+- GoatCounter configurado con cotas3d en la PWA. Comprueba la recepción en tu panel tras publicar. La importación en Fusion es local. Safe Creative sigue pendiente.
+- [Informe técnico y pruebas pendientes](complementos/fusion/INFORME.md).
+
+## Historial · Publicar la versión 1.1.0
 
 1. Extrae Cotas3D-1.1.0.zip. Al abrir la carpeta deben verse index.html, app.js, service-worker.js y las carpetas docs, intercambio, ejemplos, js y vendor en el mismo nivel.
 2. Abre el repositorio Jimmy-jdr/Cotas3D en GitHub Desktop. Muestra la carpeta local desde el menú Repository y copia allí **el contenido extraído** conservando las subcarpetas. Cuando el sistema te lo pregunte, reemplaza los archivos de la versión anterior que tengan el mismo nombre.
