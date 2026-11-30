@@ -1,8 +1,19 @@
-# Cotas3D · 1.1.2
+# Cotas3D · 1.1.3
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
 
-## Publicar la versión 1.1.2
+## Publicar la versión 1.1.3
+
+1. Extrae Cotas3D-1.1.3.zip y copia su contenido en la raíz de tu repositorio Jimmy-jdr/Cotas3D.
+2. En GitHub Desktop confirma los cambios en la rama que publica Pages y pulsa Push origin.
+3. Tras el despliegue, abre la aplicación con conexión y acepta la actualización. Comprueba v1.1.3 en el pie.
+4. En Aula y descargas → Descargas abre la guía FreeCAD y descarga el complemento. Repite sin conexión después del aviso de disponibilidad.
+
+### Cambios en 1.1.3
+
+Banco de trabajo FreeCAD 1.0.0 para cinco plantillas, parámetros en Spreadsheet, guía ilustrada y ensayo de persistencia. Manual actualizado. El informe y el código están en complementos/freecad/Cotas3D. La validación en FreeCAD real sigue pendiente.
+
+## Historial · Publicar la versión 1.1.2
 
 Extrae Cotas3D-1.1.2.zip y sube el contenido a la raíz de la rama de GitHub Pages. Abre la web con conexión, actualiza y comprueba v1.1.2 en el pie. En Aula y descargas → Descargas abre la guía SOLIDWORKS y descarga el ZIP. Las instrucciones detalladas de GitHub Desktop figuran más abajo.
 
