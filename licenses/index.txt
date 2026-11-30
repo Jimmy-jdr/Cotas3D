@@ -17,3 +17,4 @@ Código fuente del núcleo distribuido: https://github.com/sgenoud/replicad/tree
 OpenCascade.js: https://github.com/donalffons/opencascade.js
 Open CASCADE Technology: https://dev.opencascade.org/resources/licensing
 model-viewer incluye avisos de sus dependencias en vendor/model-viewer.min.js.
+QRCode for JavaScript — Kazuhiko Arase, 2009, MIT; adaptación incluida en qrcode-terminal. Código con avisos de autoría en js/qr-lib, texto de licencia MIT en qr-code.txt. Licencia de qrcode-terminal en qr-terminal.txt.

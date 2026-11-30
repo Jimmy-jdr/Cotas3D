@@ -1,3 +1,4 @@
+import {beds as presets, readDesign, validateDesign as checked, writeDesign} from "./interchange.js";
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
 import {reportPages,fichaPDF} from "./report.js";
@@ -5,13 +6,13 @@ import {reportDrawings} from "./plano.js";
 import {classroom} from "./exercises.js";
 import {catalog} from "./catalog.js";
 import {gearSummary} from "./gear-info.js";
-import {firstPlacement,layout} from "./catalog.js";
+import {firstPlacement} from "./catalog.js";
 import {componentPanel,fitNotes} from "./components-ui.js";
 import {qualityReady,qualityPending,saveFit} from "./quality.js";
 import {sheetsForArchive,openSheet,geometryReady,receiveSheet,invalidateSheet} from "./plano.js";
 import {resetAnalysis,updateAnalysis} from "./phase2.js";
 import {PROJECT as P} from "./config.js";
-import {templates,defaults,validate} from "./templates.js";
+import {templates,defaults} from "./templates.js";
 import {createView} from "./view.js";
 import {save,stl,threeMF,glb,archive} from "./exports.js";
 const $=id=>document.getElementById(id), el=tag=>document.createElement(tag);
@@ -32,17 +33,13 @@ function tab(name){
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
 document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+(analyticsOn?" · Estadísticas anónimas":" · Estadísticas anónimas desactivadas");
-$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Registro de cambios</h2><p>1.0.8 · Manual de uso, ficha técnica, enlaces con QR y estadísticas configurables.</p><p>1.0.7 · Actividades, retos del profesor, glosario y cuestionarios.</p><p>1.0.6 · Tres diseños de nivel 4 y cinco pestañas visibles en móvil.</p><p>1.0.5 · Biblioteca, montaje electrónico, niveles 2 y 3, título de enlace.</p><p>1.0.4 · Metrología, perfiles de impresión, probeta de puentes y cinco áreas principales.</p><p>1.0.3 · Planos de fabricación en PDF y DXF.</p><p>1.0.2 · Fabricación, análisis por capas e informe de flexión.</p><p>1.0.1 · Identidad visual, instalación, sólidos paramétricos de iniciación, galga de encajes, exportación y visor de realidad aumentada.</p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
+$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Registro de cambios</h2><p>1.1.0 · Intercambio JSON de las 19 plantillas, validación local y referencias geométricas.</p><p>1.0.8 · Manual de uso, ficha técnica, enlaces con QR y estadísticas configurables.</p><p>1.0.7 · Actividades, retos del profesor, glosario y cuestionarios.</p><p>1.0.6 · Tres diseños de nivel 4 y cinco pestañas visibles en móvil.</p><p>1.0.5 · Biblioteca, montaje electrónico, niveles 2 y 3, título de enlace.</p><p>1.0.4 · Metrología, perfiles de impresión, probeta de puentes y cinco áreas principales.</p><p>1.0.3 · Planos de fabricación en PDF y DXF.</p><p>1.0.2 · Fabricación, análisis por capas e informe de flexión.</p><p>1.0.1 · Identidad visual, instalación, sólidos paramétricos de iniciación, galga de encajes, exportación y visor de realidad aumentada.</p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
 $("about").querySelector("p").textContent=P.author+" · "+P.email;
 $("about").lastChild.textContent=(P.safeCreative?"Registro Safe Creative: "+P.safeCreative:"Registro Safe Creative pendiente.")+" "+(analyticsOn?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.");
 const aboutBrand=el("img");aboutBrand.src="./icons/logo.svg";aboutBrand.alt=P.name;aboutBrand.width=170;$("about").prepend(aboutBrand);
 const details=el("p");details.textContent="Versión "+P.version+" · CC BY-NC-ND 4.0 · Proyecto personal e independiente. CAD con replicad y OpenCascade.js, visualización con three.js, RA con model-viewer, archivos con fflate y QR con QRCode for JavaScript.";$("about").append(details);
-const key=P.name+"-design",presets={"X1 / P1":[256,256,256],A1:[256,256,256],"A1 mini":[180,180,180],"H2D · una boquilla":[325,320,325]};
+const key=P.name+"-design";
 function fresh(t){return {placements:t.id==="carcasa"?[firstPlacement()]:undefined,schema:1,id:t.id,values:defaults(t),plate:"X1 / P1",bed:[256,256,256],rotation:0,tolerance:.2,nozzle:.4,layer:.2,material:"PLA"}}
-function checked(s){const t=templates.find(t=>t.id===s?.id);if(s.schema!==1||!t)throw Error("Formato de diseño desconocido.");validate(t,s.values);
- if(![...Object.keys(presets),"Personalizada"].includes(s.plate)||!Array.isArray(s.bed)||s.bed.length!==3||!s.bed.every(v=>Number.isFinite(v)&&v>=10&&v<=1000)||!Number.isFinite(s.rotation)||s.rotation<0||s.rotation>360||![.2,.4,.6,.8].includes(s.nozzle)||!Number.isFinite(s.tolerance)||s.tolerance<0||s.tolerance>1||!Number.isFinite(s.layer)||s.layer<.05||s.layer>.6||!["PLA","PETG","ABS/ASA","TPU"].includes(s.material))throw Error("Ajustes de impresión inválidos.");
- if(s.id==="carcasa")layout(s.placements,s.values.margin,s.values.wall);
- return {...s,bed:presets[s.plate]||s.bed}}
 let state=fresh(templates[0]);try{const old=localStorage.getItem(key);if(old)state=checked(JSON.parse(old))}catch{}
 let sheetWait=null;
 let previous=[],future=[],rev=0,valid=false,stepWait=null,installEvent,meshes=[],lastFit=false,arUrl;
@@ -108,13 +105,13 @@ $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop
 for(const mode of ["Isométrica","Alzado","Planta","Perfil"]){const b=el("button");b.textContent=mode;b.onclick=()=>view.setCamera(mode);$("views").append(b)}
 $("explode").onchange=e=>view.explode(e.target.checked);
 $("section").oninput=e=>view.section(+e.target.value/100);$("transparent").onchange=e=>view.transparent(e.target.checked);
-$("import").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error("El archivo de diseño supera 100 kB.");commit(checked(JSON.parse(await file.text())));tab("Diseño")}catch(err){status(err.message)}e.target.value=""};
+$("import").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error("El archivo de diseño supera 100 kB.");commit(readDesign(await file.text()));tab("Diseño")}catch(err){status(err.message)}e.target.value=""};
 function allSheets(convert=sheetsForArchive){
  if(sheetWait)throw Error("Hay una descarga en curso.");
  return new Promise((resolve,reject)=>{sheetWait={resolve,reject,convert};worker.postMessage({type:"archiveSheets",rev})});
 }
 function step(){if(stepWait)throw Error("Ya hay una exportación STEP en curso.");return new Promise((resolve,reject)=>{stepWait={resolve,reject};worker.postMessage({type:"step",rev})})}
-for(const format of ["STEP","3MF","STL","JSON","ZIP"]){const b=el("button");b.textContent=format;b.onclick=async()=>{try{view.explode(false);$("explode").checked=false;const base=state.id,snapshot=rev;const json=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});let blob;
+for(const format of ["STEP","3MF","STL","JSON","ZIP"]){const b=el("button");b.textContent=format;b.onclick=async()=>{try{view.explode(false);$("explode").checked=false;const base=state.id,snapshot=rev;const json=new Blob([writeDesign(state)],{type:"application/json"});let blob;
  if(format==="JSON")blob=json;else if(format==="STL")blob=stl(view.group);else if(format==="3MF")blob=threeMF(view.group);else if(format==="STEP")blob=await step();else{const entries={[base+".json"]:json,[base+".stl"]:stl(view.group),[base+".3mf"]:threeMF(view.group),[base+".step"]:await step()};if(rev!==snapshot)throw Error("El diseño ha cambiado. Repite la descarga.");const pages=reportPages(state,tCurrent());Object.assign(entries,await allSheets(projects=>({...sheetsForArchive(projects),"ficha-tecnica.pdf":fichaPDF(pages,reportDrawings(projects))})));blob=await archive(entries)}
  if(snapshot===rev)save(blob,base+"."+format.toLowerCase());else status("El diseño ha cambiado. Repite la descarga.");
  }catch(err){status(err.message)}};$("exports").append(b)}
