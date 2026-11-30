@@ -1,0 +1,328 @@
+"""Plan de operaciones en mm para piezas de varias secciones. Sólo expresiones del código."""
+import ast
+import operator
+import math
+import re
+from .contrato import PARAM
+
+OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv}
+
+class Cota:
+    def __init__(self,texto,v,prefijo):
+        arbol=ast.parse(re.sub(r'\bpass\b','paso_hilos',str(texto)),mode='eval').body
+        def visitar(n):
+            if isinstance(n,ast.Constant) and type(n.value) in (float,int):
+                return n.value,str(n.value)
+            if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in ('cos','sin') and len(n.args)==1:
+                x,e=visitar(n.args[0]);fn=n.func.id
+                return getattr(math,fn)(x),fn+'(('+e+') * (1 rad))'
+            if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='max' and len(n.args)==2:
+                x,a=visitar(n.args[0]);y,b=visitar(n.args[1]);return max(x,y),f'(({a}+{b}+abs({a}-{b}))/2)'
+            if isinstance(n,ast.Name):
+                clave='pass' if n.id=='paso_hilos' else n.id
+                return v[clave],"("+prefijo+PARAM[clave]+" / (1 mm))"
+            if isinstance(n,ast.UnaryOp) and isinstance(n.op,ast.USub):
+                x,e=visitar(n.operand);return -x,"(-"+e+")"
+            if isinstance(n,ast.BinOp) and type(n.op) in OPS:
+                x,a=visitar(n.left);y,b=visitar(n.right)
+                op={ast.Add:"+",ast.Sub:"-",ast.Mult:"*",ast.Div:"/"}[type(n.op)]
+                return OPS[type(n.op)](x,y),"("+a+op+b+")"
+            raise ValueError("Expresión dimensional desconocida.")
+        self.n,e=visitar(arbol)
+        self.expr=e+" * (1 mm)"
+        self.variable=any(isinstance(n,ast.Name) for n in ast.walk(arbol))
+
+def plan(pieza,v):
+    partes=[]
+    def parte(nombre):
+        seq=[];partes.append((nombre,seq));return seq
+    def caja(nombre,x,y,z,w,d,h,quitar=False):
+        seq.append((nombre,quitar,'XY',z,h,[(x,y),(f'({x})+({w})',y),(f'({x})+({w})',f'({y})+({d})'),(x,f'({y})+({d})')],None))
+    def cilindro(nombre,x,y,z,radio,h,quitar=False,plano='XY'):
+        seq.append((nombre,quitar,plano,z,h,[(x,y)],radio))
+    def prisma(nombre,plano,inicio,largo,puntos):
+        seq.append((nombre,False,plano,inicio,largo,puntos,None))
+    if pieza=='corredera':
+        seq=parte("Caja con guías")
+        caja("Exterior",0,0,0,"length","width","height")
+        caja("Interior","wall","wall","wall","length-2*wall","width-2*wall","height",True)
+        caja("Entrada",-1,"wall/2","height-2*wall-gap","wall+2","width-wall","2*wall+gap+0.1",True)
+        for y in ["wall/2","width-wall"]:
+            caja("Guía",-0.1,y,"height-2*wall-gap","length-wall+0.1","wall/2+0.05","wall+2*gap",True)
+        seq=parte("Tapa deslizante")
+        caja("Tapa","length+6",0,0,"length-wall-gap","width-wall-2*gap","wall")
+    elif pieza=='bisagra':
+        r='(pin/2)';R='(pin/2+gap+wall)';libre='(height-2*(wall+gap))'
+        seq=parte("Hoja con eje")
+        cilindro("Eje",0,0,0,r,"height")
+        cilindro("Cabeza inferior",0,0,0,R,"wall")
+        cilindro("Cabeza superior",0,0,"height-wall",R,"wall")
+        # Unir las dos raíces al eje antes de añadir la hoja para mantener un sólido tras cada etapa.
+        for z in [0,'height-wall']:
+            caja("Raíz",'-'+R,'-wall/2',z,R,'wall','wall')
+        caja("Hoja fija",'-'+R+'-leaf','-wall/2',0,'leaf+0.4','wall','height')
+        caja("Holgura del giro",'-'+R+'-gap','-wall','wall+0.01','0.41+gap','2*wall',libre+'+2*gap-0.02',True)
+        seq=parte("Hoja móvil")
+        cilindro("Casquillo",0,0,'wall+gap',R,libre)
+        cilindro("Paso del eje",0,0,'wall+gap-0.1',r+'+gap',libre+'+0.2',True)
+        caja("Unión a la hoja",R+'-0.4','-wall/2','wall+gap','1+gap','wall',libre)
+        caja("Hoja móvil",R+'+gap','-wall/2',0,'leaf','wall','height')
+    elif pieza=='escuadra':
+        seq=parte("Soporte L")
+        caja("Pie",0,0,0,"length","width","wall")
+        caja("Ala",0,0,0,"wall","width","height")
+        prisma("Nervio",'XZ','-(width+wall)/2','wall',[('wall','wall'),('.65*length','wall'),('wall','.85*height')])
+        for frac in [0.23,0.77]:
+            y=f'{frac}*width'
+            caja("Coliso recto",'.35*length',y+'-slot/2',-1,'.34*length','slot','wall+2',True)
+            for x in ['.35*length','.69*length']:
+                cilindro("Extremo de coliso",x,y,-1,'slot/2','wall+2',True)
+            cilindro("Taladro de ala",y,'.7*height',-1,'slot/2','wall+2',True,'YZ')
+    elif pieza=='carril':
+        seq=parte('Clip TH 35')
+        edge='(rail/2+gap)';outer='(rail/2+gap+spring)';u='(2.8+arm+lip+gap)';tip='(rail/2-catch)'
+        caja("Dorso",'-'+outer,0,0,'2*'+outer,2.8,'width')
+        for signo in ['','-']:
+            pts=[(edge,0),(outer,0),(outer,u+'+2'),(edge+'+0.4',u+'+2.6'),(tip,u+'+0.6'),(tip,u),(edge,u)]
+            prisma("Patilla","XY",0,'width',[(signo+'('+x+')',y) for x,y in pts])
+            caja("Asiento",signo+'(rail/2-2.6)-1.2',2.8,0,2.4,'arm','width')
+        for x in [-8,8]:
+            # Plano XZ, normal hacia -Y, empieza a Y=3.8 y atraviesa hasta Y=-1.
+            cilindro("Taladro del dorso",x,'width/2',-3.8,1.7,4.8,True,'XZ')
+    elif pieza=='caja':
+        seq=parte("Base")
+        caja("Exterior",0,0,0,'length','width','height')
+        caja("Vaciado",'wall','wall','wall','length-2*wall','width-2*wall','height',True)
+        if v['pcb']=='Cuatro postes':
+            for x in ['(length-pitchX)/2','(length+pitchX)/2']:
+                for y in ['(width-pitchY)/2','(width+pitchY)/2']:
+                    cilindro('Poste PCB',x,y,'wall','pilot/2+1.2','stand')
+                    cilindro('Piloto PCB',x,y,'wall','pilot/2','stand+0.2',True)
+        if v['window']:
+            caja('Ventana',-1,'(width-window)/2','wall+1','wall+2','window','windowH',True)
+        def fijaciones(tapa):
+            dia=float(v['screw'][1:])
+            inserto=v['insert']=='Inserto térmico'
+            piloto='insertD' if inserto else str(dia*.82)
+            prof='insertL' if inserto else '8'
+            rad=f'max(({piloto})/2+1.5,3)'
+            sep=f'(wall+{rad}-0.4)'
+            for x in [sep,'length-'+sep]:
+                for y in [sep,'width-'+sep]:
+                    if tapa:cilindro('Paso de tornillo','length+12+'+x,y,-1,(dia+.4)/2,'wall+2',True)
+                    else:
+                        cilindro('Pilar roscado',x,y,'wall',rad,'height-wall')
+                        cilindro('Alojamiento',x,y,'height-'+prof,'('+piloto+')/2',prof+'+1',True)
+        if v['closure']=='Tornillos':fijaciones(False)
+        elif v['closure']=='Pestañas':
+            for x in [-.1,'length-wall-.1']:
+                caja('Ventana de retención',x,'width/2-3-gap','height-6-gap','wall+.2','6+2*gap','2.5+2*gap',True)
+        if v['mount']=='Orejetas':
+            for x in [-3,'length+3']:
+                cilindro('Oreja',x,'width/2',0,5,'wall')
+                cilindro('Fijación',x,'width/2',-1,2,'wall+2',True)
+        elif v['mount']=='Bocallaves':
+            for x in ['length*.3','length*.7']:
+                cilindro('Cabeza de llave',x,'width/2',-1,3,'wall+2',True)
+                caja('Ranura',x+'-1.5','width/2',-1,3,5,'wall+2',True)
+                cilindro('Fondo de llave',x,'width/2+5',-1,1.5,'wall+2',True)
+        seq=parte("Tapa")
+        dx='length+12'
+        caja('Tapa',dx,0,0,'length','width','wall')
+        if v['closure']=='Labio':
+            caja('Labio',dx+'+wall+gap','wall+gap','wall','length-2*(wall+gap)','width-2*(wall+gap)',2)
+            caja('Vaciar labio',dx+'+wall+gap+1.2','wall+gap+1.2','wall','length-2*(wall+gap)-2.4','width-2*(wall+gap)-2.4',2.2,True)
+        elif v['closure']=='Tornillos':fijaciones(True)
+        else:
+            for izq in (True,False):
+                pts=[('wall+gap','wall'),('wall+gap+1.2','wall'),('wall+gap+1.2','wall+7'),('wall+gap','wall+7'),
+                     ('wall+gap-.75','wall+5'),('wall+gap-.75','wall+4'),('wall+gap','wall+4')]
+                prisma('Pestaña','XZ','-width/2-3',6,[(dx+'+('+('' if izq else 'length-')+'('+x+'))',z) for x,z in pts])
+        if v['vent']=='Ranuras':
+            for i in [-4,0,4]:
+                caja('Ventilación',f'{dx}+length/2+({i})-1','width*.35',-1,2,'width*.3','wall+2',True)
+    elif pieza=='engranaje':
+        import math
+        alpha=math.radians(float(v['pressure']))
+        for idx,clave in enumerate(('teeth','mate')):
+            z=int(v[clave]);seq=parte('Rueda' if idx else 'Piñón')
+            dx=f"module*{(v['teeth']+v['mate'])/2+2}+5" if idx else '0'
+            prim=z/2;rb=prim*math.cos(alpha);tip=prim+1;root=prim-1.25
+            start=max(rb,root)
+            pts=[]
+            def mitad(R):
+                t=math.acos(min(1,rb/R))
+                return math.pi/(2*z)+math.tan(alpha)-alpha-math.tan(t)+t
+            def polar(radius,angle,k=0):
+                a=f"({angle:.16g} + ({k})*lash/(module*{4*prim}))"
+                pts.append((f"({dx})+module*{radius:.16g}*cos({a})",f"module*{radius:.16g}*sin({a})"))
+            for i in range(z):
+                a=2*math.pi*i/z
+                polar(root,a-mitad(start),1)
+                for j in range(7):
+                    R=start+(tip-start)*(j/6)**1.5
+                    if j or root<start:polar(R,a-mitad(R),1)
+                polar(tip,a)
+                for j in reversed(range(7)):
+                    R=start+(tip-start)*(j/6)**1.5
+                    polar(R,a+mitad(R),-1)
+                if root<start:polar(root,a+mitad(start),-1)
+                polar(root,a+math.pi/z)
+            prisma('Perfil evolvente discretizado','XY',0,'height',pts)
+            cilindro('Alojamiento',dx,0,-1,'shaft/2','height+2',True)
+            if v['key']=='Chavetero':
+                caja('Chavetero',dx,'-keyW/2',-1,'shaft/2+keyD','keyW','height+2',True)
+    elif pieza=='garita':
+        n=int(v['count'])+2
+        import math
+        cols=math.ceil(math.sqrt(n))
+        for i in range(n):
+            nombre='Base del sensor' if i==0 else ('Techo' if i==n-1 else 'Plato '+str(i))
+            seq=parte(nombre)
+            x=f'({i%cols}*(dia+4))'
+            y=f'({i//cols}*(dia+4))'
+            if i==0:
+                cilindro('Base',0,0,0,'dia/2-8','thick')
+            else:
+                # Dos conos truncados concéntricos; el vaciado se genera por revolución
+                # de una sección axial para conservar el espesor vertical del alero.
+                inner='0' if i==n-1 else 'dia/2-15.5'
+                pts=[(inner,0),('dia/2-8',0),('dia/2','skirt'),('dia/2','skirt+thick'),('dia/2-8','thick'),(inner,'thick')]
+                seq.append(('Alero',False,'REV',0,(x,y),pts,None))
+            for ang in [0,120,240]:
+                a=math.radians(ang)
+                xx=x+f'+(dia/2-11.5)*({math.cos(a):.15f})'
+                yy=y+f'+(dia/2-11.5)*({math.sin(a):.15f})'
+                if i:cilindro('Separador',xx,yy,'thick',3.4,'spacing-thick')
+                cilindro('Paso de varilla',xx,yy,-1,'rod/2','spacing+2',True)
+            if not i:
+                for k in [-9.3,7.9]:caja('Cuna',k,-12.8,'thick',1.4,25.6,2.4)
+                for k in [-11.5,10]:caja('Paso de brida',k,-2,-.1,1.5,4,'thick+.2',True)
+                cilindro('Paso de cable',0,-16,-1,2.8,'thick+2',True)
+    elif pieza=='termica':
+        if v['mark'].strip():raise ValueError("Grabado de la tapa térmica pendiente de validación tipográfica.")
+        divide='(wall+boardL+8)';fin='('+divide+'+2*wall+air)'
+        W='('+fin+'+sensorW+15+wall)';D='(max(boardW,sensorL)+18+2*wall)'
+        H='max(max(wall+stand+boardH+2*wall+6,wall+sensorH+8),24)'
+        bx='(wall+gap)';by='(('+D+'-boardW)/2)';sx='('+fin+'+7)';sy='(('+D+'-sensorL)/2)'
+        seq=parte("Base de dos cámaras")
+        caja("Caja",0,0,0,W,D,H)
+        caja("Interior","wall","wall","wall",W+"-2*wall",D+"-2*wall",H,True)
+        for x in [divide,divide+'+wall+air']:caja('Tabique',x,'wall','wall','wall',D+'-2*wall',H+'-wall')
+        caja('Paso de hilos',divide+'-.2',D+'/2-pass/2','wall','2*wall+air+.4','pass',3.5,True)
+        for x in [bx+'+6',bx+'+boardL-10']:
+            for y,outer in [(by+'-1.2',by+'-1.2-gap'),(by+'+boardW-1.5',by+'+boardW+gap')]:
+                caja('Apoyo PCB',x,y,'wall',4,2.7,'stand')
+                caja('Retención',x,outer,'wall',4,1.2,'stand+1.6')
+        for y in [by+'-2.8',by+'+boardW+1.3']:caja('Brida de placa',bx+'+boardL*.5-2',y,-1,4,1.5,'wall+2',True)
+        for x,k in [(sx+'-gap-1.4',-2),(sx+'+sensorW+gap',1.65)]:
+            caja('Cuna del sensor',x,sy,'wall',1.4,'sensorL',2.4)
+            caja('Brida de sensor',x+f'+({k})',D+'/2-2',-.1,1.5,4,'wall+.2',True)
+        caja('Ventana USB',-1,D+'/2+usbY-usbW/2','wall+stand+usbZ-usbH/2','wall+2','usbW','usbH',True)
+        for i in range(4):
+            x=bx+f'+boardL*.27+{i*4}'
+            caja('Entrada de aire',x,-.5,'wall+1.8',2,'wall+1',5,True)
+            caja('Salida de aire',x,D+'-wall-.5',H+'-2*wall-9',2,'wall+1',6,True)
+        if v['gland']=='Pasacables':
+            cilindro('Pasacables',divide+'-10',H+'*.48','-wall-1','glandD/2','wall+2',True,'XZ')
+        if v['mount']=='Orejetas':
+            for y in [-3,D+'+3']:
+                cilindro('Oreja',W+'*.46',y,0,5.5,'wall')
+                cilindro('Montaje',W+'*.46',y,-1,2,'wall+2',True)
+        for y in ['wall',D+'-wall-2']:caja('Apoyo tapa interior','wall',y,H+'-wall-3.5',divide+'-wall',2,1.5)
+        R='(pilotD/2+1.6)';off='(wall+'+R+'-.4)'
+        X=[off,W+'-'+off];Y=[off,D+'-'+off]
+        xx='('+fin+'+('+W+'-wall-'+fin+')/2)'
+        if v['fasten']=='M3 con insertos':
+            for x in X:
+                for y in Y:
+                    cilindro('Pilar',x,y,'wall',R,H+'-wall')
+                    cilindro('Inserto',x,y,H+'-pilotL','pilotD/2','pilotL+1',True)
+        else:
+            for y in ['-.2',D+'-wall-.2']:caja('Ventana de cierre',xx+'-3-gap',y,H+'-6.7-gap','6+2*gap','wall+.4','3.2+2*gap',True)
+        seq=parte("Tapa superior ventilada")
+        dy='('+D+'+13)'
+        caja('Tapa',0,dy,0,W,D,'wall')
+        if v['fasten']=='M3 con insertos':
+            for x in X:
+                for y in Y:cilindro('Paso M3',x,dy+'+'+y,-1,1.7,'wall+2',True)
+        else:
+            for front in (True,False):
+                pts=[('wall+gap','wall'),('wall+gap+1.4','wall'),('wall+gap+1.4','wall+6.6'),('wall+gap','wall+6.6'),
+                     ('wall+gap-.85','wall+5'),('wall+gap-.85','wall+4'),('wall+gap','wall+4')]
+                prisma('Pestaña','YZ',xx+'-3',6,[(dy+'+'+('' if front else D+'-')+'('+y+')',z) for y,z in pts])
+        cx=sx+'+sensorW/2';cy=dy+'+'+D+'/2';span='(sensorL-3)'
+        if v['grille']=='Ranuras':
+            n=max(1,int((v['sensorW']+2)/(v['opening']+2)))
+            for j in range(n):
+                caja('Ranura',cx+f'+({j-(n-1)/2})*(opening+2)-opening/2',cy+'-'+span+'/2',-1,'opening',span,'wall+2',True)
+        else:
+            nx=max(1,int(v['sensorW']/(v['opening']+2.4)));ny=max(1,int((v['sensorL']-3)/(v['opening']+2.4)))
+            for i in range(nx):
+                for j in range(ny):
+                    x=cx+f'+({i-(nx-1)/2})*(opening+2.4)';y=cy+f'+({j-(ny-1)/2})*(opening+2.4)'
+                    if v['grille']=='Agujeros':cilindro('Ventilación',x,y,-1,'opening/2','wall+2',True)
+                    else:
+                        a='(opening/2)';b='(opening/1.7320508075688772)'
+                        pts=[('0',b),(a,b+'/2'),(a,'-'+b+'/2'),('0','-'+b),('-'+a,'-'+b+'/2'),('-'+a,b+'/2')]
+                        seq.append(('Rejilla hexagonal',True,'XY',-1,'wall+2',[(x+'+('+u+')',y+'+('+w+')') for u,w in pts],None))
+        seq=parte("Tapa interior ESP32")
+        dy='(2*'+D+'+19)';inset='(wall+gap)'
+        caja('Cubierta interior',inset,dy+'+'+inset,0,divide+'-wall-2*gap',D+'-2*'+inset,'wall')
+        if v['fasten']=='M3 con insertos':
+            cut=off+'+'+R+'+gap'
+            for y in ['-1',D+'-('+cut+')']:
+                caja('Escotadura',-1,dy+'+('+y+')',-1,cut+'+1',cut+'+1','wall+2',True)
+        for y in [inset+'+4',D+'-'+inset+'-6']:caja('Tope',divide+'-8',dy+'+'+y,'wall',3,2,'2-gap')
+    elif pieza=='carcasa':
+        import json
+        coloc=json.loads(v['Distribucion'])
+        minx=min(p['x'] for p in coloc);miny=min(p['y'] for p in coloc)
+        W=max(p['x']+p['component']['w' if p['turn']%180==0 else 'd'] for p in coloc)-minx
+        D=max(p['y']+p['component']['d' if p['turn']%180==0 else 'w'] for p in coloc)-miny
+        H=max(p['component']['h'] for p in coloc)
+        dim={'length':f'({W}+2*(wall+margin))','width':f'({D}+2*(wall+margin))','height':f'(wall+stand+{H}+headroom)'}
+        partes=plan('caja',dict(v,window=0,pcb='Sin postes'))
+        def sustituir(expr):
+            return re.sub(r'\b(length|width|height)\b',lambda m:dim[m.group()],str(expr))
+        for _,ops in partes:
+            for i,(titulo,corte,pl,z,h,pts,radio) in enumerate(ops):
+                ops[i]=(titulo,corte,pl,sustituir(z),sustituir(h),[(sustituir(x),sustituir(y)) for x,y in pts],None if radio is None else sustituir(radio))
+        seq=partes[0][1]
+        for p in coloc:
+            c=p['component'];turn=p['turn']
+            def xy(u,w):
+                a,b={0:(u,w),90:(c['d']-w,u),180:(c['w']-u,c['d']-w),270:(w,c['w']-u)}[turn]
+                return f'(wall+margin+({p["x"]-minx+a}))',f'(wall+margin+({p["y"]-miny+b}))'
+            for u,w in c['holes']:
+                x,y=xy(u,w)
+                cilindro('Poste PCB',x,y,'wall','pilot/2+1.3','stand')
+                cilindro('Taladro piloto',x,y,'wall','pilot/2','stand+.1',True)
+            if c['port'] and c.get('window',True):
+                x,y=xy(0,c['portY']);pw=f'({c["port"]}+2*gap)';z=f'wall+stand+{c["portZ"]}-gap';ph=f'{c["portH"]}+2*gap'
+                if turn%180==0:caja('Ventana de conector',-1 if turn==0 else dim['length']+'-wall-.2',y+'-'+pw+'/2',z,'wall+1.4',pw,ph,True)
+                else:caja('Ventana de conector',x+'-'+pw+'/2',-1 if turn==90 else dim['width']+'-wall-.2',z,pw,'wall+1.4',ph,True)
+    else:
+        raise ValueError("Receta no definida.")
+    return partes
+
+PLANOS={'XY':((1,0,0),(0,1,0),(0,0,1)),'XZ':((1,0,0),(0,0,1),(0,-1,0)),'YZ':((0,1,0),(0,0,1),(1,0,0))}
+AMPLIADAS={'escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
+
+def contrastar(pieza,v,medidas):
+    import json
+    from pathlib import Path
+    from math import isfinite
+    if len(medidas)!=len(plan(pieza,v)) or not all(isfinite(vol) and vol>0 for vol,_ in medidas):
+        raise ValueError("Número de piezas o volumen incorrecto.")
+    casos=json.loads(Path(__file__).with_name("ensayos.json").read_text(encoding="utf8"))[pieza]
+    for caso in casos:
+        if pieza=='carcasa' and json.loads(v['Distribucion'])!=caso.get('placements'):continue
+        if caso["values"]!={k:x for k,x in v.items() if k!='Distribucion'}:continue
+        for (vol,caja),ref in zip(medidas,caso["parts"]):
+            if abs(vol-ref["volumeMm3"])>max(.01,ref["volumeMm3"]*.0001):
+                raise ValueError("Volumen incorrecto en "+ref["name"])
+            if max(abs(x-y) for x,y in zip(caja,sum(ref["boundsMm"],[])))>.001:
+                raise ValueError("Posición o dimensiones incorrectas en "+ref["name"])
+        return True
+    return False

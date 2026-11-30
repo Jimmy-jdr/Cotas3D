@@ -23,10 +23,17 @@ def medidas(design,pieza,v,esperado):
         centers={(round(c.origin.x*10,3),round(c.origin.y*10,3)) for c in cilindros if c and abs(c.radius*20-v['bore'])<.001}
         assert centers=={(round((x+.5)*v['pitch'],3),round((y+.5)*v['pitch'],3))
                          for x in range(int(v['cols'])) for y in range(int(v['rows']))},'Centros o diámetros'
-    elif pieza=='viga': w,h=v['length'],v['width']
+    elif pieza in ('viga','organizador'): w,h=v['length'],v['width']
     elif pieza=='hex': w,h=v['flat'],2*v['flat']/math.sqrt(3)
+    elif pieza=='puente':
+        w=v['span']+8+v['height']*math.tan(math.radians(v['angle']))
+        h=10
+    elif pieza=='abrazadera':
+        r=v['tube']/2+v['gap']
+        R=r+v['wall']
+        w=2*R;h=R+math.sqrt(R*R-(.55*r)**2)
     else: w=h=v['outer']
-    assert all(abs(a-b)<=.001 for a,b in zip(size,(w,h,v['height']))),'Envolvente'
+    assert all(abs(a-b)<=.001 for a,b in zip(size,(w,h,v['width'] if pieza=='abrazadera' else v['height']+4 if pieza=='puente' else v['height']))),'Envolvente'
     return {'volumen_mm3':volume,'envolvente_mm':size}
 
 def run(context):
@@ -39,7 +46,10 @@ def run(context):
     try:
         from Cotas3DFusion.contrato import leer,volumen
         from Cotas3DFusion.modelo import construir
-        for filename in sorted((base/'ejemplos').glob('*.json')):
+        from Cotas3DFusion.operaciones import AMPLIADAS
+        from Cotas3DFusion.modelo import comprobar_secciones
+        from Cotas3DFusion.contrato import PARAM
+        for filename in sorted((base/'ejemplos').glob('*.json'))+sorted((base/'pruebas/secciones').glob('*.json')):
             pieza,v=leer(filename)
             case={'archivo':filename.name}
             report['casos'].append(case)
@@ -47,8 +57,26 @@ def run(context):
             try:
                 doc=construir(app,pieza,v)
                 d=fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
+                if pieza in AMPLIADAS:
+                    clave={'escuadra':'length','carril':'width','bisagra':'leaf','corredera':'length','caja':'length','termica':'boardL','garita':'spacing','engranaje':'height','carcasa':'margin'}[pieza]
+                    viejo=v[clave]
+                    inc=1 if pieza in ('garita','carcasa') else 2
+                    v[clave]+=(-inc if filename.stem.endswith('maximo') else inc)
+                    d.userParameters.itemByName(PARAM[clave]).expression=f"{v[clave]} mm"
+                    d.computeAll()
+                    case['editado']=comprobar_secciones(d,pieza,v)
+                    path=resultdir/(filename.stem+'.f3d')
+                    assert d.exportManager.execute(d.exportManager.createFusionArchiveExportOptions(str(path)))
+                    doc.close(False);doc=None
+                    doc=app.importManager.importToNewDocument(app.importManager.createFusionArchiveImportOptions(str(path)))
+                    d=fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
+                    case['reabierto']=comprobar_secciones(d,pieza,v)
+                    v[clave]=viejo;d.userParameters.itemByName(PARAM[clave]).expression=f'{viejo} mm';d.computeAll()
+                    case['reeditado']=comprobar_secciones(d,pieza,v)
+                    case['resultado']='Correcto'
+                    continue
                 case['inicial']=medidas(d,pieza,v,volumen(pieza,v))
-                key,param=('pitch','Paso') if pieza=='placa' else ('height','Altura')
+                key,param=('pitch','Paso') if pieza=='placa' else ('width','Ancho') if pieza=='abrazadera' else ('height','Altura')
                 v[key]+=5 if key=='pitch' else 1
                 d.userParameters.itemByName(param).expression=f'{v[key]} mm'
                 d.computeAll()
@@ -61,8 +89,9 @@ def run(context):
                 doc=app.importManager.importToNewDocument(app.importManager.createFusionArchiveImportOptions(str(path)))
                 d=fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
                 case['reabierto']=medidas(d,pieza,v,volumen(pieza,v))
-                v['height']+=1
-                d.userParameters.itemByName('Altura').expression=f"{v['height']} mm"
+                segunda,nombre=('width','Ancho') if pieza=='abrazadera' else ('height','Altura')
+                v[segunda]+=1
+                d.userParameters.itemByName(nombre).expression=f"{v[segunda]} mm"
                 d.computeAll()
                 case['reeditado']=medidas(d,pieza,v,volumen(pieza,v))
                 case['resultado']='Correcto'

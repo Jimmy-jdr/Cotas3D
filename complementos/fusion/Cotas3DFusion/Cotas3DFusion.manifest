@@ -3,7 +3,7 @@
   "type": "addin",
   "author": "Jaime Díaz Rodríguez (Jimmy-jdr)",
   "description": {"": "Importar diseño Cotas3D desde un JSON local"},
-  "version": "1.0.0",
+  "version": "1.1.0",
   "id": "067cf424-bd43-4c3a-8f43-cf0d34607365",
   "runOnStartup": true,
   "supportedOS": "windows|mac",

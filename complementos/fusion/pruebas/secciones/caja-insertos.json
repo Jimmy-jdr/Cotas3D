@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "units": "mm",
+  "templateRevision": 1,
+  "id": "caja",
+  "values": {
+    "length": 60,
+    "width": 40,
+    "height": 30,
+    "wall": 2,
+    "gap": 0.25,
+    "closure": "Tornillos",
+    "screw": "M3",
+    "insert": "Inserto térmico",
+    "insertD": 4.1,
+    "insertL": 5,
+    "vent": "Ranuras",
+    "mount": "Bocallaves",
+    "pcb": "Sin postes",
+    "pitchX": 30,
+    "pitchY": 20,
+    "stand": 5,
+    "pilot": 2,
+    "window": 0,
+    "windowH": 5
+  },
+  "plate": "X1 / P1",
+  "bed": [
+    256,
+    256,
+    256
+  ],
+  "rotation": 0,
+  "tolerance": 0.2,
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "material": "PLA"
+}

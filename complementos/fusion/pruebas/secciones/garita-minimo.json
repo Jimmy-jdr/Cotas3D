@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "units": "mm",
+  "templateRevision": 1,
+  "id": "garita",
+  "values": {
+    "dia": 72,
+    "count": 4,
+    "spacing": 8,
+    "skirt": 5,
+    "thick": 1.8,
+    "rod": 3.5
+  },
+  "plate": "X1 / P1",
+  "bed": [
+    256,
+    256,
+    256
+  ],
+  "rotation": 0,
+  "tolerance": 0.2,
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "material": "PLA"
+}

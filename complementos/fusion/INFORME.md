@@ -1,3 +1,7 @@
+# Historial de la entrega inicial
+
+Para el estado actual consulte VALIDACION-1.1.4.md y compatibilidad.html.
+
 # Cotas3D para Autodesk Fusion 1.0.0 · Subfase 9.2
 
 **Instalación ilustrada:** abre fusion.html en tu navegador. El complemento se carga desde la carpeta Cotas3DFusion. La herramienta opcional EnsayoCotas3D se carga por separado como script. Ambas funcionan con la API integrada de Fusion. Se distribuye únicamente código propio y el esquema de Cotas3D. Licencia del proyecto en LICENCIA.html.
