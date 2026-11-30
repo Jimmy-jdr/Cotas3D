@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ejercicios de ingeniería de fabricación · Guía docente</title>
+<style>
+:root{color-scheme:light dark;--paper:#fffefa;--ink:#143337;--accent:#126959;--line:#c5d3c9;font:17px/1.55 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--paper:#132c31;--ink:#f1f6ed;--accent:#95e5d4;--line:#506a67}}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);margin:auto;max-width:78ch;padding:1rem clamp(1rem,4vw,2rem) 3rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.18;text-wrap:balance}h2{border-top:1px solid var(--line);padding-top:.7em;margin-top:1.5em}li{margin:.45em 0}
+@page{size:A4;margin:17mm}@media print{body{color:#111;background:white;font:11pt/1.45 sans-serif;max-width:none;padding:0}.back{display:none}h2,h3{break-after:avoid}li{break-inside:avoid}a{color:inherit}}
+</style>
+</head>
+<body>
+<a class="back" href="../">Volver al taller</a>
+<main>
+<h1>Del cálculo en papel a la pieza comprobada</h1>
+<p>Guía docente de la fase 7 · versión 1.0.7</p>
+<p>Empieza en <strong>Aula y descargas → Ejercicios</strong>. Elige una actividad e introduce un código de práctica, por ejemplo <strong>STI-07</strong>. El mismo código permite repetir una variante si se mantienen el reto, la versión y el diseño inicial. Un alias es suficiente. Para repetir una sesión en otro dispositivo, conserva el JSON del diseño y, si procede, el del reto.</p>
+<ol>
+<li>Antes de pulsar <strong>Comprobar</strong>, pide un croquis o un cálculo con datos, unidades y una predicción razonada.</li>
+<li>Después de corregir, pide identificar la primera decisión que explica la discrepancia. Por ejemplo, usar un diámetro donde la fórmula requiere un radio.</li>
+<li>Cambia una sola cota o condición de impresión. Haz una segunda predicción y comprueba si el cambio produce el efecto esperado.</li>
+</ol>
+<h2>Práctica 1 · Definir una placa para fabricarla</h2>
+<p>Abre la placa perforada de iniciación. Para el ejemplo de referencia, utiliza tres columnas, dos filas, paso de 15 mm, agujero de Ø4 mm, avellanado de Ø8 mm a 90° y espesor de 4 mm. Observa el modelo por arriba y de lado. Dibuja en papel la vista que sitúa los centros y la sección que revela la forma del asiento. Señala qué información aporta cada una. En el ejercicio de plano responde a las condiciones que aparezcan en pantalla.</p>
+<p><strong>Corrección del ejemplo.</strong> Con medio paso hasta cada borde, la envolvente es de 45 × 30 mm. Del primer centro al tercero hay dos pasos, 30 mm. La sección axial del cono tiene 45° por lado y su profundidad es (8 − 4)/2 = 2 mm. Una vista superior sitúa la matriz y una sección por los centros define el asiento. También son defendibles otras soluciones que comuniquen inequívocamente la misma geometría. Valora los croquis alternativos en la revisión docente. <a href="../dibujo.html">Método de plano y ejemplos PDF/DXF</a>.</p>
+<h2>Práctica 2 · Flexión del brazo recto</h2>
+<p>Selecciona <strong>Probeta de flexión</strong>, con 120 mm de largo, 20 mm de ancho y 10 mm de canto. En <strong>Ingeniería → Cálculos</strong> define el voladizo, 100 mm de luz libre, carga de 10 N a 100 mm del empotramiento, relleno del 100 % y Bambu PLA Basic con dirección longitudinal XY. Comprueba qué datos muestra el enunciado antes de resolver el ejercicio. Los 20 mm adicionales de longitud quedan para la fijación.</p>
+<p><strong>Valores para contrastar la configuración.</strong> Para una sección maciza rectangular, I = b·h³/12 = 1.666,67 mm⁴. El momento máximo es F·a = 1.000 N·mm. La tensión en la fibra exterior es M·h/(2·I) = 3,00 MPa. Con el módulo de flexión de referencia de 2.750 MPa, la flecha en la carga es F·a³/(3·E·I) = 0,727 mm. Con la resistencia de referencia de 76 MPa, el margen nominal es 76/3 ≈ 25,3. Conserva más cifras en los pasos intermedios y redondea al entregar.</p>
+<p>Pide justificar dónde se apoya la pieza real y si la sección y la dirección de las capas permiten esa idealización. Con apoyo simple en ambos extremos y carga centrada, manteniendo los demás datos, el momento máximo pasa a 250 N·mm y la flecha a 0,0455 mm. Las propiedades proceden de probetas del fabricante. La unión, la delaminación y la fluencia pueden gobernar el fallo de una pieza en servicio. <a href="../metodo.html">Hipótesis y fichas de materiales</a>.</p>
+<h2>Práctica 3 · Fabricar, estimar y medir</h2>
+<p>Elige la probeta de puentes, deja una luz libre de 25 mm y compara dos orientaciones. Pide una predicción sobre el tramo que necesitará apoyo, la cara que perderá acabado y el acceso para retirar soportes. Guarda el diseño y abre el 3MF en Bambu Studio con el perfil que usaréis en clase. Verifica por capas dónde se genera material auxiliar. La proyección geométrica de caras descendentes es un indicador y el laminador determina las trayectorias de soporte para el perfil elegido.</p>
+<p>En el reto de estimación, observa el modelo a escala 1:1 si el teléfono admite RA. Anota la altura que crees ver antes de consultar la cota CAD. Cuando haya varias piezas dispuestas sobre la placa, identifica primero cuál llega más arriba. La precisión del seguimiento de la cámara es orientativa. Puedes contrastar la estimación con una pieza impresa y un calibre.</p>
+<p>Para el ejercicio de calidad, identifica el nominal y la lectura simulada de la variante. Calcula Δ = lectura − nominal y compáralo con los límites indicados. Ejemplo de comprobación independiente: nominal 45,00 mm, límites 44,92 y 45,08 mm, lectura 44,94 mm. La desviación es −0,06 mm y la lectura cae dentro del intervalo. La desviación relativa es aproximadamente −0,133 %. Distingue una lectura simulada de los datos reales que registres en <strong>Ingeniería → Calidad</strong>. Con una incertidumbre justificada de ±0,03 mm, el intervalo de esa lectura llega hasta 44,91 mm y cruza el límite inferior. <a href="../calidad.html">Guía de metrología y regla de decisión del taller</a>.</p>
+<h2>Práctica 4 · Una carcasa para el aula</h2>
+<p>Entrega un Arduino Nano y su cable a cada pareja. Pide localizar la ficha de la variante instalada, medir su envolvente y comprobar dónde termina el conector. En el reto, lee en pantalla la holgura, el espesor mínimo y los demás umbrales que corresponden a tu código. Abre la carcasa, ajusta el diseño, vuelve al reto y comprueba cada condición. Anota el primer requisito que falla y qué medida del diseño cambiarías.</p>
+<p>Una vez satisfechas las condiciones numéricas, pide demostrar con el módulo real que el cable entra, que la tapa cierra y que queda acceso para el montaje. Si se usa un coeficiente de seguridad, el alumno debe identificar y dimensionar un brazo representable mediante el modelo de viga, justificar material, dirección, apoyo y carga. El valor se refiere a esa idealización. Conserva un diseño antes de corregir y otro después. El cuestionario de la plantilla sirve para discutir la decisión adoptada.</p>
+<h2>Cómo preparar un reto propio</h2>
+<p>Entra en el editor del profesor en <strong>Ejercicios</strong>. Elige una plantilla y redacta un encargo verificable. Por ejemplo, pide diseñar un soporte dentro de un límite de masa de material y con un espesor de pared mínimo. Selecciona las magnitudes disponibles, el operador y los valores objetivo, y aplica variación solo donde el cambio tenga sentido. Indica si una condición afecta al diseño nominal, a la estimación de laminado o a la pieza impresa.</p>
+<p>Prueba el reto con un diseño que debería cumplir y con otro que exceda exactamente un límite. Prueba también el valor de frontera: «menor que» excluye la igualdad y «como máximo» la incluye. Comprueba la viabilidad de los valores extremos antes de repartirlo. Exporta el JSON del reto y distribúyelo junto al diseño de partida si la actividad depende de él. Cada alumno importa el mismo reto y utiliza su código asignado. Los alumnos pueden inspeccionar los datos de los ejercicios que descargan; usa el sistema para práctica y retroalimentación, y conserva la evaluación docente por separado.</p>
+<h2>Qué revisar en la entrega</h2>
+<ul>
+<li><strong>Modelo.</strong> Croquis, unidades, cotas y relación entre los datos de partida y los parámetros CAD.</li>
+<li><strong>Razonamiento.</strong> Fórmula con sustitución numérica, referencia de medida y explicación de la condición que limita el diseño.</li>
+<li><strong>Fabricación.</strong> Orientación, material, perfil de laminado y justificación de las superficies que requieren apoyo.</li>
+<li><strong>Contraste.</strong> Lectura o ensayo real, instrumento, condiciones y cambio propuesto tras comparar con el modelo.</li>
+</ul>
+<p>La app comprueba respuestas y condiciones programadas. El margen para redondear un resultado numérico pertenece a la actividad. La tolerancia dimensional admisible y la incertidumbre de una medición tienen significados distintos. La calidad del croquis, las hipótesis de cálculo y la verificación física requieren revisión docente. Para aclarar vocabulario puede consultarse el <a href="./glosario.html">glosario de fabricación y CAD</a>.</p>
+<h2>Referencias técnicas</h2>
+<p>Referencias consultadas el 30 de noviembre de 2026. Los ejemplos numéricos son ejercicios propios. Las fichas de catálogo identifican el alcance de las normas. La cantidad de vistas exigida en una pregunta, los umbrales de impresión, el margen de redondeo y la puntuación docente pertenecen al enunciado.</p>
+<ul>
+<li>Representación de vistas, secciones y cortes. <a href="https://tienda.aenor.com/p/norma-une-en-iso-128-3-2022-n0070196">UNE-EN ISO 128-3:2022</a>.</li>
+<li>Presentación de dimensiones y tolerancias. <a href="https://www.iso.org/standard/64007.html">ISO 129-1:2018</a> y <a href="https://tienda.aenor.com/p/norma-une-en-iso-129-1-2019-a1-2021-n0065175">modificación española UNE-EN ISO 129-1:2019/A1:2021</a>.</li>
+<li>Desplazamientos de vigas esbeltas sometidas a cargas puntuales. <a href="https://ocw.mit.edu/courses/2-002-mechanics-and-materials-ii-spring-2004/bc25a56b5a91ad29ca5c7419616686f7_lec2.pdf">MIT OpenCourseWare, Mechanics and Materials II, lección 2</a>.</li>
+<li>Propiedades de flexión XY y Z de las probetas. <a href="https://store.bblcdn.eu/s8/default/073e722a4aa44f7cbfdc419d597475cc/Bambu_PLA_Basic_Technical_Data_Sheet.pdf">Bambu Lab, PLA Basic, ficha técnica V3.0</a>.</li>
+<li>Reglas de decisión en inspección dimensional e incertidumbre. <a href="https://tienda.aenor.com/es/p/norma-une-en-iso-14253-1-2019-n0061608">UNE-EN ISO 14253-1:2019, corrección de 6 de mayo de 2026</a> y <a href="https://www.bipm.org/en/doi/10.59161/JCGM106-2012">JCGM 106:2012, BIPM</a>.</li>
+</ul>
+</main>
+</body>
+</html>

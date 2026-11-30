@@ -25,3 +25,17 @@ nav button{min-height:44px}
  .field select,.pinputs select,article>label select{max-width:100%;min-width:0}
  .field:has(select){grid-template-columns:minmax(0,1fr)}
 }
+#ejercicios article{margin-block:1rem}
+#ejercicios textarea{font:inherit;max-width:100%;width:100%;min-height:4rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px}
+#study-answers{display:grid;gap:.8rem;margin-block:1rem}
+#study-answers>label{display:grid;gap:.2rem;max-width:48rem}
+#study-answers input,#study-answers select{width:100%;max-width:36rem}
+#study-answers small,#study-model{color:var(--muted)}
+#study-feedback ul{padding-inline-start:1.35em}
+#study-feedback li{margin-block:.45rem}
+#study-feedback,#study-tools:not(:empty){margin-block:1rem}
+#study-editor fieldset{min-width:0;border:1px solid var(--line)}
+.study-launch,#exercise-return{margin-bottom:.8rem}
+body:has(#ejercicios:not([hidden])) #exercise-return{display:none}
+.exercise-active :is(#dims,#fit,#comparison,#warnings,#layerText,#usage,#verdict,#momentPlot,#steps,#printBeam,#paper,#paperStatus,#planPDF,#planDXF,#q-result,#q-correction,#q-table,#q-plot,#q-series){display:none!important}
+.exercise-active[data-lesson="ra"] :is(#fields,#settings,#q-nominal,#q-part),.exercise-active[data-lesson="plano"] #q-nominal{display:none!important}

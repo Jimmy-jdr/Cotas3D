@@ -1,0 +1,21 @@
+{
+  "format": "cotas3d-reto-1",
+  "title": "Aligerar una probeta",
+  "task": "Conserva la carga y los apoyos acordados con tu profesor. Diseña una sección que satisfaga ambos límites y justifica la orientación.",
+  "template": "viga",
+  "component": "",
+  "rules": [
+    {
+      "metric": "safety",
+      "op": ">",
+      "target": 2,
+      "variation": 0.2
+    },
+    {
+      "metric": "mass",
+      "op": "<",
+      "target": 25,
+      "variation": 2
+    }
+  ]
+}

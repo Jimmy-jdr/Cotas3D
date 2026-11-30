@@ -10,6 +10,8 @@ fab.insertAdjacentHTML("beforeend",'<article class="p2"><h2>Sección por capas</
 calc.querySelector("article").innerHTML='<h2>Consumo estimado</h2><div class="pinputs">'+num("fill","Relleno (%)",20,0,100,1)+num("loops","Perímetros",3,1,15,1)+num("density","Densidad (g/cm³)",1.24,.1,5,.01)+num("flow","Caudal medio (mm³/s)",6,.1,60,.1)+num("delay","Tiempo auxiliar (s/capa)",2,0,120,.1)+'</div><p id="usage"></p><small>Confirma material, soportes y tiempo con la previsualización de Bambu Studio.</small>';
 calc.insertAdjacentHTML("beforeend",'<article class="p2"><h2>¿Aguanta?</h2><p>Modela el brazo recto de un soporte como una viga rectangular. Introduce las cotas de su sección crítica y la distancia hasta la carga. Ganchos curvos, abrazaderas, tornillos y concentraciones de tensión requieren otro modelo.</p><div class="pinputs">'+select("support","Apoyo",[["cant","Voladizo"],["simple","Biapoyada"]])+select("mat","Filamento de referencia",Object.entries(profiles).map(([k,p])=>[k,p.name]))+select("axis","Eje longitudinal de la viga",[["XY","Paralelo a las capas (XY)"],["Z","Perpendicular a las capas (Z)"]])+num("L","Longitud libre o luz L (mm)",100,1,1000,.1)+num("a","Posición de la carga a (mm)",50,.1,1000,.1)+num("b","Ancho b (mm)",20,.1,500,.1)+num("h","Canto h (mm)",8,.1,500,.1)+num("F","Fuerza F (N)",10,.01,10000,.01)+num("skins","Capas en cada cara superior e inferior",4,1,100,1)+num("target","Coeficiente objetivo del ejercicio",2,1,20,.1)+'</div><p id="verdict" role="status"></p><canvas id="momentPlot" width="740" height="100" style="width:100%;max-width:740px" aria-label="Momento flector a lo largo de la viga"></canvas><details><summary>Informe de cálculo paso a paso</summary><pre id="steps"></pre><button id="printBeam">Imprimir informe / Guardar PDF</button></details><p><a href="./metodo.html">Método, límites y referencias técnicas</a></p></article>');
 const controls=["up","fill","loops","density","flow","delay","skins","L","a","b","h","F","target","support","mat","axis"];
+let summary=null;
+export const studyAnalysis=()=>summary;
 let persist=()=>{};
 function remember(){if(state){state.analysis={...Object.fromEntries(controls.map(id=>[id,$(id).value])),designMaterial:state.material};persist()}}
 let state,models,volume,timer,thin=false,lastMaterial;
@@ -17,6 +19,7 @@ function stop(){clearInterval(timer);timer=null;$("play").textContent="Reproduci
 function layer(){if(!models)return;const m=models[$("up").value],i=+$("layerNo").value,H=state.layer;const z=(Math.min(i*H,m.size[2])+(i-1)*H)/2;
  const bridges=bridgeCandidates(m,m.low[2]+z,m.low[2]+(i-1.5)*H);slice($("layerView"),m,m.low[2]+z,thin,bridges);$("layerText").textContent=i+" / "+$("layerNo").max+" · Z "+fmt(z)+" mm"+(bridges.length?" · Puente largo: revisa la dirección de extrusión y los soportes.":"");}
 function draw(){
+ summary=null;
  $("momentPlot").getContext("2d").clearRect(0,0,740,100);
  if(!models)return;
  const m=models[$("up").value],count=x=>Math.max(1,Math.ceil((x.size[2]-1e-7)/state.layer));
@@ -28,6 +31,7 @@ function draw(){
  if(bad){$("usage").textContent=$("verdict").textContent="Revisa el valor de "+$(bad).parentElement.textContent.trim();$("steps").textContent=$("comparison").textContent=$("warnings").textContent="";return}
  const mass=x=>estimate(volume,x.area,state.nozzle,input("loops"),input("fill"),input("density"),input("flow"),count(x),input("delay"));
  const e=mass(m);
+ summary={mass:e.mass,risk:Object.fromEntries(Object.entries(models).map(([k,x])=>[k,x.risk])),size:models.Z.size};
  $("usage").textContent="Volumen CAD: "+fmt(volume/1000)+" cm³ · Material: ≈ "+fmt(e.mass)+" g · Filamento Ø 1,75: ≈ "+fmt(e.metres)+" m · Tiempo base: ≈ "+fmt(e.minutes,1)+" min.";
  $("comparison").innerHTML='<table><caption>Comparación para un esfuerzo longitudinal en X del modelo</caption><tr><th>Vertical</th><th>Proyección de caras en riesgo¹</th><th>Tiempo base</th><th>Flexión de probeta²</th></tr>'+Object.entries(models).map(([k,x])=>'<tr><td>'+k+'</td><td>'+fmt(x.risk)+' mm²</td><td>'+fmt(mass(x).minutes,1)+' min</td><td>'+profiles[$("mat").value][k==="X"?"Z":"XY"][1]+' MPa</td></tr>').join("")+'</table><small>¹ Suma geométrica; puede contar proyecciones superpuestas. ² Referencia del filamento seleccionado en Cálculos. La simulación compara posiciones; las descargas mantienen la orientación de Diseño.</small>';
  const notices=[];
@@ -38,12 +42,14 @@ function draw(){
  if(state.values.depth&&state.values.depth<state.layer)notices.push("Advertencia · El detalle es menor que una capa. Aumenta su altura.");
  if(state.tolerance<.05||state.tolerance>.5)notices.push("Información · Holgura fuera del intervalo de la galga. Mide una probeta específica.");
  notices.push("Ajustes iniciales · "+input("loops")+" perímetros y "+input("fill")+" % de relleno. Valora brim cuando la base sea estrecha y soportes donde el laminador confirme zonas sin apoyo.");
- $("warnings").replaceChildren(...notices.map(n=>{const li=document.createElement("li");li.textContent=n;return li}));
+ $("warnings").replaceChildren(...notices.map(n=>{const li=document.createElement("li");li.textContent=n+" ";const link=document.createElement("a");link.href="./docs/glosario.html#"+(n.toLowerCase().includes("pared")?"pared":n.includes("holgura")||n.includes("Holgura")?"holgura":n.includes("descendentes")?"voladizo":"laminado");link.textContent="Glosario";li.append(link);return li}));
  const v=Object.fromEntries(["L","a","b","h","F"].map(k=>[k,input(k)]));
  try{const t=input("loops")*state.nozzle,skin=input("skins")*state.layer,mode=$("support").value;
  if(state.id==="viga"&&v.L>state.values.length)throw Error("La luz libre supera la longitud física de la probeta.");
  const r=beam({...v,t,skin,infill:input("fill"),axis:$("axis").value,material:$("mat").value,support:mode});
+ summary.beam={...r,...v,mode,axis:$("axis").value,material:$("mat").value,infill:input("fill"),t,skin};
  const outside=v.L/v.h<10||r.deflection/v.L>.05;
+ summary.beam.withinModel=!outside;
  $("verdict").textContent=(outside?"Revisar hipótesis de esbeltez o pequeña flecha":r.n>=input("target")?"Cumple el margen del ejercicio en flexión":"Margen insuficiente en flexión")+" · n = "+fmt(r.n)+" · σ = "+fmt(r.stress)+" MPa · flecha bajo la carga = "+fmt(r.deflection,3)+" mm.";
  const ctx=$("momentPlot").getContext("2d");ctx.fillStyle="#122c32";ctx.fillRect(0,0,740,100);
  for(let i=0;i<700;i++){const x=v.L*i/699;
@@ -64,7 +70,7 @@ $("up").onchange=()=>{stop();$("layerNo").value=1;draw();remember()};$("layerNo"
 $("play").onclick=()=>{if(timer){stop();return}if(!models)return;if(+$("layerNo").value>=+$("layerNo").max)$("layerNo").value=1;
  $("play").textContent="Pausar";timer=setInterval(()=>{if(fab.hidden||+$("layerNo").value>=+$("layerNo").max){stop();return}$("layerNo").value=+$("layerNo").value+1;layer()},90)};
 calc.addEventListener("input",()=>{draw();remember()});
-export function resetAnalysis(){models=null;stop();for(const id of ["comparison","usage","steps","warnings","layerText","verdict"])$(id).textContent="";const c=$("layerView");c.getContext("2d").clearRect(0,0,c.width,c.height)}
+export function resetAnalysis(){summary=null;models=null;stop();for(const id of ["comparison","usage","steps","warnings","layerText","verdict"])$(id).textContent="";const c=$("layerView");c.getContext("2d").clearRect(0,0,c.width,c.height)}
 export function updateAnalysis(s,meshes,V,onSave){
  persist=onSave;
  state=s;volume=V;models=Object.fromEntries(["Z","X","Y"].map(k=>[k,analyse(meshes,k,s.rotation)]));

@@ -92,3 +92,5 @@ export function qualityReady(s,m,onPersist){
  const gap=s.tolerance.toFixed(2);if([...$("gap").options].some(o=>o.value===gap))$("gap").value=gap;
  $("applyGap").disabled=false;preview();result();history();
 }
+
+export const studyFeature=()=>current;

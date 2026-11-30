@@ -1,8 +1,16 @@
-# Cotas3D · 1.0.6
+# Cotas3D · 1.0.7
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
 
-## Actualizar desde la fase 5
+## Publicar la fase 7
+
+1. Descomprime **Cotas3D-1.0.7.zip**. En la rama publicada del repositorio **Jimmy-jdr/Cotas3D** sube el contenido extraído. Comprueba que `index.html` está en la raíz e incluye las carpetas `docs`, `ejemplos`, `js`, `icons`, `models`, `licenses` y `vendor`. La aplicación está compilada.
+2. Cuando termine el despliegue de Pages, abre la aplicación con conexión. Pulsa **Nueva versión disponible · Actualizar** si aparece. Comprueba **v1.0.7** en el pie y espera al aviso de disponibilidad sin conexión.
+3. En **Aula y descargas → Ejercicios** elige el cuestionario de la plantilla o una actividad técnica. Introduce un código de práctica. La variante del reto de diseño y la lectura simulada de calidad son reproducibles. Los ejercicios de flexión y las vistas utilizan los datos del diseño/caso de carga.
+4. En el reto Nano, prepara el diseño inicial, edita sus cotas y pulsa **Volver al ejercicio**. Preparar un diseño carga los valores iniciales de la plantilla. El botón **Deshacer** permite recuperar el anterior. En el editor docente puedes aplicar, exportar e importar criterios. Los ejemplos JSON están disponibles desde Ejercicios. El navegador conserva el último reto aplicado. Las respuestas individuales sirven para la práctica de la sesión.
+5. Abre `docs/fase7.html` para los ejemplos resueltos y la práctica guiada. Usa el glosario desde los avisos de Fabricación. Para volver a mostrar los resultados del taller pulsa **Salir del modo ejercicio**. En teléfonos compatibles el reto de estimación abre el visor a escala real. El modo 3D permite completar la actividad en el resto de equipos.
+
+## Actualizar desde la fase 5 (historial de la versión 1.0.6)
 
 1. Descomprime **Cotas3D-1.0.6.zip**. Sube el contenido de la carpeta que contiene `index.html` a la raíz de la rama que publica GitHub Pages. Incluye la nueva carpeta `docs/` y las actualizaciones de `js/`, `icons/` y `ejemplos/`.
 2. Espera al despliegue de Pages. Abre Cotas3D con conexión y pulsa **Nueva versión disponible · Actualizar** si aparece. Si ya tenías la PWA abierta, ciérrala, ábrela de nuevo y comprueba el pie **v1.0.6**. Puedes conservar tus diseños. Exportar un JSON antes de actualizar te deja una copia.

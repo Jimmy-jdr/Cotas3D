@@ -1,0 +1,27 @@
+{
+  "format": "cotas3d-reto-1",
+  "title": "Aloja un Arduino Nano",
+  "task": "Prepara una carcasa para la ficha del Arduino Nano. Utiliza el cierre por labio y ajusta la pared y el juego lateral. Justifica cómo sujetarías la placa y cómo comprobarías el acceso al USB.",
+  "template": "carcasa",
+  "component": "nano",
+  "rules": [
+    {
+      "metric": "wall",
+      "op": ">=",
+      "target": 1.6,
+      "variation": 0.2
+    },
+    {
+      "metric": "gap",
+      "op": "=",
+      "target": 0.5,
+      "variation": 0
+    },
+    {
+      "metric": "mass",
+      "op": "<",
+      "target": 20,
+      "variation": 0
+    }
+  ]
+}
