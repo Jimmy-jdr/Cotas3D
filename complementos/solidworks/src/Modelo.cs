@@ -7,7 +7,7 @@ using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
 namespace Cotas3D.SolidWorks {
-    internal sealed class Modelo {
+    internal sealed partial class Modelo {
         readonly ModelDoc2 doc;
         readonly SketchManager sm;
         readonly Diseno d;
@@ -17,7 +17,7 @@ namespace Cotas3D.SolidWorks {
         SketchPoint referencia;
         SketchLine[] lados;
         Feature plano;
-        const double RefMM=40;
+        const double RefMM=1000;
         internal Modelo(ModelDoc2 model,Diseno design){
             doc=model; d=design; sm=doc.SketchManager; equations=(EquationMgr)doc.GetEquationMgr();
         }
@@ -65,7 +65,7 @@ namespace Cotas3D.SolidWorks {
                 Exigir(referencia.Select4(false,null)&&p.Select4(true,null),"No se pudieron seleccionar los puntos de cota.");
                 DisplayDimension dd=(DisplayDimension)(eje==0?doc.AddHorizontalDimension2(p.X,-.045,0):doc.AddVerticalDimension2(-.045,p.Y,0));
                 Exigir(dd!=null,"No se pudo acotar la posición del punto.");
-                Ecuacion(((Dimension)dd.GetDimension2(0)).FullName,"40mm + ("+(eje==0?x:y)+")");
+                Ecuacion(((Dimension)dd.GetDimension2(0)).FullName,"1000mm + ("+(eje==0?x:y)+")");
             }
         }
         sealed class Vertice {
@@ -104,12 +104,18 @@ namespace Cotas3D.SolidWorks {
         void Base(){
             Iniciar(plano);
             string cero="0mm";
-            if(d.Id=="viga"||d.Id=="placa"){
+            if(d.Id=="viga"||d.Id=="placa"||d.Id=="organizador"){
                 bool placa=d.Id=="placa";
                 double x=placa?d["cols"]*d["pitch"]:d["length"],y=placa?d["rows"]*d["pitch"]:d["width"];
                 string ex=placa?Cantidad("cols")+" * "+Q("Paso"):Q("Largo");
                 string ey=placa?Cantidad("rows")+" * "+Q("Paso"):Q("Ancho");
                 Poligono(new[]{new Vertice(0,0,cero,cero),new Vertice(x,0,ex,cero),new Vertice(x,y,ex,ey),new Vertice(0,y,cero,ey)});
+            }else if(d.Id=="abrazadera"){
+                double diam=d["tube"]+2*d["gap"];
+                Ecuacion("Interior",Q("DiametroTubo")+" + 2 * "+Q("Holgura"));
+                Ecuacion("Exterior",Q("Interior")+" + 2 * "+Q("Pared"));
+                Circulo(0,0,cero,cero,diam,"Interior");
+                Circulo(0,0,cero,cero,diam+2*d["wall"],"Exterior");
             }else if(d.Id=="hex"){
                 double a=d["flat"]/2,b=d["flat"]/Math.Sqrt(3);
                 string x=Q("EntreCaras")+"/2",y=Q("EntreCaras")+"/SQR(3)";
@@ -121,9 +127,18 @@ namespace Cotas3D.SolidWorks {
                 Circulo(0,0,cero,cero,d["bore"],"DiametroTaladro");
             }
             Cerrar("PerfilBase");
-            var boss=Nombrar(doc.FeatureManager.FeatureExtrusion2(true,false,false,0,0,d["height"]/1000,0,false,false,false,false,
+            var boss=Nombrar(doc.FeatureManager.FeatureExtrusion2(true,false,false,0,0,(d.Id=="abrazadera"?d["width"]:d["height"])/1000,0,false,false,false,false,
                 0,0,false,false,false,false,true,true,true,0,0,false),"BaseParametrica");
-            Enlazar(boss,1,Q("Altura"));
+            Enlazar(boss,1,Q(d.Id=="abrazadera"?"Ancho":"Altura"));
+            if(d.Id=="abrazadera"){
+                Iniciar(plano);double r=d["tube"]/2+d["gap"],a=.55*r,b=r+d["wall"]+1;
+                string ex="0.275 * "+Q("Interior"),ey=Q("Exterior")+" / 2 + 1mm";
+                Poligono(new[]{new Vertice(-a,0,"-"+ex,cero),new Vertice(a,0,ex,cero),
+                    new Vertice(a,b,ex,ey),new Vertice(-a,b,"-"+ex,ey)});
+                Cerrar("PerfilAbertura");
+                Nombrar(doc.FeatureManager.FeatureCut3(true,false,true,1,0,d["width"]/1000,0,false,false,false,false,
+                    0,0,false,false,false,false,false,true,true,true,true,false,0,0,false),"Abertura");
+            }
         }
         Feature Corte(Feature superior,bool conico){
             Iniciar(superior);double centro=d["pitch"]/2;string pos=Q("Paso")+" / 2";
@@ -150,6 +165,44 @@ namespace Cotas3D.SolidWorks {
                 "No se pudieron identificar cantidad y paso en la matriz.");
             Ecuacion(a.FullName,Q(Diseno.Nombres[clave])); Ecuacion(b.FullName,Q("Paso"));
         }
+        string Borde(string medida,int i,int n,bool fin){
+            string l=Q(medida),t=Q("Pared");
+            if(!fin && i==0)return t;
+            if(fin && i+1==n)return l+" - "+t;
+            return l+" * "+(fin?i+1:i)+" / "+n+(fin?" - ":" + ")+t+" / 2";
+        }
+        void Puente(){
+            Feature superior=(Feature)plano.GetNextFeature();
+            while(superior!=null && superior.GetTypeName2()!="RefPlane")superior=(Feature)superior.GetNextFeature();
+            Exigir(superior!=null,"Falta el plano superior estándar XZ.");
+            double l=d["span"],h=d["height"],a=h*Math.Tan(d["angle"]*Math.PI/180);
+            string luz=Q("Luz"),alt=Q("Altura"),ex="-"+alt+" * tan("+Q("Angulo")+")";
+            Iniciar(superior);
+            Poligono(new[]{new Vertice(0,0,"0mm","0mm"),new Vertice(l+8,0,luz+" + 8mm","0mm"),
+                new Vertice(l+8,-h-4,luz+" + 8mm","-"+alt+" - 4mm"),new Vertice(-a,-h-4,ex,"-"+alt+" - 4mm"),
+                new Vertice(-a,-h-2,ex,"-"+alt+" - 2mm"),new Vertice(0,-2,"0mm","-2mm")});
+            Poligono(new[]{new Vertice(4,-2,"4mm","-2mm"),new Vertice(4+l,-2,luz+" + 4mm","-2mm"),
+                new Vertice(4+l,-h-2,luz+" + 4mm","-"+alt+" - 2mm"),new Vertice(4,-h-2,"4mm","-"+alt+" - 2mm")});
+            Cerrar("PerfilDelPuente");
+            Nombrar(doc.FeatureManager.FeatureExtrusion2(true,false,true,0,0,.01,0,false,false,false,false,
+                0,0,false,false,false,false,true,true,true,0,0,false),"Puente");
+        }
+        void Organizador(){
+            doc.ClearSelection2(true);Seleccion(plano);
+            var superior=(RefPlane)doc.FeatureManager.InsertRefPlane(8,d["height"]/1000,0,0,0,0);
+            Feature top=Nombrar((Feature)superior,"ParteSuperior");Enlazar(top,1,Q("Altura"));
+            int k=0;
+            foreach(var x in d.Tramos("length","cols"))foreach(var y in d.Tramos("width","rows")){
+                string a=Borde("Largo",(int)x[2],(int)d["cols"],false),b=Borde("Largo",(int)x[2],(int)d["cols"],true);
+                string c=Borde("Ancho",(int)y[2],(int)d["rows"],false),e=Borde("Ancho",(int)y[2],(int)d["rows"],true);
+                Iniciar(top);Poligono(new[]{new Vertice(x[0],y[0],a,c),new Vertice(x[1],y[0],b,c),
+                    new Vertice(x[1],y[1],b,e),new Vertice(x[0],y[1],a,e)});
+                k++;Cerrar("PerfilCelda"+k);
+                var pocket=Nombrar(doc.FeatureManager.FeatureCut3(true,false,false,0,0,(d["height"]-d["wall"])/1000,0,
+                    false,false,false,false,0,0,false,false,false,false,false,true,true,true,true,false,0,0,false),"Celda"+k);
+                Enlazar(pocket,1,Q("Altura")+" - "+Q("Pared"));
+            }
+        }
         void Placa(){
             doc.ClearSelection2(true);Seleccion(plano);
             RefPlane rp=(RefPlane)doc.FeatureManager.InsertRefPlane(8,d["height"]/1000,0,0,0,0);
@@ -166,25 +219,27 @@ namespace Cotas3D.SolidWorks {
                 cols>1?rows:1,d["pitch"]/1000,false,false,"","",false,false),"MatrizTaladros");
             VincularPar(patron,1,cols>1?"cols":"rows");if(cols>1 && rows>1)VincularPar(patron,3,"rows");
         }
-        internal void Construir(){
+        internal void Construir(int parte=0){
             for(Feature f=(Feature)doc.FirstFeature();f!=null;f=(Feature)f.GetNextFeature()){
                 if(f.GetTypeName2()=="RefPlane"){plano=f;break;}
             }
             Exigir(plano!=null,"Se necesita una plantilla de pieza con planos estándar.");
             foreach(var kv in d.Cotas){
                 bool cuenta=kv.Key=="cols"||kv.Key=="rows";
-                if((cuenta && kv.Value==1)||(kv.Key=="sink"&&kv.Value==d["bore"]))continue;
-                Ecuacion(Diseno.Nombres[kv.Key],kv.Value.ToString("R",CultureInfo.InvariantCulture)+(cuenta?"":"mm"));
+                if((cuenta && (kv.Value==1 || d.Id=="organizador"))||(kv.Key=="sink"&&kv.Value==d["bore"]))continue;
+                Ecuacion(Diseno.Nombres[kv.Key],kv.Value.ToString("R",CultureInfo.InvariantCulture)+(cuenta?"":kv.Key=="angle"?"deg":"mm"));
             }
             bool before=sm.AddToDB;
-            try{Base();if(d.Id=="placa")Placa();}finally{sm.AddToDB=before;}
+            try{if(UsaSecciones(d.Id))Secciones(parte);else if(d.Id=="puente")Puente();else Base();if(d.Id=="placa")Placa();if(d.Id=="organizador")Organizador();}finally{sm.AddToDB=before;}
             doc.ClearSelection2(true);doc.ForceRebuild3(false);
             foreach(Feature f in features){bool warning;int code=f.GetErrorCode2(out warning);
                 Exigir(code==0,"Reconstrucción pendiente en "+f.Name+" ("+code+").");}
             Verificar(doc,d);
+            if(UsaSecciones(d.Id))CompararReferencia(doc,d,parte);
             doc.ViewZoomtofit2();
         }
         internal static void Verificar(ModelDoc2 doc,Diseno d){
+            if(UsaSecciones(d.Id)){ComprobarCuerpo(doc);return;}
             var cuerpos=(object[])((PartDoc)doc).GetBodies2((int)swBodyType_e.swSolidBody,false);
             Exigir(cuerpos!=null&&cuerpos.Length==1,"Se esperaba un solo sólido.");
             var body=(Body2)cuerpos[0];
@@ -241,11 +296,16 @@ namespace Cotas3D.SolidWorks {
             Exigir(Math.Abs(medido-esperado)<=Math.Max(.01,esperado*.00001),"Volumen fuera de tolerancia.");
             double w,h;
             if(d.Id=="placa"){w=d["cols"]*d["pitch"];h=d["rows"]*d["pitch"];}
-            else if(d.Id=="viga"){w=d["length"];h=d["width"];}
+            else if(d.Id=="viga"||d.Id=="organizador"){w=d["length"];h=d["width"];}
             else if(d.Id=="hex"){w=d["flat"];h=2*w/Math.Sqrt(3);}
-            else{w=d["outer"];h=w;}
-            bool centrado=d.Id!="placa"&&d.Id!="viga";
-            double[] min={centrado?-w/2:0,centrado?-h/2:0,0},size={w,h,d["height"]};
+            else if(d.Id=="puente"){w=d["span"]+8+d["height"]*Math.Tan(d["angle"]*Math.PI/180);h=10;}
+            else if(d.Id=="abrazadera"){
+                double r=d["tube"]/2+d["gap"],R=r+d["wall"];
+                w=2*R;h=R+Math.Sqrt(R*R-.55*.55*r*r);
+            }else{w=d["outer"];h=w;}
+            bool centrado=d.Id!="placa"&&d.Id!="viga"&&d.Id!="organizador";
+            double[] min={centrado?-w/2:0,d.Id=="abrazadera"?-w/2:(centrado?-h/2:0),0},size={w,h,d.Id=="abrazadera"?d["width"]:d["height"]};
+            if(d.Id=="puente"){min[0]=d["span"]+8-w;min[1]=-10;size[2]=d["height"]+4;}
             for(int i=0;i<3;i++)foreach(int sign in new[]{-1,1}){
                 double x,y,z;body.GetExtremePoint(i==0?sign:0,i==1?sign:0,i==2?sign:0,out x,out y,out z);
                 double a=(i==0?x:i==1?y:z)*1000;

@@ -1,3 +1,7 @@
+# Historial de la entrega inicial
+
+Para el estado actual consulte VALIDACION-1.1.4.md y compatibilidad.html.
+
 # SOLIDWORKS · informe de la subfase 9.3
 
 PWA 1.1.2 · Complemento 1.0.0 · Destino del piloto: SOLIDWORKS de escritorio 2026 SP5 en Windows 11 x64. Versión comercial y revisión exacta deben anotarse en la primera prueba. Compilación, instalación y ejecución en el programa real quedan pendientes. Las comprobaciones de la PWA se ejecutaron en macOS.

@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-set "dest=%ProgramFiles%\Cotas3D\SOLIDWORKS\1.0.0"
+set "dest=%ProgramFiles%\Cotas3D\SOLIDWORKS\1.1.0"
 tasklist /fi "imagename eq SLDWORKS.exe" | find /i "SLDWORKS.exe" >nul && goto abierto
 if not exist "%dest%\Cotas3D.dll" goto ausente
 "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe" "%dest%\Cotas3D.dll" /unregister /nologo || goto fallo

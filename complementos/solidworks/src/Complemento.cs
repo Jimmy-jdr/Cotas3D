@@ -12,7 +12,7 @@ using SolidWorks.Interop.swconst;
 using Path=System.IO.Path;
 
 [assembly: AssemblyTitle("Cotas3D para SOLIDWORKS")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyCopyright("© 2026 Jaime Díaz Rodríguez (Jimmy-jdr)")]
 [assembly: ComVisible(false)]
 namespace Cotas3D.SolidWorks {
@@ -61,7 +61,7 @@ namespace Cotas3D.SolidWorks {
             tab=null;manager=null;sw=null;return true;
         }
         static void Aviso(string mensaje){MessageBox.Show(mensaje,Titulo,MessageBoxButtons.OK,MessageBoxIcon.Information);}
-        ModelDoc2 Crear(Diseno d){
+        ModelDoc2 Crear(Diseno d,int parte=0){
             string plantilla=sw.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplatePart);
             if(!File.Exists(plantilla))throw new InvalidDataException("Selecciona una plantilla de pieza en Opciones del sistema → Plantillas predeterminadas.");
             ModelDoc2 doc=(ModelDoc2)sw.NewDocument(plantilla,0,0,0);
@@ -70,15 +70,70 @@ namespace Cotas3D.SolidWorks {
             bool old=sw.GetUserPreferenceToggle(pref);
             try{
                 sw.SetUserPreferenceToggle(pref,false);
-                new Modelo(doc,d).Construir();
+                new Modelo(doc,d).Construir(parte);
                 return doc;
             }catch{sw.CloseDoc(doc.GetTitle());throw;}
             finally{sw.SetUserPreferenceToggle(pref,old);}
         }
+        ModelDoc2 ImportarDocumento(Diseno d,string destino){
+            if(!Modelo.UsaSecciones(d.Id))return Crear(d);
+            string[] nombres=Modelo.Etiquetas(d);
+            if(nombres.Length==1)return Crear(d);
+            string plantilla=sw.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplateAssembly);
+            if(!File.Exists(plantilla))throw new IOException("Selecciona una plantilla predeterminada de ensamblaje.");
+            string carpeta=Path.Combine(destino,"Cotas3D-"+d.Id+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
+            Directory.CreateDirectory(carpeta);
+            var creados=new System.Collections.Generic.List<ModelDoc2>();
+            ModelDoc2 conjunto=null;
+            try{
+                var rutas=new string[nombres.Length];
+                for(int i=0;i<nombres.Length;i++){
+                    var doc=Crear(d,i);creados.Add(doc);
+                    rutas[i]=Path.Combine(carpeta,nombres[i]+".sldprt");
+                    Guardar(doc,rutas[i]);
+                }
+                conjunto=(ModelDoc2)sw.NewDocument(plantilla,0,0,0);
+                if(conjunto==null)throw new IOException("No se pudo crear el ensamblaje.");
+                var asm=(AssemblyDoc)conjunto;
+                for(int i=0;i<rutas.Length;i++){
+                    var componente=asm.AddComponent5(rutas[i],0,"",false,"",0,0,0);
+                    if(componente==null)throw new IOException("No se pudo insertar "+nombres[i]);
+                    // El segundo componente está libre al insertarlo. Colocación por origen.
+                    var util=(MathUtility)sw.GetMathUtility();
+                    double[] m={1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0};
+                    if(i==1 && d.Id=="caja"){
+                        m[4]=-1;m[8]=-1;m[9]=-(d["length"]+12)/1000;m[10]=d["width"]/1000;m[11]=(d["height"]+d["wall"])/1000;
+                    }else if(i==1 && d.Id=="corredera"){
+                        m[9]=-(d["length"]+6)/1000;m[10]=(d["wall"]/2+d["gap"])/1000;m[11]=(d["height"]-2*d["wall"])/1000;
+                    }
+                    componente.Transform2=(MathTransform)util.CreateTransform(m);
+                    var real=(double[])((MathTransform)componente.Transform2).ArrayData;
+                    for(int j=0;j<13;j++)if(Math.Abs(real[j]-m[j])>1e-8)throw new IOException("Posición incorrecta de "+nombres[i]);
+                }
+                conjunto.ForceRebuild3(false);
+                Guardar(conjunto,Path.Combine(carpeta,d.Id+".sldasm"));
+                conjunto.ViewZoomtofit2();return conjunto;
+            }catch{
+                if(conjunto!=null)sw.CloseDoc(conjunto.GetTitle());
+                throw;
+            }finally{foreach(var doc in creados)sw.CloseDoc(doc.GetTitle());}
+        }
+        static void Guardar(ModelDoc2 doc,string ruta){
+            int error=0,aviso=0;
+            if(!doc.Extension.SaveAs(ruta,0,1,null,ref error,ref aviso)||error!=0)throw new IOException("Error al guardar "+ruta+" ("+error+").");
+        }
         public void Importar(){
             using(var dlg=new OpenFileDialog{Title="Importar diseño Cotas3D",Filter="Diseños JSON (*.json)|*.json",CheckFileExists=true}){
                 if(dlg.ShowDialog()!=DialogResult.OK)return;
-                try{Crear(Diseno.Leer(dlg.FileName));Aviso("Pieza creada. Abre Herramientas → Ecuaciones para editar las cotas.");}
+                try{
+                    var d=Diseno.Leer(dlg.FileName);string dir=null;
+                    if(Modelo.UsaSecciones(d.Id) && Modelo.Etiquetas(d).Length>1){
+                        using(var folder=new FolderBrowserDialog{Description="Carpeta para guardar las piezas y el ensamblaje"}){
+                            if(folder.ShowDialog()!=DialogResult.OK)return;dir=folder.SelectedPath;
+                        }
+                    }
+                    ImportarDocumento(d,dir);Aviso("Diseño creado. Abre las ecuaciones de cada pieza para editar sus cotas.");
+                }
                 catch(Exception e){Aviso("No se completó la importación. "+e.Message);}
             }
         }
@@ -99,11 +154,33 @@ namespace Cotas3D.SolidWorks {
                 Directory.CreateDirectory(folder);
                 using(var log=new StreamWriter(Path.Combine(folder,"resultados.txt"),false,System.Text.Encoding.UTF8)){
                     log.WriteLine("SOLIDWORKS "+sw.RevisionNumber()+" · "+Environment.OSVersion+" · "+DateTime.Now);
-                    foreach(string file in Directory.GetFiles(Path.Combine(Dir,"ejemplos"),"*.json").Concat(Directory.GetFiles(Path.Combine(Dir,"pruebas","extremos"),"*.json"))){
+                    foreach(string file in Directory.GetFiles(Path.Combine(Dir,"ejemplos"),"*.json").Concat(Directory.GetFiles(Path.Combine(Dir,"pruebas","extremos"),"*.json")).Concat(Directory.GetFiles(Path.Combine(Dir,"pruebas","secciones"),"*.json"))){
                         ModelDoc2 doc=null;
                         try{
-                            Diseno d=Diseno.Leer(file);doc=Crear(d);
-                            string key=d.Id=="placa"?"pitch":"height";
+                            Diseno d=Diseno.Leer(file);
+                            if(Modelo.UsaSecciones(d.Id)){
+                                string[] partes=Modelo.Etiquetas(d);
+                                for(int i=0;i<partes.Length;i++){
+                                    var valores=Diseno.Leer(file);doc=Crear(valores,i);
+                                    string k=valores.Id=="carril"?"width":valores.Id=="bisagra"?"leaf":"length";
+                                    Cambiar(doc,valores,k,valores[k]+1);
+                                    string ruta=Path.Combine(folder,Path.GetFileNameWithoutExtension(file)+"-"+i+".sldprt");Guardar(doc,ruta);
+                                    sw.CloseDoc(doc.GetTitle());doc=null;int e=0,w=0;
+                                    doc=(ModelDoc2)sw.OpenDoc6(ruta,1,1,"",ref e,ref w);
+                                    if(doc==null || e!=0)throw new IOException("Error al reabrir la pieza.");
+                                    Modelo.ComprobarCuerpo(doc);Cambiar(doc,valores,k,valores[k]-1);
+                                    sw.CloseDoc(doc.GetTitle());doc=null;
+                                }
+                                if(partes.Length>1){
+                                    doc=ImportarDocumento(d,folder);string ruta=doc.GetPathName();
+                                    sw.CloseDoc(doc.GetTitle());doc=null;int e=0,w=0;
+                                    doc=(ModelDoc2)sw.OpenDoc6(ruta,2,1,"",ref e,ref w);
+                                    if(doc==null || ((AssemblyDoc)doc).GetComponentCount(true)!=partes.Length)throw new IOException("Ensamblaje incompleto.");
+                                }
+                                log.WriteLine("CORRECTO · "+Path.GetFileName(file)+" · piezas editadas y reabiertas.");continue;
+                            }
+                            doc=Crear(d);
+                            string key=d.Id=="placa"?"pitch":d.Id=="abrazadera"?"width":"height";
                             Cambiar(doc,d,key,key=="pitch" ? (d[key]>=31?25:d[key]+5) : (d[key]>=69?d[key]-2:d[key]+1));
                             if(d.Id=="viga")Cambiar(doc,d,"length",d["length"]==300?299:d["length"]+1);
                             if(d.Id=="casquillo" || d.Id=="arandela")Cambiar(doc,d,"bore",d["bore"]+1);
@@ -115,7 +192,8 @@ namespace Cotas3D.SolidWorks {
                             sw.CloseDoc(doc.GetTitle());doc=null;
                             doc=(ModelDoc2)sw.OpenDoc6(dest,1,1,"",ref error,ref warning);
                             if(doc==null || error!=0)throw new IOException("Error al reabrir: "+error);
-                            Modelo.Verificar(doc,d);Cambiar(doc,d,"height",d["height"]>=70?69:d["height"]+1);
+                            Modelo.Verificar(doc,d);string segunda=d.Id=="abrazadera"?"width":"height";
+                            Cambiar(doc,d,segunda,d[segunda]>=70?69:d[segunda]+1);
                             log.WriteLine("CORRECTO · "+Path.GetFileName(file)+" · edición, guardado, reapertura y segunda edición.");
                         }catch(Exception e){log.WriteLine("REVISAR · "+Path.GetFileName(file)+" · "+e.ToString());}
                         finally{if(doc!=null)sw.CloseDoc(doc.GetTitle());log.Flush();}

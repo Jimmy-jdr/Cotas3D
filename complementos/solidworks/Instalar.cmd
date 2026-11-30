@@ -3,7 +3,7 @@ setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0"
 set "fx=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319"
 set "base=%ProgramFiles%\Cotas3D\SOLIDWORKS"
-set "dest=%base%\1.0.0"
+set "dest=%base%\1.1.0"
 set "stage="
 tasklist /fi "imagename eq SLDWORKS.exe" | find /i "SLDWORKS.exe" >nul && goto abierto
 if not exist "%fx%\csc.exe" goto marco
@@ -30,9 +30,9 @@ echo Comprobando el lector JSON y los volumenes de referencia...
 "%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /out:"%stage%\Validar.exe" /r:System.Web.Extensions.dll "src\Contrato.cs" "pruebas\Validar.cs" || goto fallo
 "%stage%\Validar.exe" || goto fallo
 echo Generando el complemento con las bibliotecas de este equipo...
-"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:library /out:"%stage%\Cotas3D.dll" /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:"%stage%\SolidWorks.Interop.sldworks.dll" /r:"%stage%\SolidWorks.Interop.swconst.dll" /r:"%stage%\SolidWorks.Interop.swpublished.dll" "src\Contrato.cs" "src\Modelo.cs" "src\Complemento.cs" || goto fallo
+"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:library /out:"%stage%\Cotas3D.dll" /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:"%stage%\SolidWorks.Interop.sldworks.dll" /r:"%stage%\SolidWorks.Interop.swconst.dll" /r:"%stage%\SolidWorks.Interop.swpublished.dll" "src\Contrato.cs" "src\Modelo.cs" "src\Secciones.cs" "src\Complemento.cs" || goto fallo
 if exist "%dest%\" goto fallo
-ren "%stage%" "1.0.0" || goto fallo
+ren "%stage%" "1.1.0" || goto fallo
 set "stage="
 :registrar
 "%fx%\RegAsm.exe" "%dest%\Cotas3D.dll" /nologo /codebase || goto registro

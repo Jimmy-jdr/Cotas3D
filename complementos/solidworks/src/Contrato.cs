@@ -11,10 +11,11 @@ using System.Web.Script.Serialization;
 namespace Cotas3D.SolidWorks {
     public sealed class Diseno {
         public string Id;
+        public Dictionary<string,string> Opciones=new Dictionary<string,string>();
         public Dictionary<string,double> Cotas = new Dictionary<string,double>();
         public double this[string k] { get { return Cotas[k]; } }
         internal static readonly Dictionary<string,string> Nombres = new Dictionary<string,string>{
-            {"outer","DiametroExterior"},{"bore","DiametroTaladro"},{"height","Altura"},{"flat","EntreCaras"},
+            {"slot","AnchoColiso"},{"leaf","AnchoHoja"},{"pin","DiametroEje"},{"rail","AnchoCarril"},{"lip","EspesorAla"},{"arm","Brazo"},{"spring","Patilla"},{"catch","Solape"},{"insertD","DiametroInserto"},{"insertL","LargoInserto"},{"pitchX","PasoX"},{"pitchY","PasoY"},{"stand","AlturaPoste"},{"pilot","Piloto"},{"window","Ventana"},{"windowH","AltoVentana"},{"span","Luz"},{"angle","Angulo"},{"tube","DiametroTubo"},{"gap","Holgura"},{"wall","Pared"},{"outer","DiametroExterior"},{"bore","DiametroTaladro"},{"height","Altura"},{"flat","EntreCaras"},
             {"length","Largo"},{"width","Ancho"},{"pitch","Paso"},{"rows","Filas"},{"cols","Columnas"},{"sink","DiametroAvellanado"}};
         static IDictionary<string,object> Objeto(object o,string campo) {
             var m=o as IDictionary<string,object>;
@@ -63,7 +64,7 @@ namespace Cotas3D.SolidWorks {
                 throw new InvalidDataException("Se necesita el esquema 1 y la revisión geométrica 1.");
             if(s.ContainsKey("units")&&!Equals(s["units"],"mm")) throw new InvalidDataException("Las longitudes deben estar en mm.");
             var d=new Diseno{ Id=Campo(s,"id") as string };
-            if(Array.IndexOf(new[]{"viga","casquillo","arandela","hex","placa"},d.Id)<0) throw new InvalidDataException("Elige una viga, casquillo, arandela, distanciador hexagonal o placa.");
+            if(Array.IndexOf(new[]{"viga","casquillo","arandela","hex","placa","organizador","abrazadera","puente","escuadra","carril","caja","bisagra","corredera"},d.Id)<0) throw new InvalidDataException("Esta plantilla está pendiente en SOLIDWORKS. Consulta la matriz de compatibilidad de Cotas3D.");
             string dir=Path.GetDirectoryName(typeof(Diseno).Assembly.Location);
             var schema=Objeto(json.DeserializeObject(File.ReadAllText(Path.Combine(dir,"recursos","design-1.schema.json"))),"esquema");
             var props=Objeto(schema["properties"],"properties");
@@ -74,7 +75,7 @@ namespace Cotas3D.SolidWorks {
                 if(!Equals(Objeto(p["id"],"id")["const"],d.Id)) continue;
                 var fields=Objeto(Objeto(p["values"],"values")["properties"],"cotas");
                 foreach(var field in fields){
-                    var v=Campo(values,field.Key);Regla(v,Objeto(field.Value,field.Key),field.Key);d.Cotas.Add(field.Key,Numero(v,field.Key));
+                    var v=Campo(values,field.Key);Regla(v,Objeto(field.Value,field.Key),field.Key);if(v is string)d.Opciones.Add(field.Key,(string)v);else d.Cotas.Add(field.Key,Numero(v,field.Key));
                 }
                 break;
             }
@@ -82,12 +83,37 @@ namespace Cotas3D.SolidWorks {
             if(d.Id=="placa"){
                 if(d["bore"]>d["sink"]||d["sink"]>=d["pitch"]||(d["sink"]-d["bore"])/2>=d["height"])
                     throw new InvalidDataException("El avellanado debe conservar el paso y un tramo cilíndrico.");
-            } else if(d.Id!="viga" && d["bore"]>=d[d.Id=="hex"?"flat":"outer"])
+            } else if(d.Id=="caja"){
+                if(d.Opciones["pcb"]=="Cuatro postes" && (d["pitchX"]>d["length"]-2*d["wall"]-5 || d["pitchY"]>d["width"]-2*d["wall"]-5 || d["stand"]+d["wall"]+3>=d["height"]))throw new InvalidDataException("Los postes deben caber dentro de la caja.");
+                if(d["window"]>0 && (d["window"]>=d["width"]-2*d["wall"] || d["windowH"]>d["height"]-3*d["wall"]))throw new InvalidDataException("La ventana debe dejar pared y fondo.");
+            } else if(d.Cotas.ContainsKey("bore") && d.Id!="viga" && d.Id!="organizador" && d.Id!="abrazadera" && d.Id!="puente" && d["bore"]>=d[d.Id=="hex"?"flat":"outer"])
                 throw new InvalidDataException("El taladro debe ser menor que el exterior.");
             return d;
         }
+        internal IEnumerable<double[]> Tramos(string eje,string cuenta){
+            int n=(int)this[cuenta]; double l=this[eje], t=this["wall"];
+            for(int i=0;i<n;i++){
+                double a=i==0?t:i*l/n+t/2,b=i+1==n?l-t:(i+1)*l/n-t/2;
+                if(b-a>1e-8)yield return new[]{a,b,(double)i};
+            }
+        }
         public double Volumen() {
+            if(Id=="abrazadera"){
+                double r=this["tube"]/2+this["gap"],R=r+this["wall"],a=.55*r;
+                Func<double,double> franja=q=>a*Math.Sqrt(q*q-a*a)+q*q*Math.Asin(a/q);
+                return (Math.PI*(R*R-r*r)-franja(R)+franja(r))*this["width"];
+            }
             double h=this["height"];
+            if(Id=="puente"){
+                double avance=h*Math.Tan(this["angle"]*Math.PI/180);
+                return 10*((8+this["span"])*(h+4)-this["span"]*h+avance*(2+h/2));
+            }
+            if(Id=="organizador"){
+                double libreX=0,libreY=0;
+                foreach(var tramo in Tramos("length","cols"))libreX+=tramo[1]-tramo[0];
+                foreach(var tramo in Tramos("width","rows"))libreY+=tramo[1]-tramo[0];
+                return this["length"]*this["width"]*h-libreX*libreY*(h-this["wall"]);
+            }
             if(Id=="viga") return this["width"]*this["length"]*h;
             double r=this["bore"]/2;
             if(Id=="placa"){
