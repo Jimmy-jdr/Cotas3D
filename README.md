@@ -1,3 +1,11 @@
+# Cotas3D · 1.1.4
+
+Extrae el ZIP completo y copia su contenido en la raíz de la rama de GitHub Pages que ya publica Cotas3D. Mantén index.html en la raíz. Los tres ZIP de complementos están en descargas. Abre la PWA con conexión, acepta la actualización y prueba después sin red.
+
+## Cambios
+
+Complementos 1.1.0, nuevas operaciones paramétricas, piezas independientes, matriz de las 19 plantillas e informe de ensayos. Véanse intercambio/compatibilidad.html e intercambio/informe-1.1.4.md. La validación nativa está pendiente.
+
 # Cotas3D · 1.1.3
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
@@ -32,7 +40,7 @@ Extrae Cotas3D-1.1.1.zip y sube **todo su contenido** a la raíz de la rama que 
 - Complemento Cotas3D para Fusion 1.0.0, código editable en complementos/fusion, instalación y uso ilustrados en docs/fusion.html.
 - Cinco plantillas, lectura de diseños 1.0.8/1.1.x, parámetros nativos y ensayo de regeneración y persistencia en Fusion.
 - Descarga independiente en descargas/Cotas3D-Fusion-1.0.0.zip, disponible en Aula y descargas. Manual PDF actualizado.
-- GoatCounter configurado con cotas3d en la PWA. Comprueba la recepción en tu panel tras publicar. La importación en Fusion es local. Safe Creative sigue pendiente.
+- En la 1.1.4, GoatCounter queda desactivado hasta recibir el identificador. La importación en Fusion es local. Safe Creative sigue pendiente.
 - [Informe técnico y pruebas pendientes](complementos/fusion/INFORME.md).
 
 ## Historial · Publicar la versión 1.1.0
