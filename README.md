@@ -1,8 +1,29 @@
-# Cotas3D · 1.0.8
+# Cotas3D · 1.1.0
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
 
-## Publicar la versión 1.0.8
+## Publicar la versión 1.1.0
+
+1. Extrae Cotas3D-1.1.0.zip. Al abrir la carpeta deben verse index.html, app.js, service-worker.js y las carpetas docs, intercambio, ejemplos, js y vendor en el mismo nivel.
+2. Abre el repositorio Jimmy-jdr/Cotas3D en GitHub Desktop. Muestra la carpeta local desde el menú Repository y copia allí **el contenido extraído** conservando las subcarpetas. Cuando el sistema te lo pregunte, reemplaza los archivos de la versión anterior que tengan el mismo nombre.
+3. En GitHub Desktop revisa la lista, escribe «Cotas3D 1.1.0» como resumen, confirma los cambios en la rama que ya usa Pages y pulsa Push origin. La publicación es estática y los archivos están preparados. También puedes usar tu procedimiento habitual de subida.
+4. Espera al despliegue de Pages. Abre https://jimmy-jdr.github.io/Cotas3D/ con conexión, pulsa «Nueva versión disponible · Actualizar» si aparece y comprueba v1.1.0 en el pie. Espera el aviso de disponibilidad sin conexión.
+5. En **Aula y descargas → Descargas → Guía y 19 diseños de ejemplo**, descarga la placa perforada. Regresa a **Taller → Inicio → Cargar diseño**. Abre el archivo, cambia el paso a 20 mm y comprueba la envolvente de 60 × 40 × 4 mm. Guarda un JSON y vuelve a cargarlo.
+6. Prueba después sin conexión. Las descargas de esta entrega son ejemplos y documentación. La instalación de complementos en los programas CAD comenzará con la subfase 9.2.
+
+## Registro de cambios · 1.1.0
+
+- Contrato de intercambio común, revisión geométrica explícita y longitudes en mm. Lectura de archivos schema 1 de la versión 1.0.8. Misma representación JSON para archivo individual y ZIP del diseño.
+- Validación local con mensajes en español. Fichas de componentes, cotas, opciones, límites y reglas entre dimensiones.
+- Catálogo de parámetros, recetas y ejemplos de las 19 plantillas. Manual ilustrado actualizado. Referencias B-rep por pieza, pruebas reproducibles e informe de alcance.
+- Cinco áreas de navegación. Intercambio CAD en Aula y descargas. GoatCounter desactivado y Safe Creative pendiente.
+- Documentación técnica en [el contrato](intercambio/contrato.md), resultados y comprobaciones pendientes en [el informe](intercambio/comprobaciones.md).
+
+### Reconstrucción para mantenimiento
+
+La aplicación publicada incluye el motor WASM, el visor, las fuentes, las bibliotecas y los módulos necesarios. Para trabajar en el código con acceso a npm, usa la versión de dependencias del archivo de bloqueo: `npm ci --legacy-peer-deps` y `npm run build`. Para regenerar los ejemplos o verificar la distribución existente sin instalar dependencias, sigue las instrucciones del informe. El manual editable está en docs/manual.html. Desde la raíz, `python scripts/manual.py` regenera su PDF y la ilustración con Pillow, lxml y ReportLab; después actualiza la caché con `node scripts/cache.mjs`.
+
+## Publicar la versión 1.0.8 (historial)
 
 1. Descomprime **Cotas3D-1.0.8.zip**. En la rama publicada del repositorio **Jimmy-jdr/Cotas3D** sube todo el contenido extraído a la raíz, manteniendo las carpetas. Incluye `docs/manual.pdf`, `js/qr-lib/`, los módulos preparados y el nuevo service worker.
 2. Espera al despliegue de Pages. Abre la app con conexión y pulsa **Nueva versión disponible · Actualizar** cuando aparezca. Comprueba el pie **v1.0.8** y espera al mensaje **Aplicación disponible sin conexión**.

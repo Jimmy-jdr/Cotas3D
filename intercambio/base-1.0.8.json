@@ -1,0 +1,133 @@
+{
+  "source": "Cotas3D 1.0.8",
+  "sha256": "86c16b67bad92b02c74089bdf4607e79a92b7e9fda1ccddf5ebe908030896d05",
+  "templates": {
+    "casquillo": {
+      "volumeMm3": 4222.300526424682,
+      "names": [
+        "casquillo"
+      ]
+    },
+    "arandela": {
+      "volumeMm3": 703.7167544041137,
+      "names": [
+        "arandela"
+      ]
+    },
+    "hex": {
+      "volumeMm3": 1157.1998911518128,
+      "names": [
+        "hex"
+      ]
+    },
+    "placa": {
+      "volumeMm3": 4897.345175425637,
+      "names": [
+        "Placa"
+      ]
+    },
+    "llavero": {
+      "volumeMm3": 777.957267641932,
+      "names": [
+        "Identificador"
+      ]
+    },
+    "viga": {
+      "volumeMm3": 24000,
+      "names": [
+        "Probeta rectangular"
+      ]
+    },
+    "puente": {
+      "volumeMm3": 3240,
+      "names": [
+        "Testigo puente y voladizo"
+      ]
+    },
+    "escuadra": {
+      "volumeMm3": 7482.569035085127,
+      "names": [
+        "Soporte L"
+      ]
+    },
+    "abrazadera": {
+      "volumeMm3": 1074.9839744395556,
+      "names": [
+        "Abrazadera abierta"
+      ]
+    },
+    "organizador": {
+      "volumeMm3": 22496,
+      "names": [
+        "Organizador"
+      ]
+    },
+    "corredera": {
+      "volumeMm3": 19269.50000000001,
+      "names": [
+        "Caja con guías",
+        "Tapa deslizante"
+      ]
+    },
+    "caja": {
+      "volumeMm3": 20633.28,
+      "names": [
+        "Base",
+        "Tapa"
+      ]
+    },
+    "carcasa": {
+      "volumeMm3": 23163.528649677995,
+      "names": [
+        "Base",
+        "Tapa"
+      ]
+    },
+    "bisagra": {
+      "volumeMm3": 3324.5799337461694,
+      "names": [
+        "Hoja con eje",
+        "Hoja móvil"
+      ]
+    },
+    "engranaje": {
+      "volumeMm3": 13232.39432227769,
+      "names": [
+        "Piñón",
+        "Rueda"
+      ]
+    },
+    "termica": {
+      "volumeMm3": 49539.03757224085,
+      "names": [
+        "Base de dos cámaras",
+        "Tapa superior ventilada",
+        "Tapa interior ESP32"
+      ]
+    },
+    "garita": {
+      "volumeMm3": 34649.063605992524,
+      "names": [
+        "Base del sensor",
+        "Plato 1",
+        "Plato 2",
+        "Plato 3",
+        "Plato 4",
+        "Techo"
+      ]
+    },
+    "carril": {
+      "volumeMm3": 3595.236464494304,
+      "names": [
+        "Clip TH 35"
+      ]
+    },
+    "calibre": {
+      "volumeMm3": 5556.806499146969,
+      "names": [
+        "Galga diametral",
+        "Pasador 5 mm"
+      ]
+    }
+  }
+}

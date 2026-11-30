@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "units": "mm",
+  "templateRevision": 1,
+  "id": "termica",
+  "values": {
+    "boardL": 52,
+    "boardW": 28,
+    "boardH": 10,
+    "stand": 6,
+    "sensorL": 25.3,
+    "sensorW": 15.4,
+    "sensorH": 7.8,
+    "wall": 2,
+    "gap": 0.3,
+    "air": 3,
+    "pass": 5,
+    "usbW": 12,
+    "usbH": 6,
+    "usbZ": 3,
+    "usbY": 0,
+    "gland": "Cerrado",
+    "glandD": 8,
+    "grille": "Ranuras",
+    "opening": 3,
+    "fasten": "M3 con insertos",
+    "pilotD": 4,
+    "pilotL": 6,
+    "mount": "Orejetas",
+    "mark": ""
+  },
+  "plate": "X1 / P1",
+  "bed": [
+    256,
+    256,
+    256
+  ],
+  "rotation": 0,
+  "tolerance": 0.2,
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "material": "PLA"
+}

@@ -1,0 +1,616 @@
+{
+  "casquillo": [
+    {
+      "name": "casquillo",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 4222.300526424682,
+      "boundsMm": [
+        [
+          -11,
+          -11,
+          0
+        ],
+        [
+          11,
+          11,
+          12
+        ]
+      ]
+    }
+  ],
+  "arandela": [
+    {
+      "name": "arandela",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 703.7167544041137,
+      "boundsMm": [
+        [
+          -11,
+          -11,
+          0
+        ],
+        [
+          11,
+          11,
+          2
+        ]
+      ]
+    }
+  ],
+  "hex": [
+    {
+      "name": "hex",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 1157.1998911518128,
+      "boundsMm": [
+        [
+          -6.000000000000001,
+          -6.92820323027551,
+          0
+        ],
+        [
+          6.0000000000000036,
+          6.92820323027551,
+          12
+        ]
+      ]
+    }
+  ],
+  "placa": [
+    {
+      "name": "Placa",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 4897.345175425637,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          45,
+          30,
+          4.0000001
+        ]
+      ]
+    }
+  ],
+  "llavero": [
+    {
+      "name": "Identificador",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 777.957267641932,
+      "boundsMm": [
+        [
+          -1e-7,
+          -1e-7,
+          0
+        ],
+        [
+          22.367187700000002,
+          12.0000001,
+          3.6000001
+        ]
+      ]
+    }
+  ],
+  "viga": [
+    {
+      "name": "Probeta rectangular",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 24000,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          120,
+          20,
+          10
+        ]
+      ]
+    }
+  ],
+  "puente": [
+    {
+      "name": "Testigo puente y voladizo",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 3240,
+      "boundsMm": [
+        [
+          -12,
+          -10,
+          0
+        ],
+        [
+          33,
+          0,
+          16
+        ]
+      ]
+    }
+  ],
+  "escuadra": [
+    {
+      "name": "Soporte L",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 7482.569035085127,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          60,
+          40,
+          30
+        ]
+      ]
+    }
+  ],
+  "abrazadera": [
+    {
+      "name": "Abrazadera abierta",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 1074.9839744395556,
+      "boundsMm": [
+        [
+          -11.25,
+          -11.25,
+          0
+        ],
+        [
+          11.25,
+          10.03393460961352,
+          10
+        ]
+      ]
+    }
+  ],
+  "organizador": [
+    {
+      "name": "Organizador",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 22496,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          60,
+          40,
+          30
+        ]
+      ]
+    }
+  ],
+  "corredera": [
+    {
+      "name": "Caja con guías",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 14938.250000000011,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          60,
+          40,
+          30
+        ]
+      ]
+    },
+    {
+      "name": "Tapa deslizante",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 4331.25,
+      "boundsMm": [
+        [
+          66,
+          0,
+          0
+        ],
+        [
+          123.75,
+          37.5,
+          2
+        ]
+      ]
+    }
+  ],
+  "caja": [
+    {
+      "name": "Base",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 15552,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          60,
+          40,
+          30
+        ]
+      ]
+    },
+    {
+      "name": "Tapa",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5081.279999999999,
+      "boundsMm": [
+        [
+          72,
+          0,
+          0
+        ],
+        [
+          132,
+          40,
+          4
+        ]
+      ]
+    }
+  ],
+  "carcasa": [
+    {
+      "name": "Base",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 15903.048649677996,
+      "boundsMm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          72,
+          48,
+          21
+        ]
+      ]
+    },
+    {
+      "name": "Tapa",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 7260.4800000000005,
+      "boundsMm": [
+        [
+          84,
+          0,
+          0
+        ],
+        [
+          156,
+          48,
+          4
+        ]
+      ]
+    }
+  ],
+  "bisagra": [
+    {
+      "name": "Hoja con eje",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 1530.5364167934576,
+      "boundsMm": [
+        [
+          -22.75,
+          -4.75,
+          0
+        ],
+        [
+          4.75,
+          4.75,
+          24
+        ]
+      ]
+    },
+    {
+      "name": "Hoja móvil",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 1794.0435169527118,
+      "boundsMm": [
+        [
+          -4.75,
+          -4.75,
+          0
+        ],
+        [
+          23,
+          4.75,
+          24
+        ]
+      ]
+    }
+  ],
+  "engranaje": [
+    {
+      "name": "Piñón",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 3986.882112177459,
+      "boundsMm": [
+        [
+          -16.5,
+          -16.5,
+          0
+        ],
+        [
+          16.5,
+          16.5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "Rueda",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 9245.512210100233,
+      "boundsMm": [
+        [
+          21.5,
+          -23.9166962218518,
+          0
+        ],
+        [
+          69.5,
+          23.916696221851797,
+          6
+        ]
+      ]
+    }
+  ],
+  "termica": [
+    {
+      "name": "Base de dos cámaras",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 34644.111194391844,
+      "boundsMm": [
+        [
+          0,
+          -8.5,
+          0
+        ],
+        [
+          101.4,
+          58.5,
+          28
+        ]
+      ]
+    },
+    {
+      "name": "Tapa superior ventilada",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 9665.966377849008,
+      "boundsMm": [
+        [
+          0,
+          63,
+          0
+        ],
+        [
+          101.4,
+          113,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "Tapa interior ESP32",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5228.959999999999,
+      "boundsMm": [
+        [
+          2.3,
+          121.3,
+          0
+        ],
+        [
+          61.699999999999996,
+          166.7,
+          3.7
+        ]
+      ]
+    }
+  ],
+  "garita": [
+    {
+      "name": "Base del sensor",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 4487.559308709717,
+      "boundsMm": [
+        [
+          -28,
+          -28,
+          0
+        ],
+        [
+          28,
+          28,
+          4.2
+        ]
+      ]
+    },
+    {
+      "name": "Plato 1",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5557.00930689496,
+      "boundsMm": [
+        [
+          40,
+          -36,
+          0
+        ],
+        [
+          112,
+          36,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "Plato 2",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5557.009306894964,
+      "boundsMm": [
+        [
+          116,
+          -36,
+          0
+        ],
+        [
+          188,
+          36,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "Plato 3",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5557.00930689496,
+      "boundsMm": [
+        [
+          -36,
+          40,
+          0
+        ],
+        [
+          36,
+          112,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "Plato 4",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5557.00930689496,
+      "boundsMm": [
+        [
+          40,
+          40,
+          0
+        ],
+        [
+          112,
+          112,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "Techo",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 7933.46706970296,
+      "boundsMm": [
+        [
+          116,
+          40,
+          0
+        ],
+        [
+          188,
+          112,
+          10
+        ]
+      ]
+    }
+  ],
+  "carril": [
+    {
+      "name": "Clip TH 35",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 3595.236464494304,
+      "boundsMm": [
+        [
+          -19.6,
+          0,
+          0
+        ],
+        [
+          19.6,
+          15.700000000000001,
+          18
+        ]
+      ]
+    }
+  ],
+  "calibre": [
+    {
+      "name": "Galga diametral",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 5340.822004212671,
+      "boundsMm": [
+        [
+          -1e-7,
+          -1e-7,
+          0
+        ],
+        [
+          62.0000001,
+          25.0000001,
+          4.400000100000001
+        ]
+      ]
+    },
+    {
+      "name": "Pasador 5 mm",
+      "solids": 1,
+      "valid": true,
+      "volumeMm3": 215.9844949342982,
+      "boundsMm": [
+        [
+          66.5,
+          9.5,
+          0
+        ],
+        [
+          71.5,
+          14.5,
+          11
+        ]
+      ]
+    }
+  ]
+}
