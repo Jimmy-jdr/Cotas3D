@@ -1,8 +1,18 @@
-# Cotas3D · 1.0.7
+# Cotas3D · 1.0.8
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Proyecto personal de uso educativo. Contacto: jimmy.jdr112@gmail.com.
 
-## Publicar la fase 7
+## Publicar la versión 1.0.8
+
+1. Descomprime **Cotas3D-1.0.8.zip**. En la rama publicada del repositorio **Jimmy-jdr/Cotas3D** sube todo el contenido extraído a la raíz, manteniendo las carpetas. Incluye `docs/manual.pdf`, `js/qr-lib/`, los módulos preparados y el nuevo service worker.
+2. Espera al despliegue de Pages. Abre la app con conexión y pulsa **Nueva versión disponible · Actualizar** cuando aparezca. Comprueba el pie **v1.0.8** y espera al mensaje **Aplicación disponible sin conexión**.
+3. En **Aula y descargas → Descargas** puedes descargar el manual y generar la ficha PDF del diseño actual. La ficha incluye los planos por sólido, ajustados automáticamente a la hoja escogida. El ZIP del diseño incluye también la ficha.
+4. Para incorporar datos de calidad, guarda cada medición en **Ingeniería → Calidad** y selecciona el perfil de impresión correspondiente antes de generar la ficha. Se filtra por plantilla, parámetros, componentes y perfil. En carcasas, los registros antiguos que carecen de información sobre los componentes siguen en el historial del perfil.
+5. Abre la placa de ejemplo, cambia a cuatro columnas y pulsa **Generar enlace y QR** en Descargas. Abre el enlace en otro navegador y comprueba el largo de 60 mm. El QR se genera en el propio dispositivo. El enlace incluye la geometría, las fichas de componente colocadas y los ajustes de fabricación y cálculo. El historial de medición queda en el dispositivo. Cuando el contenido supera la capacidad del QR puedes copiar el enlace; para diseños mayores utiliza JSON. La primera apertura en otro dispositivo requiere conexión.
+6. **GoatCounter queda desactivado.** Cuando dispongas del código, se podrá preparar la siguiente revisión cambiando únicamente el valor de `goatCounterSite` en `js/config.js` y regenerando la versión/caché. Introduce solo el código del sitio, por ejemplo `mi-sitio` para `mi-sitio.goatcounter.com`. El registro Safe Creative también tiene su propio campo opcional en ese archivo.
+7. Con GoatCounter configurado se contabilizan la visita, el evento `appinstalled` en los navegadores que lo exponen, las cargas en modo instalado y las descargas iniciadas por extensión. Una carga en modo instalado también cuenta como visita. Las aperturas en iOS se reconocen por modo independiente; el añadido manual a la pantalla de inicio puede carecer de evento de instalación. El envío usa rutas fijas sin valores de diseño, identificadores de alumno, enlaces compartidos ni datos de metrología. Se omiten eventos sin conexión o con Do Not Track activo. Revisa los eventos desde tu panel. Integración: https://www.goatcounter.com/help/pixel.
+
+## Publicar la fase 7 (historial)
 
 1. Descomprime **Cotas3D-1.0.7.zip**. En la rama publicada del repositorio **Jimmy-jdr/Cotas3D** sube el contenido extraído. Comprueba que `index.html` está en la raíz e incluye las carpetas `docs`, `ejemplos`, `js`, `icons`, `models`, `licenses` y `vendor`. La aplicación está compilada.
 2. Cuando termine el despliegue de Pages, abre la aplicación con conexión. Pulsa **Nueva versión disponible · Actualizar** si aparece. Comprueba **v1.0.7** en el pie y espera al aviso de disponibilidad sin conexión.

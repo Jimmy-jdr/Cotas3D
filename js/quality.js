@@ -63,7 +63,7 @@ function result(){
  }catch(e){$("q-result").textContent=e.message}
 }
 function record(type,data){if(!design||!val("printer")||!val("spool"))throw Error("Identifica la impresora y el filamento antes de guardar.");
- const entry={type,date:new Date().toISOString(),profile:profile(),template:design.id,parameters:{...design.values},note:val("note"),...data};
+ const entry={type,date:new Date().toISOString(),profile:profile(),template:design.id,parameters:{...design.values},placements:design.placements,rotation:design.rotation,note:val("note"),...data};
  try{localStorage.setItem(prefix+crypto.randomUUID(),JSON.stringify(entry))}catch{throw Error("El navegador no ha podido guardar el registro. Comprueba el espacio disponible.")}
  design.qualityProfile=entry.profile;persist?.();history();
 }
@@ -94,3 +94,8 @@ export function qualityReady(s,m,onPersist){
 }
 
 export const studyFeature=()=>current;
+
+export function reportMeasurements(s){
+ read();const key=profileKey(profile());
+ return stored.filter(r=>r.type==="medida"&&r.template===s.id&&profileKey(r.profile)===key&&Object.entries(s.values).every(([k,v])=>r.parameters?.[k]===v)&&JSON.stringify(r.placements)===JSON.stringify(s.placements));
+}

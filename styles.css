@@ -39,3 +39,5 @@ nav button{min-height:44px}
 body:has(#ejercicios:not([hidden])) #exercise-return{display:none}
 .exercise-active :is(#dims,#fit,#comparison,#warnings,#layerText,#usage,#verdict,#momentPlot,#steps,#printBeam,#paper,#paperStatus,#planPDF,#planDXF,#q-result,#q-correction,#q-table,#q-plot,#q-series){display:none!important}
 .exercise-active[data-lesson="ra"] :is(#fields,#settings,#q-nominal,#q-part),.exercise-active[data-lesson="plano"] #q-nominal{display:none!important}
+
+#descargas article{margin-bottom:1rem}#shareBox{margin:1em 0}#shareURL{display:block;width:min(100%,44rem);margin:.5em 0}#shareQR{display:block;width:min(100%,360px);height:auto;margin-top:1em;image-rendering:pixelated}

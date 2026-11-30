@@ -1,3 +1,4 @@
+import {count} from "./analytics.js";
 import {zipSync,strToU8} from "fflate";
 import {STLExporter} from "three/addons/exporters/STLExporter.js";
 import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
@@ -25,4 +26,4 @@ export function threeMF(group){
  return new Blob([zipSync({"3D/3dmodel.model":strToU8(model),"[Content_Types].xml":strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),"_rels/.rels":strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')})]);
 }
 export async function archive(entries){const data={};for(const [name,blob] of Object.entries(entries))data[name]=new Uint8Array(await blob.arrayBuffer());return new Blob([zipSync(data)])}
-export function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+export function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();count("descarga-"+name.split(".").pop().toLowerCase());setTimeout(()=>URL.revokeObjectURL(a.href),60000)}

@@ -29,7 +29,7 @@ function pdfString(s){
  const extra={"—":151,"–":150,"…":133};
  return Array.from(s,c=>{const b=extra[c]??(c.charCodeAt(0)<256?c.charCodeAt(0):63);return "\\"+b.toString(8).padStart(3,"0")}).join("");
 }
-export function pdf({W,H,list}){
+function pdfStream({list}){
  const f=72/25.4,stream=[f+" 0 0 "+f+" 0 0 cm"];
  let layer;
  const pt=p=>p.map(n).join(" ");
@@ -39,7 +39,17 @@ export function pdf({W,H,list}){
  else if(e.kind==="text")stream.push("BT /F1 "+e.size+" Tf "+pt(e.a)+" Td ("+pdfString(e.value)+") Tj ET");
  else{const [x,y]=e.c,r=e.r,k=r*.5522847498;stream.push(pt([x+r,y])+" m");for(const p of [[x+r,y+k,x+k,y+r,x,y+r],[x-k,y+r,x-r,y+k,x-r,y],[x-r,y-k,x-k,y-r,x,y-r],[x+k,y-r,x+r,y-k,x+r,y]])stream.push(p.map(n).join(" ")+" c");stream.push("S")}
  }
- const data=stream.join("\n")+"\n";const objs=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 1 /Kids [3 0 R] >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(W*f)+" "+n(H*f)+"] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>","<< /Length "+data.length+" >>\nstream\n"+data+"endstream"];
- let raw="%PDF-1.4\n";const offsets=[0];for(const [i,obj] of objs.entries()){offsets.push(raw.length);raw+=(i+1)+" 0 obj\n"+obj+"\nendobj\n"}
- const start=raw.length;raw+="xref\n0 6\n0000000000 65535 f \n"+offsets.slice(1).map(x=>String(x).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n";return new Blob([raw],{type:"application/pdf"});
+ return stream.join("\n")+"\n";
 }
+export function pagedPDF(pages){
+ const kids=pages.map((_,i)=>(4+2*i)+" 0 R").join(" ");
+ const objs=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count "+pages.length+" /Kids ["+kids+"] >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"];
+ for(const page of pages){
+ const data=pdfStream(page),f=72/25.4;
+ objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(page.W*f)+" "+n(page.H*f)+"] /Resources << /Font << /F1 3 0 R >> >> /Contents "+(objs.length+2)+" 0 R >>","<< /Length "+data.length+" >>\nstream\n"+data+"endstream");
+ }
+ let raw="%PDF-1.4\n";const offsets=[0];for(const [i,obj] of objs.entries()){offsets.push(raw.length);raw+=(i+1)+" 0 obj\n"+obj+"\nendobj\n"}
+ const start=raw.length;raw+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+offsets.slice(1).map(x=>String(x).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n";return new Blob([raw],{type:"application/pdf"});
+}
+
+export const pdf=page=>pagedPDF([page]);

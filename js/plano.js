@@ -53,3 +53,5 @@ export function sheetsForArchive(projects){
  entries[name+".pdf"]=pdf(page);entries[name+".dxf"]=dxf(page);
  });return entries;
 }
+
+export const reportDrawings=projects=>projects.map((project,index)=>sheet(project,state,{...options(),index,scale:"auto"}));

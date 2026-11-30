@@ -1,3 +1,7 @@
+import {count,analyticsOn} from "./analytics.js";
+import {shareURL,sharedState,drawQR} from "./sharing.js";
+import {reportPages,fichaPDF} from "./report.js";
+import {reportDrawings} from "./plano.js";
 import {classroom} from "./exercises.js";
 import {catalog} from "./catalog.js";
 import {gearSummary} from "./gear-info.js";
@@ -27,10 +31,12 @@ function tab(name){
 }
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
-document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+" · Estadísticas anónimas desactivadas";
-$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Registro de cambios</h2><p>1.0.7 · Actividades, retos del profesor, glosario y cuestionarios.</p><p>1.0.6 · Tres diseños de nivel 4 y cinco pestañas visibles en móvil.</p><p>1.0.5 · Biblioteca, montaje electrónico, niveles 2 y 3, título de enlace.</p><p>1.0.4 · Metrología, perfiles de impresión, probeta de puentes y cinco áreas principales.</p><p>1.0.3 · Planos de fabricación en PDF y DXF.</p><p>1.0.2 · Fabricación, análisis por capas e informe de flexión.</p><p>1.0.1 · Identidad visual, instalación, sólidos paramétricos de iniciación, galga de encajes, exportación y visor de realidad aumentada.</p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
+document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+(analyticsOn?" · Estadísticas anónimas":" · Estadísticas anónimas desactivadas");
+$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Registro de cambios</h2><p>1.0.8 · Manual de uso, ficha técnica, enlaces con QR y estadísticas configurables.</p><p>1.0.7 · Actividades, retos del profesor, glosario y cuestionarios.</p><p>1.0.6 · Tres diseños de nivel 4 y cinco pestañas visibles en móvil.</p><p>1.0.5 · Biblioteca, montaje electrónico, niveles 2 y 3, título de enlace.</p><p>1.0.4 · Metrología, perfiles de impresión, probeta de puentes y cinco áreas principales.</p><p>1.0.3 · Planos de fabricación en PDF y DXF.</p><p>1.0.2 · Fabricación, análisis por capas e informe de flexión.</p><p>1.0.1 · Identidad visual, instalación, sólidos paramétricos de iniciación, galga de encajes, exportación y visor de realidad aumentada.</p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
 $("about").querySelector("p").textContent=P.author+" · "+P.email;
-if(P.safeCreative)$("about").lastChild.textContent="Safe Creative "+P.safeCreative;
+$("about").lastChild.textContent=(P.safeCreative?"Registro Safe Creative: "+P.safeCreative:"Registro Safe Creative pendiente.")+" "+(analyticsOn?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.");
+const aboutBrand=el("img");aboutBrand.src="./icons/logo.svg";aboutBrand.alt=P.name;aboutBrand.width=170;$("about").prepend(aboutBrand);
+const details=el("p");details.textContent="Versión "+P.version+" · CC BY-NC-ND 4.0 · Proyecto personal e independiente. CAD con replicad y OpenCascade.js, visualización con three.js, RA con model-viewer, archivos con fflate y QR con QRCode for JavaScript.";$("about").append(details);
 const key=P.name+"-design",presets={"X1 / P1":[256,256,256],A1:[256,256,256],"A1 mini":[180,180,180],"H2D · una boquilla":[325,320,325]};
 function fresh(t){return {placements:t.id==="carcasa"?[firstPlacement()]:undefined,schema:1,id:t.id,values:defaults(t),plate:"X1 / P1",bed:[256,256,256],rotation:0,tolerance:.2,nozzle:.4,layer:.2,material:"PLA"}}
 function checked(s){const t=templates.find(t=>t.id===s?.id);if(s.schema!==1||!t)throw Error("Formato de diseño desconocido.");validate(t,s.values);
@@ -82,13 +88,13 @@ function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level
  if(state.plate==="Personalizada")["Ancho X","Fondo Y","Altura Z"].forEach((label,i)=>field($("settings"),{id:"bed"+i,label:label+" (mm)",min:10,max:1000,step:1},state.bed[i],v=>change(s=>s.bed[i]=v)));
  $("undo").disabled=!previous.length;$("redo").disabled=!future.length;
 }
-function buttons(){for(const b of $("exports").children)b.disabled=b.textContent!=="JSON"&&(!valid||(["3MF","ZIP"].includes(b.textContent)&&!lastFit));$("ar").disabled=!valid}
-function refresh(){$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();renderForm();$("dims").textContent="";$("fit").textContent="Calculando…";status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function buttons(){$("makeShare").disabled=$("ficha").disabled=!valid;for(const b of $("exports").children)b.disabled=b.textContent!=="JSON"&&(!valid||(["3MF","ZIP"].includes(b.textContent)&&!lastFit));$("ar").disabled=!valid}
+function refresh(){$("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();renderForm();$("dims").textContent="";$("fit").textContent="Calculando…";status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
  const pending=sheetWait;sheetWait=null;if(!pending)return;
  try{if(data.error||data.rev!==rev)throw Error(data.error||"El diseño ha cambiado. Repite la descarga.");
- pending.resolve(sheetsForArchive(data.projects))}catch(err){pending.reject(err)}return;
+ pending.resolve(pending.convert(data.projects))}catch(err){pending.reject(err)}return;
  }
  if(data.type==="drawing"){receiveSheet(data);return}
  if(data.type==="step"&&stepWait){stepWait.resolve(data.blob);stepWait=null;return}
@@ -103,13 +109,13 @@ for(const mode of ["Isométrica","Alzado","Planta","Perfil"]){const b=el("button
 $("explode").onchange=e=>view.explode(e.target.checked);
 $("section").oninput=e=>view.section(+e.target.value/100);$("transparent").onchange=e=>view.transparent(e.target.checked);
 $("import").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error("El archivo de diseño supera 100 kB.");commit(checked(JSON.parse(await file.text())));tab("Diseño")}catch(err){status(err.message)}e.target.value=""};
-function allSheets(){
+function allSheets(convert=sheetsForArchive){
  if(sheetWait)throw Error("Hay una descarga en curso.");
- return new Promise((resolve,reject)=>{sheetWait={resolve,reject};worker.postMessage({type:"archiveSheets",rev})});
+ return new Promise((resolve,reject)=>{sheetWait={resolve,reject,convert};worker.postMessage({type:"archiveSheets",rev})});
 }
 function step(){if(stepWait)throw Error("Ya hay una exportación STEP en curso.");return new Promise((resolve,reject)=>{stepWait={resolve,reject};worker.postMessage({type:"step",rev})})}
 for(const format of ["STEP","3MF","STL","JSON","ZIP"]){const b=el("button");b.textContent=format;b.onclick=async()=>{try{view.explode(false);$("explode").checked=false;const base=state.id,snapshot=rev;const json=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});let blob;
- if(format==="JSON")blob=json;else if(format==="STL")blob=stl(view.group);else if(format==="3MF")blob=threeMF(view.group);else if(format==="STEP")blob=await step();else{const entries={[base+".json"]:json,[base+".stl"]:stl(view.group),[base+".3mf"]:threeMF(view.group),[base+".step"]:await step()};if(rev!==snapshot)throw Error("El diseño ha cambiado. Repite la descarga.");Object.assign(entries,await allSheets());blob=await archive(entries)}
+ if(format==="JSON")blob=json;else if(format==="STL")blob=stl(view.group);else if(format==="3MF")blob=threeMF(view.group);else if(format==="STEP")blob=await step();else{const entries={[base+".json"]:json,[base+".stl"]:stl(view.group),[base+".3mf"]:threeMF(view.group),[base+".step"]:await step()};if(rev!==snapshot)throw Error("El diseño ha cambiado. Repite la descarga.");const pages=reportPages(state,tCurrent());Object.assign(entries,await allSheets(projects=>({...sheetsForArchive(projects),"ficha-tecnica.pdf":fichaPDF(pages,reportDrawings(projects))})));blob=await archive(entries)}
  if(snapshot===rev)save(blob,base+"."+format.toLowerCase());else status("El diseño ha cambiado. Repite la descarga.");
  }catch(err){status(err.message)}};$("exports").append(b)}
 $("ar").onclick=async()=>{try{await import(new URL("./vendor/model-viewer.min.js",document.baseURI).href);const mv=document.querySelector("model-viewer");const standard=tCurrent().level===1&&!["viga","puente"].includes(state.id)&&JSON.stringify(state.values)===JSON.stringify(defaults(tCurrent()))&&state.rotation===0;
@@ -125,12 +131,26 @@ function installed(){return matchMedia("(display-mode: standalone)").matches||na
 function installLabel(){if(installed()){$("install").textContent="Aplicación instalada";$("install").disabled=true}}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e});window.addEventListener("appinstalled",()=>{$("install").textContent="Aplicación instalada";$("install").disabled=true});
 $("install").onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null}else $("installHelp").textContent=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&navigator.platform==="MacIntel"?"En Safari, abre Compartir y elige «Añadir a pantalla de inicio».":"Abre el menú del navegador y selecciona «Instalar aplicación» si está disponible."};
+$("ficha").onclick=async()=>{if(!valid)return;const r=rev;
+ try{$("reportStatus").textContent="Preparando los planos y la ficha…";const pages=reportPages(state,tCurrent());const drawings=await allSheets(reportDrawings);
+ if(r!==rev)throw Error("Ha cambiado el diseño. Repite la descarga.");
+ save(fichaPDF(pages,drawings),state.id+"-ficha.pdf");$("reportStatus").textContent="Ficha generada."}catch(e){$("reportStatus").textContent=e.message}};
+$("makeShare").onclick=()=>{try{const url=shareURL(state,document.baseURI);$("shareURL").value=url;$("shareBox").hidden=false;$("shareQR").hidden=false;
+ try{drawQR($("shareQR"),url);$("shareStatus").textContent="Escanea el código o copia el enlace."}catch{$("shareQR").hidden=true;$("shareStatus").textContent="El diseño supera la capacidad del QR. Puedes copiar el enlace."}
+ }catch(e){$("shareBox").hidden=true;$("shareStatus").textContent=e.message}};
+$("copyShare").onclick=async()=>{const field=$("shareURL");try{await navigator.clipboard.writeText(field.value);$("shareStatus").textContent="Enlace copiado."}catch{field.focus();field.select();$("shareStatus").textContent="Enlace seleccionado. Usa Copiar en el menú del dispositivo."}};
+document.addEventListener("click",e=>{const a=e.target.closest?.("a[download]");if(a&&!a.href.startsWith("blob:"))count("descarga-"+(a.pathname.split(".").pop()||"archivo"))});
+count("/");if(installed())count("apertura-instalada");window.addEventListener("appinstalled",()=>count("instalacion"));
 school=classroom({getState:()=>state,isValid:()=>valid,navigate:tab,key:P.name,openAR:()=>$("ar").click(),start:(t,component)=>{
  const draft=fresh(t);
  if(component){draft.placements=[{component:structuredClone(catalog.find(c=>c.id===component)),x:0,y:0,turn:0}]}
  commit(draft);tab("Diseño");window.scrollTo(0,0);
 }});
-installLabel();refresh();
+function acceptShared(){
+ try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
+ commit(shared);tab("Diseño");history.replaceState(null,"",location.pathname+location.search);return true;
+ }catch{status("Enlace de diseño no válido. Puedes cargar un diseño JSON.");return false}}
+installLabel();refresh();acceptShared();window.addEventListener("hashchange",acceptShared);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").then(reg=>{
  function prompt(w){if(!w)return;$("update").hidden=false;$("update").onclick=()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});w.postMessage("activate")}}
  if(reg.waiting)prompt(reg.waiting);reg.onupdatefound=()=>{const w=reg.installing;w.onstatechange=()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)prompt(w);if(w.state==="redundant")$("offline").textContent="Descarga sin conexión incompleta. Recarga con conexión."}};
