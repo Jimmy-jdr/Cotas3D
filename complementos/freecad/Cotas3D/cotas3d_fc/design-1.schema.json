@@ -1,0 +1,1820 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jimmy-jdr.github.io/Cotas3D/intercambio/design-1.schema.json",
+  "title": "Diseño de Cotas3D · contrato 1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "units": {
+      "const": "mm",
+      "default": "mm"
+    },
+    "templateRevision": {
+      "const": 1,
+      "default": 1
+    },
+    "id": {
+      "enum": [
+        "casquillo",
+        "arandela",
+        "hex",
+        "placa",
+        "llavero",
+        "viga",
+        "puente",
+        "escuadra",
+        "abrazadera",
+        "organizador",
+        "corredera",
+        "caja",
+        "carcasa",
+        "bisagra",
+        "engranaje",
+        "termica",
+        "garita",
+        "carril",
+        "calibre"
+      ]
+    },
+    "values": {
+      "type": "object"
+    },
+    "plate": {
+      "enum": [
+        "X1 / P1",
+        "A1",
+        "A1 mini",
+        "H2D · una boquilla",
+        "Personalizada"
+      ]
+    },
+    "bed": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 10,
+        "maximum": 1000
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rotation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360
+    },
+    "tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "nozzle": {
+      "enum": [
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ]
+    },
+    "layer": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 0.6
+    },
+    "material": {
+      "enum": [
+        "PLA",
+        "PETG",
+        "ABS/ASA",
+        "TPU"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "values",
+    "plate",
+    "bed",
+    "rotation",
+    "tolerance",
+    "nozzle",
+    "layer",
+    "material"
+  ],
+  "not": {
+    "type": "object",
+    "properties": {
+      "format": {
+        "const": "cotas3d-reto-1"
+      }
+    },
+    "required": [
+      "format"
+    ]
+  },
+  "$defs": {
+    "placement": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -250,
+          "maximum": 250
+        },
+        "y": {
+          "type": "number",
+          "minimum": -250,
+          "maximum": 250
+        },
+        "turn": {
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ]
+        },
+        "component": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "w": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "d": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "h": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "port": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "portY": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "portZ": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "portH": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "keep": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "window": {
+              "type": "boolean"
+            },
+            "holes": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 300
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 0,
+              "maxItems": 12
+            }
+          },
+          "required": [
+            "name",
+            "source",
+            "w",
+            "d",
+            "h",
+            "holes",
+            "port",
+            "portH",
+            "portY",
+            "portZ",
+            "keep"
+          ]
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "turn",
+        "component"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "casquillo"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "outer": {
+              "type": "number",
+              "minimum": 6,
+              "maximum": 100,
+              "title": "Diámetro exterior",
+              "description": "Mide de borde a borde pasando por el centro. Unidad: mm",
+              "default": 22
+            },
+            "bore": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60,
+              "title": "Diámetro del taladro",
+              "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
+              "default": 6
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 70,
+              "title": "Altura",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 12
+            }
+          },
+          "required": [
+            "outer",
+            "bore",
+            "height"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "arandela"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "outer": {
+              "type": "number",
+              "minimum": 6,
+              "maximum": 100,
+              "title": "Diámetro exterior",
+              "description": "Mide de borde a borde pasando por el centro. Unidad: mm",
+              "default": 22
+            },
+            "bore": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60,
+              "title": "Diámetro del taladro",
+              "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
+              "default": 6
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 70,
+              "title": "Altura",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 2
+            }
+          },
+          "required": [
+            "outer",
+            "bore",
+            "height"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "hex"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "flat": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 55,
+              "title": "Distancia entre caras",
+              "description": "Es la abertura nominal de la llave. Unidad: mm",
+              "default": 12
+            },
+            "bore": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60,
+              "title": "Diámetro del taladro",
+              "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
+              "default": 6
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 70,
+              "title": "Altura",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 12
+            }
+          },
+          "required": [
+            "flat",
+            "bore",
+            "height"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "placa"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "cols": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "title": "Columnas",
+              "description": "Número de centros en X. Unidad: 1",
+              "default": 3
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "title": "Filas",
+              "description": "Número de centros en Y. Unidad: 1",
+              "default": 2
+            },
+            "pitch": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 35,
+              "title": "Paso entre centros",
+              "description": "Separación en ambos ejes. Unidad: mm",
+              "default": 15
+            },
+            "bore": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60,
+              "title": "Diámetro del taladro",
+              "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
+              "default": 4
+            },
+            "sink": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 25,
+              "title": "Diámetro de avellanado",
+              "description": "Diámetro superior del asiento cónico. Unidad: mm",
+              "default": 8
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 70,
+              "title": "Altura",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 4
+            }
+          },
+          "required": [
+            "cols",
+            "rows",
+            "pitch",
+            "bore",
+            "sink",
+            "height"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "llavero"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "not": {
+                "pattern": "^\\s*$"
+              },
+              "title": "Inscripción",
+              "description": "De 1 a 12 letras o cifras.",
+              "default": "FP"
+            },
+            "mode": {
+              "enum": [
+                "Relieve",
+                "Grabado"
+              ],
+              "title": "Acabado",
+              "description": "",
+              "default": "Relieve"
+            },
+            "font": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 15,
+              "title": "Tamaño de letra",
+              "description": "Altura tipográfica nominal. Unidad: mm",
+              "default": 8
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 70,
+              "title": "Altura",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 3
+            },
+            "depth": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 2,
+              "title": "Altura o profundidad del texto",
+              "description": "Usa un múltiplo de la altura de capa. Unidad: mm",
+              "default": 0.6
+            }
+          },
+          "required": [
+            "text",
+            "mode",
+            "font",
+            "height",
+            "depth"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "viga"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 300,
+              "title": "Longitud total",
+              "description": "Reserva material para el empotramiento o el apoyo. Unidad: mm",
+              "default": 120
+            },
+            "width": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 60,
+              "title": "Ancho",
+              "description": "Dimensión de la sección perpendicular al canto. Unidad: mm",
+              "default": 20
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 70,
+              "title": "Altura",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 10
+            }
+          },
+          "required": [
+            "length",
+            "width",
+            "height"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "puente"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "span": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 60,
+              "title": "Luz del puente",
+              "description": "Distancia libre entre pilares. Unidad: mm",
+              "default": 25
+            },
+            "height": {
+              "type": "number",
+              "minimum": 6,
+              "maximum": 30,
+              "title": "Altura libre",
+              "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
+              "default": 12
+            },
+            "angle": {
+              "type": "integer",
+              "minimum": 15,
+              "maximum": 65,
+              "title": "Ángulo desde la vertical (°)",
+              "description": "Inclinación de la cara externa. Unidad: deg",
+              "default": 45
+            }
+          },
+          "required": [
+            "span",
+            "height",
+            "angle"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "escuadra"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 160,
+              "title": "Longitud",
+              "description": "Unidad: mm",
+              "default": 60
+            },
+            "width": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 120,
+              "title": "Ancho",
+              "description": "Unidad: mm",
+              "default": 40
+            },
+            "height": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 80,
+              "title": "Altura",
+              "description": "Unidad: mm",
+              "default": 30
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "slot": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 6,
+              "title": "Ancho del coliso",
+              "description": "Unidad: mm",
+              "default": 4
+            }
+          },
+          "required": [
+            "length",
+            "width",
+            "height",
+            "wall",
+            "slot"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "abrazadera"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "tube": {
+              "type": "number",
+              "minimum": 6,
+              "maximum": 50,
+              "title": "Diámetro del tubo",
+              "description": "Unidad: mm",
+              "default": 18
+            },
+            "width": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 25,
+              "title": "Ancho axial",
+              "description": "Unidad: mm",
+              "default": 10
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.8,
+              "title": "Holgura por lado",
+              "description": "Unidad: mm",
+              "default": 0.25
+            }
+          },
+          "required": [
+            "tube",
+            "width",
+            "wall",
+            "gap"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "organizador"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 160,
+              "title": "Longitud",
+              "description": "Unidad: mm",
+              "default": 60
+            },
+            "width": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 120,
+              "title": "Ancho",
+              "description": "Unidad: mm",
+              "default": 40
+            },
+            "height": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 80,
+              "title": "Altura",
+              "description": "Unidad: mm",
+              "default": 30
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "cols": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "title": "Columnas",
+              "description": "Unidad: 1",
+              "default": 3
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "title": "Filas",
+              "description": "Unidad: 1",
+              "default": 2
+            }
+          },
+          "required": [
+            "length",
+            "width",
+            "height",
+            "wall",
+            "cols",
+            "rows"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "corredera"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 160,
+              "title": "Longitud",
+              "description": "Unidad: mm",
+              "default": 60
+            },
+            "width": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 120,
+              "title": "Ancho",
+              "description": "Unidad: mm",
+              "default": 40
+            },
+            "height": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 80,
+              "title": "Altura",
+              "description": "Unidad: mm",
+              "default": 30
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.8,
+              "title": "Holgura por lado",
+              "description": "Unidad: mm",
+              "default": 0.25
+            }
+          },
+          "required": [
+            "length",
+            "width",
+            "height",
+            "wall",
+            "gap"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "caja"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 160,
+              "title": "Longitud",
+              "description": "Unidad: mm",
+              "default": 60
+            },
+            "width": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 120,
+              "title": "Ancho",
+              "description": "Unidad: mm",
+              "default": 40
+            },
+            "height": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 80,
+              "title": "Altura",
+              "description": "Unidad: mm",
+              "default": 30
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.8,
+              "title": "Holgura por lado",
+              "description": "Unidad: mm",
+              "default": 0.25
+            },
+            "closure": {
+              "enum": [
+                "Labio",
+                "Pestañas",
+                "Tornillos"
+              ],
+              "title": "Cierre",
+              "description": "",
+              "default": "Labio"
+            },
+            "screw": {
+              "enum": [
+                "M2",
+                "M2.5",
+                "M3"
+              ],
+              "title": "Tornillo",
+              "description": "",
+              "default": "M3"
+            },
+            "insert": {
+              "enum": [
+                "Piloto plástico",
+                "Inserto térmico"
+              ],
+              "title": "Alojamiento",
+              "description": "",
+              "default": "Piloto plástico"
+            },
+            "insertD": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 6,
+              "title": "Taladro para inserto según ficha",
+              "description": "Unidad: mm",
+              "default": 4.1
+            },
+            "insertL": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 9,
+              "title": "Profundidad para inserto",
+              "description": "Unidad: mm",
+              "default": 5
+            },
+            "vent": {
+              "enum": [
+                "Ranuras",
+                "Cerrada"
+              ],
+              "title": "Ventilación",
+              "description": "",
+              "default": "Ranuras"
+            },
+            "mount": {
+              "enum": [
+                "Sin orejetas",
+                "Orejetas",
+                "Bocallaves"
+              ],
+              "title": "Montaje exterior",
+              "description": "",
+              "default": "Sin orejetas"
+            },
+            "pcb": {
+              "enum": [
+                "Sin postes",
+                "Cuatro postes"
+              ],
+              "title": "Postes de PCB",
+              "description": "",
+              "default": "Sin postes"
+            },
+            "pitchX": {
+              "type": "number",
+              "minimum": 6,
+              "maximum": 130,
+              "title": "Paso entre postes X",
+              "description": "Unidad: mm",
+              "default": 30
+            },
+            "pitchY": {
+              "type": "number",
+              "minimum": 6,
+              "maximum": 90,
+              "title": "Paso entre postes Y",
+              "description": "Unidad: mm",
+              "default": 20
+            },
+            "stand": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 12,
+              "title": "Altura del poste",
+              "description": "Unidad: mm",
+              "default": 5
+            },
+            "pilot": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3,
+              "title": "Taladro piloto PCB",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "window": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60,
+              "title": "Ventana lateral · ancho (0 = cerrada)",
+              "description": "Unidad: mm",
+              "default": 0
+            },
+            "windowH": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 25,
+              "title": "Altura de ventana",
+              "description": "Unidad: mm",
+              "default": 5
+            }
+          },
+          "required": [
+            "length",
+            "width",
+            "height",
+            "wall",
+            "gap",
+            "closure",
+            "screw",
+            "insert",
+            "insertD",
+            "insertL",
+            "vent",
+            "mount",
+            "pcb",
+            "pitchX",
+            "pitchY",
+            "stand",
+            "pilot",
+            "window",
+            "windowH"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "carcasa"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.8,
+              "title": "Holgura por lado",
+              "description": "Unidad: mm",
+              "default": 0.25
+            },
+            "margin": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 25,
+              "title": "Margen libre de montaje",
+              "description": "Unidad: mm",
+              "default": 8
+            },
+            "stand": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 12,
+              "title": "Altura de los postes PCB",
+              "description": "Unidad: mm",
+              "default": 5
+            },
+            "pilot": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3,
+              "title": "Diámetro piloto de los postes PCB",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "headroom": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 20,
+              "title": "Espacio libre sobre el componente",
+              "description": "Unidad: mm",
+              "default": 4
+            },
+            "closure": {
+              "enum": [
+                "Labio",
+                "Pestañas",
+                "Tornillos"
+              ],
+              "title": "Cierre",
+              "description": "",
+              "default": "Labio"
+            },
+            "screw": {
+              "enum": [
+                "M2",
+                "M2.5",
+                "M3"
+              ],
+              "title": "Tornillo",
+              "description": "",
+              "default": "M3"
+            },
+            "insert": {
+              "enum": [
+                "Piloto plástico",
+                "Inserto térmico"
+              ],
+              "title": "Alojamiento",
+              "description": "",
+              "default": "Piloto plástico"
+            },
+            "insertD": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 6,
+              "title": "Taladro para inserto según ficha",
+              "description": "Unidad: mm",
+              "default": 4.1
+            },
+            "insertL": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 9,
+              "title": "Profundidad para inserto",
+              "description": "Unidad: mm",
+              "default": 5
+            },
+            "vent": {
+              "enum": [
+                "Ranuras",
+                "Cerrada"
+              ],
+              "title": "Ventilación",
+              "description": "",
+              "default": "Ranuras"
+            },
+            "mount": {
+              "enum": [
+                "Sin orejetas",
+                "Orejetas",
+                "Bocallaves"
+              ],
+              "title": "Montaje exterior",
+              "description": "",
+              "default": "Sin orejetas"
+            }
+          },
+          "required": [
+            "wall",
+            "gap",
+            "margin",
+            "stand",
+            "pilot",
+            "headroom",
+            "closure",
+            "screw",
+            "insert",
+            "insertD",
+            "insertL",
+            "vent",
+            "mount"
+          ]
+        },
+        "placements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/placement"
+          },
+          "minItems": 1,
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "id",
+        "values",
+        "placements"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "bisagra"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 50,
+              "title": "Longitud de la articulación",
+              "description": "Unidad: mm",
+              "default": 24
+            },
+            "leaf": {
+              "type": "number",
+              "minimum": 10,
+              "maximum": 35,
+              "title": "Ancho de cada hoja",
+              "description": "Unidad: mm",
+              "default": 18
+            },
+            "pin": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 9,
+              "title": "Diámetro del eje",
+              "description": "Unidad: mm",
+              "default": 5
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 4,
+              "title": "Espesor de pared",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.8,
+              "title": "Holgura por lado",
+              "description": "Unidad: mm",
+              "default": 0.25
+            }
+          },
+          "required": [
+            "height",
+            "leaf",
+            "pin",
+            "wall",
+            "gap"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "engranaje"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "module": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 3,
+              "title": "Módulo (mm)",
+              "description": "Unidad: mm",
+              "default": 1.5
+            },
+            "teeth": {
+              "type": "integer",
+              "minimum": 12,
+              "maximum": 50,
+              "title": "Dientes del piñón",
+              "description": "Unidad: 1",
+              "default": 20
+            },
+            "mate": {
+              "type": "integer",
+              "minimum": 12,
+              "maximum": 60,
+              "title": "Dientes de la rueda",
+              "description": "Unidad: 1",
+              "default": 30
+            },
+            "pressure": {
+              "enum": [
+                "20",
+                "25"
+              ],
+              "title": "Ángulo de presión (°)",
+              "description": "Unidad: deg",
+              "default": "20"
+            },
+            "lash": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.45,
+              "title": "Juego tangencial total en el primitivo",
+              "description": "Unidad: mm",
+              "default": 0.15
+            },
+            "height": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 20,
+              "title": "Ancho de dentado",
+              "description": "Unidad: mm",
+              "default": 6
+            },
+            "shaft": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 12,
+              "title": "Diámetro del eje",
+              "description": "Unidad: mm",
+              "default": 5
+            },
+            "key": {
+              "enum": [
+                "Circular",
+                "Eje en D",
+                "Chavetero"
+              ],
+              "title": "Forma del alojamiento",
+              "description": "",
+              "default": "Circular"
+            },
+            "keyW": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4,
+              "title": "Ancho del chavetero",
+              "description": "Unidad: mm",
+              "default": 2
+            },
+            "keyD": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 2,
+              "title": "Profundidad de chavetero / plano D",
+              "description": "Unidad: mm",
+              "default": 1
+            }
+          },
+          "required": [
+            "module",
+            "teeth",
+            "mate",
+            "pressure",
+            "lash",
+            "height",
+            "shaft",
+            "key",
+            "keyW",
+            "keyD"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "termica"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "boardL": {
+              "type": "number",
+              "minimum": 40,
+              "maximum": 65,
+              "title": "Largo de la placa ESP32",
+              "description": "DevKit de 30 pines. Mide el cuerpo, sin el cable. Unidad: mm",
+              "default": 52
+            },
+            "boardW": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 36,
+              "title": "Ancho de la placa ESP32",
+              "description": "Comprueba el apoyo en los bordes y el espacio para los pines. Unidad: mm",
+              "default": 28
+            },
+            "boardH": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 19,
+              "title": "Altura sobre el apoyo de la placa",
+              "description": "Incluye el componente más alto. Unidad: mm",
+              "default": 10
+            },
+            "stand": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 12,
+              "title": "Altura de apoyo sobre el fondo",
+              "description": "Deja espacio bajo la placa para sus soldaduras. Unidad: mm",
+              "default": 6
+            },
+            "sensorL": {
+              "type": "number",
+              "minimum": 18,
+              "maximum": 42,
+              "title": "Largo del cuerpo del sensor",
+              "description": "Excluye los terminales. Mide también el módulo si lo usas. Unidad: mm",
+              "default": 25.3
+            },
+            "sensorW": {
+              "type": "number",
+              "minimum": 11,
+              "maximum": 25,
+              "title": "Ancho del sensor",
+              "description": "El sensor descansa en una cuna abierta hacia el paso de cable. Unidad: mm",
+              "default": 15.4
+            },
+            "sensorH": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 16,
+              "title": "Altura del sensor",
+              "description": "Mide sobre el plano de apoyo. Unidad: mm",
+              "default": 7.8
+            },
+            "wall": {
+              "type": "number",
+              "minimum": 1.6,
+              "maximum": 3.2,
+              "title": "Espesor de pared",
+              "description": "También define el espesor de las tapas. Unidad: mm",
+              "default": 2
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.7,
+              "title": "Holgura por lado",
+              "description": "Comprueba el ajuste con una probeta del mismo material. Unidad: mm",
+              "default": 0.3
+            },
+            "air": {
+              "type": "number",
+              "minimum": 1.5,
+              "maximum": 8,
+              "title": "Cámara de aire",
+              "description": "Distancia entre caras interiores de los dos tabiques. Unidad: mm",
+              "default": 3
+            },
+            "pass": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 10,
+              "title": "Ancho del paso inferior de hilos",
+              "description": "Paso entre compartimentos. Mantén la sección que requieren los hilos. Unidad: mm",
+              "default": 5
+            },
+            "usbW": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 18,
+              "title": "Ancho de ventana USB-C",
+              "description": "Mide el cuerpo del enchufe que debe atravesar la pared. Unidad: mm",
+              "default": 12
+            },
+            "usbH": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 10,
+              "title": "Alto de ventana USB-C",
+              "description": "Incluye la holgura de inserción. Unidad: mm",
+              "default": 6
+            },
+            "usbZ": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 7,
+              "title": "Centro USB sobre el apoyo",
+              "description": "Distancia vertical entre el asiento de la placa y el eje del conector. Unidad: mm",
+              "default": 3
+            },
+            "usbY": {
+              "type": "number",
+              "minimum": -4,
+              "maximum": 4,
+              "title": "Descentrado lateral del USB",
+              "description": "Cero centra el conector en el ancho de la placa. Unidad: mm",
+              "default": 0
+            },
+            "gland": {
+              "enum": [
+                "Cerrado",
+                "Pasacables"
+              ],
+              "title": "Paso exterior adicional",
+              "description": "",
+              "default": "Cerrado"
+            },
+            "glandD": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 12,
+              "title": "Diámetro de montaje del pasacables",
+              "description": "Usa la ficha de tu pasacables. Unidad: mm",
+              "default": 8
+            },
+            "grille": {
+              "enum": [
+                "Ranuras",
+                "Hexágonos",
+                "Agujeros"
+              ],
+              "title": "Rejilla del sensor",
+              "description": "",
+              "default": "Ranuras"
+            },
+            "opening": {
+              "type": "number",
+              "minimum": 1.5,
+              "maximum": 5,
+              "title": "Abertura libre de rejilla",
+              "description": "Ancho de ranura, diámetro o distancia entre caras del hexágono. Unidad: mm",
+              "default": 3
+            },
+            "fasten": {
+              "enum": [
+                "M3 con insertos",
+                "A presión"
+              ],
+              "title": "Cierre de la tapa superior",
+              "description": "",
+              "default": "M3 con insertos"
+            },
+            "pilotD": {
+              "type": "number",
+              "minimum": 3.5,
+              "maximum": 5,
+              "title": "Taladro para inserto M3",
+              "description": "Adapta diámetro y profundidad al inserto real. Unidad: mm",
+              "default": 4
+            },
+            "pilotL": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 10,
+              "title": "Profundidad de alojamiento",
+              "description": "Incluye la reserva de profundidad indicada por el fabricante. Unidad: mm",
+              "default": 6
+            },
+            "mount": {
+              "enum": [
+                "Orejetas",
+                "Sin orejetas"
+              ],
+              "title": "Fijación mural",
+              "description": "",
+              "default": "Orejetas"
+            },
+            "mark": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "title": "Texto grabado opcional",
+              "description": "Hasta 12 letras o cifras. Deja en blanco para omitirlo.",
+              "default": ""
+            }
+          },
+          "required": [
+            "boardL",
+            "boardW",
+            "boardH",
+            "stand",
+            "sensorL",
+            "sensorW",
+            "sensorH",
+            "wall",
+            "gap",
+            "air",
+            "pass",
+            "usbW",
+            "usbH",
+            "usbZ",
+            "usbY",
+            "gland",
+            "glandD",
+            "grille",
+            "opening",
+            "fasten",
+            "pilotD",
+            "pilotL",
+            "mount",
+            "mark"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "garita"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "dia": {
+              "type": "number",
+              "minimum": 64,
+              "maximum": 100,
+              "title": "Diámetro exterior de los platos",
+              "description": "Incluye el alero. El techo cubre la cámara por arriba. Unidad: mm",
+              "default": 72
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 7,
+              "title": "Platos intermedios",
+              "description": "Se generan las piezas de la base al techo. Unidad: 1",
+              "default": 4
+            },
+            "spacing": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 18,
+              "title": "Paso vertical entre platos",
+              "description": "Distancia entre planos homólogos consecutivos del conjunto montado. Unidad: mm",
+              "default": 10
+            },
+            "skirt": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 8,
+              "title": "Desnivel del alero",
+              "description": "Una pendiente descendente protege la abertura lateral. Unidad: mm",
+              "default": 5
+            },
+            "thick": {
+              "type": "number",
+              "minimum": 1.4,
+              "maximum": 2.8,
+              "title": "Espesor axial de cada plato",
+              "description": "Espesor medido en vertical. Unidad: mm",
+              "default": 1.8
+            },
+            "rod": {
+              "type": "number",
+              "minimum": 3.2,
+              "maximum": 4.2,
+              "title": "Diámetro de paso para tres varillas",
+              "description": "Paso libre para el montaje con tres varillas M3. Unidad: mm",
+              "default": 3.5
+            }
+          },
+          "required": [
+            "dia",
+            "count",
+            "spacing",
+            "skirt",
+            "thick",
+            "rod"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "carril"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "rail": {
+              "type": "number",
+              "minimum": 34.5,
+              "maximum": 35.5,
+              "title": "Ancho real entre alas",
+              "description": "Mide el perfil TH 35 de la práctica. Unidad: mm",
+              "default": 35
+            },
+            "lip": {
+              "type": "number",
+              "minimum": 0.7,
+              "maximum": 1.6,
+              "title": "Espesor real del ala",
+              "description": "Mide la chapa en el borde de enganche. Unidad: mm",
+              "default": 1
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.7,
+              "title": "Holgura por lado",
+              "description": "Comprueba el ajuste con una probeta del mismo material. Unidad: mm",
+              "default": 0.3
+            },
+            "arm": {
+              "type": "number",
+              "minimum": 7,
+              "maximum": 14,
+              "title": "Longitud libre hasta el asiento",
+              "description": "Longitud entre el dorso y la superficie de apoyo del ala. Unidad: mm",
+              "default": 9
+            },
+            "spring": {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 2.8,
+              "title": "Espesor de la patilla",
+              "description": "Ensaya el material y la orientación que vas a utilizar. Unidad: mm",
+              "default": 1.8
+            },
+            "catch": {
+              "type": "number",
+              "minimum": 0.6,
+              "maximum": 1.8,
+              "title": "Solape del diente",
+              "description": "Penetración respecto al borde nominal del ala. Unidad: mm",
+              "default": 1.2
+            },
+            "width": {
+              "type": "number",
+              "minimum": 12,
+              "maximum": 32,
+              "title": "Ancho axial del clip",
+              "description": "En la placa de impresión corresponde a la altura Z. Unidad: mm",
+              "default": 18
+            }
+          },
+          "required": [
+            "rail",
+            "lip",
+            "gap",
+            "arm",
+            "spring",
+            "catch",
+            "width"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "calibre"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 8,
+              "title": "Espesor de la galga",
+              "description": "Imprime la galga y el pasador en la misma placa. Unidad: mm",
+              "default": 4
+            }
+          },
+          "required": [
+            "height"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "values"
+      ]
+    }
+  ]
+}

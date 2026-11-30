@@ -1,0 +1,62 @@
+"""Ensayo dentro de FreeCAD. Cierra únicamente los documentos creados aquí."""
+import json
+import platform
+import tempfile
+import traceback
+from pathlib import Path
+import FreeCAD as App
+from .contrato import PARAM, leer
+from .modelo import importar, verificar, valores_actuales
+
+def editar(doc,v,clave,nuevo):
+    celda=doc.Parametros.getCellFromAlias(PARAM[clave])
+    doc.Parametros.set(celda,str(nuevo)+("" if clave in ("cols","rows") else " mm"))
+    v[clave]=nuevo
+    verificar(doc,doc.Cuerpo.PlantillaCotas3D,v)
+
+def ejecutar(destino):
+    base=Path(__file__).resolve().parents[1]
+    carpeta=Path(tempfile.mkdtemp(prefix="Cotas3D-FreeCAD-",dir=destino))
+    archivos=sorted((base/"ejemplos").glob("*.json"))+sorted((base/"pruebas/extremos").glob("*.json"))
+    referencias=json.loads((base/"pruebas/medidas-pwa.json").read_text())
+    informe={"FreeCAD":App.Version(),"sistema":platform.platform(),"casos":[]}
+    ruta=carpeta/"resultados.json"
+    fallos=0
+    for archivo in archivos:
+        doc=None
+        caso={"archivo":archivo.name}
+        try:
+            pieza,v=leer(archivo)
+            doc=importar(archivo)
+            vol=verificar(doc,pieza,v)
+            caso["volumen_inicial_mm3"]=vol
+            medidas=referencias[archivo.name]
+            ref=medidas["volumen"]
+            b=doc.Cuerpo.Shape.BoundBox
+            if max(abs(x-y) for x,y in zip((b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax),sum(medidas["envolvente"],[])))>.001:
+                raise ValueError("Envolvente distinta de la referencia PWA.")
+            if abs(ref-vol)>max(.01,ref*1e-5):
+                raise ValueError("Volumen distinto de la referencia PWA.")
+            clave={"placa":"pitch","hex":"flat","arandela":"outer","casquillo":"bore","viga":"width"}[pieza]
+            editar(doc,v,clave,v[clave]-1 if clave=="pitch" and v[clave]>=35 else v[clave]+1)
+            if pieza=="placa" and v["cols"]>1:
+                editar(doc,v,"cols",3 if v["cols"]!=3 else 4)
+            fich=carpeta/(archivo.stem+".FCStd")
+            doc.saveAs(str(fich))
+            App.closeDocument(doc.Name)
+            doc=None
+            doc=App.openDocument(str(fich))
+            verificar(doc,pieza,v)
+            if valores_actuales(doc,pieza)!=v:
+                raise ValueError("Las cotas reabiertas difieren de las guardadas.")
+            editar(doc,v,"height",v["height"]-1 if v["height"]>=70 else v["height"]+1)
+            caso["resultado"]="CORRECTO"
+        except Exception:
+            fallos+=1
+            caso.update(resultado="REVISAR",detalle=traceback.format_exc())
+        finally:
+            if doc is not None:
+                App.closeDocument(doc.Name)
+        informe["casos"].append(caso)
+        ruta.write_text(json.dumps(informe,ensure_ascii=False,indent=2),encoding="utf8")
+    return ruta,fallos
