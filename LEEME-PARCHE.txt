@@ -1,0 +1,3 @@
+Cotas3D 1.1.4 — corrección FreeCAD 01/12/2026
+Sube los archivos incluidos a las mismas rutas del repositorio GitHub.
+En la instalación local de FreeCAD, cierra FreeCAD y sustituye InitGui.py en Mod/Cotas3D por el archivo de este parche. Vuelve a abrir FreeCAD.
