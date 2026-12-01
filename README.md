@@ -1,4 +1,8 @@
-# Cotas3D 1.2.0 · Fase 10.1
+# Cotas3D 1.2.1 · Fase 10.2
+
+Consulta MCP de la placa compartida, indicador de conexión y recuperación de sesión. Guía: intercambio/mcp.html. Informe: intercambio/informe-1.2.1.md.
+
+## Historial · Cotas3D 1.2.0 · Fase 10.1
 Publica el contenido del ZIP completo en la raíz de la rama de GitHub Pages. Conserva los ZIP de descargas comprimidos y, si subes por tandas, publica service-worker.js al final.
 
 Taller incluye el control de actualización visible y el envío local de placas. FreeCAD requiere la versión 1.2.0 del banco. Fusion y SOLIDWORKS conservan sus complementos descargables 1.1.1. Guía, límites y pruebas en intercambio/conexion.html. Para reproducir las comprobaciones ejecuta python3 pruebas/conexion-http.py, python3 pruebas/conexion-local.py, node pruebas/taller-actualizacion.mjs y node pruebas/sin-conexion.mjs.

@@ -41,3 +41,5 @@ body:has(#ejercicios:not([hidden])) #exercise-return{display:none}
 .exercise-active[data-lesson="ra"] :is(#fields,#settings,#q-nominal,#q-part),.exercise-active[data-lesson="plano"] #q-nominal{display:none!important}
 
 #descargas article{margin-bottom:1rem}#shareBox{margin:1em 0}#shareURL{display:block;width:min(100%,44rem);margin:.5em 0}#shareQR{display:block;width:min(100%,360px);height:auto;margin-top:1em;image-rendering:pixelated}
+
+#estadoFreeCAD{font-weight:600}#estadoFreeCAD[data-estado="activa"]{color:#176748}#estadoFreeCAD[data-estado="error"]{color:#a12729}

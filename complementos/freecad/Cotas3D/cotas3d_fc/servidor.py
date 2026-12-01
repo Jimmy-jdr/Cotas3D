@@ -20,6 +20,7 @@ class Local(ThreadingHTTPServer):
 
     def __init__(self, puerto=PUERTO):
         self.clave = secrets.token_urlsafe(18)
+        self.lectura = None
         self.cola = queue.Queue(maxsize=1)
         self.activo = threading.Event()
         self.activo.set()
@@ -34,7 +35,7 @@ class Peticion(BaseHTTPRequestHandler):
         self.connection.settimeout(8)
 
     def permitido(self):
-        return (self.path == "/placa" and self.headers.get("Origin") == ORIGEN and
+        return (self.path in ("/placa", "/estado") and self.headers.get("Origin") == ORIGEN and
                 self.headers.get("Host") == "127.0.0.1:"+str(self.server.server_port))
 
     def responder(self, estado, contenido):
@@ -42,7 +43,7 @@ class Peticion(BaseHTTPRequestHandler):
         self.send_response(estado)
         if self.permitido():
             self.send_header("Access-Control-Allow-Origin", ORIGEN)
-            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Cache-Control", "no-store")
@@ -54,8 +55,25 @@ class Peticion(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.responder(200 if self.permitido() else 403, {})
 
+    def do_GET(self):
+        if self.path == "/consulta":
+            host = "127.0.0.1:" + str(self.server.server_port)
+            clave = self.server.lectura
+            if (self.headers.get("Host") != host or self.headers.get("Origin") is not None
+                    or not clave or not self.autorizada(clave)):
+                return self.responder(403, {"error":"Activa las consultas IA en FreeCAD."})
+            return self.encolar(None)
+        if self.path != "/estado" or not self.permitido():
+            return self.responder(403, {"error":"Origen o destino incorrecto."})
+        if not self.autorizada(self.server.clave):
+            return self.responder(401, {"error":"Introduce el código de la sesión actual."})
+        self.responder(200, {"conexion":"activa","version":"1.2.1"})
+
+    def autorizada(self, clave):
+        return hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer "+clave).encode())
+
     def do_POST(self):
-        if not self.permitido():
+        if self.path != "/placa" or not self.permitido():
             return self.responder(403, {"error":"Origen o destino incorrecto."})
         esperado = ("Bearer "+self.server.clave).encode()
         if not hmac.compare_digest(self.headers.get("Authorization","").encode(), esperado):
@@ -69,6 +87,9 @@ class Peticion(BaseHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, RecursionError):
             return self.responder(400, {"error":"El diseño debe ser un JSON válido de hasta 100 kB."})
+        return self.encolar(datos)
+
+    def encolar(self, datos):
         tarea = Trabajo(datos)
         try:
             self.server.cola.put_nowait(tarea)

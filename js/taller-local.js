@@ -2,6 +2,77 @@ export function iniciarConexion(disenoActual) {
   const boton = document.getElementById("enviarFreeCAD");
   const codigo = document.getElementById("codigoFreeCAD");
   const salida = document.getElementById("resultadoFreeCAD");
+  const panel = document.getElementById("conexionCad");
+  const indicador = document.getElementById("estadoFreeCAD");
+  const llave = "cotas3d-freecad-sesion";
+  let pendiente, reloj;
+  function recordar(valor) {
+    try {
+      if (valor) sessionStorage.setItem(llave, valor);
+      else sessionStorage.removeItem(llave);
+    } catch { /* El navegador puede impedir el almacenamiento. */ }
+  }
+  try { codigo.value = sessionStorage.getItem(llave) || ""; } catch {}
+  async function comprobar() {
+    clearTimeout(reloj);
+    pendiente?.abort();
+    if (!panel.open || document.hidden) return;
+    const clave = codigo.value.trim();
+    indicador.dataset.estado = "pendiente";
+    if (location.origin !== "https://jimmy-jdr.github.io") {
+      indicador.textContent = "Abre Cotas3D desde su publicación oficial para conectar.";
+      return;
+    }
+    if (!clave) {
+      indicador.textContent = "Pega el código de FreeCAD para comprobar la conexión.";
+      return;
+    }
+    const solicitud = new AbortController();
+    pendiente = solicitud;
+    const plazo = setTimeout(() => solicitud.abort(), 4000);
+    try {
+      const r = await fetch("http://127.0.0.1:49321/estado", {
+        headers:{Authorization:"Bearer "+clave}, cache:"no-store", credentials:"omit",
+        redirect:"error", signal:solicitud.signal
+      });
+      if (pendiente !== solicitud) return;
+      if (r.ok) {
+        indicador.dataset.estado = "activa";
+        indicador.textContent = "FreeCAD conectado";
+        recordar(clave);
+      } else {
+        indicador.dataset.estado = "error";
+        indicador.textContent = r.status === 401 ? "Código caducado o incorrecto. Pega el de la sesión actual." : "Revisa la versión del complemento FreeCAD.";
+        if (r.status === 401) recordar("");
+      }
+    } catch {
+      if (pendiente !== solicitud) return;
+      indicador.dataset.estado = "error";
+      let denegado = false;
+      for (const name of ["loopback-network", "local-network-access"]) {
+        try {
+          if ((await navigator.permissions.query({name})).state === "denied") denegado = true;
+        } catch { /* Algunos navegadores no exponen este permiso. */ }
+      }
+      if (pendiente !== solicitud) return;
+      indicador.textContent = denegado
+        ? "Permiso de acceso local denegado. Permítelo para Cotas3D en los ajustes de este navegador."
+        : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD y que la aplicación tiene permiso de acceso local. Reintentando…";
+    } finally {
+      clearTimeout(plazo);
+      if (pendiente === solicitud && panel.open && !document.hidden) reloj = setTimeout(comprobar, 10000);
+    }
+  }
+  function programar() {
+    clearTimeout(reloj);
+    pendiente?.abort();
+    pendiente = null;
+    reloj = setTimeout(comprobar, 350);
+  }
+  panel.addEventListener("toggle", programar);
+  codigo.addEventListener("input", () => { recordar(""); programar(); });
+  document.addEventListener("visibilitychange", programar);
+  programar();
   boton.onclick = async () => {
     boton.disabled = true;
     try {
