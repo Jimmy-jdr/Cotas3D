@@ -23,3 +23,7 @@ FreeCAD 1.1.4 de macOS no llegó a iniciar su motor en esta sesión (Qt detuvo e
 - [Dassault Systèmes, API de operaciones](https://help.solidworks.com/2026/english/api/sldworksapi/).
 - [FreeCAD, documentación de Part Design](https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/PartDesign_Workbench.md).
 - [UNE-EN ISO 129-1:2019/A1:2021, representación de dimensiones](https://tienda.aenor.com/p/norma-une-en-iso-129-1-2019-a1-2021-n0065175). Consulta bibliográfica; las tolerancias de comparación anteriores son del proyecto.
+
+## Corrección de arranque (01/12/2026)
+
+FreeCAD 1.1.4 podía emitir NameError: name interfaz is not defined al ejecutar InitGui.py con ámbitos independientes. Se resuelve el icono en la clase y se importan los comandos dentro de Initialize. La prueba pruebas/inicializacion.py reproduce esos ámbitos y verifica los tres comandos mediante una interfaz simulada. La prueba con la GUI real queda pendiente.
