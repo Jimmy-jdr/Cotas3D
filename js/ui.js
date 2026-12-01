@@ -1,3 +1,4 @@
+import {iniciarActualizacion,iniciarConexion} from "./taller-local.js";
 import {beds as presets, readDesign, validateDesign as checked, writeDesign} from "./interchange.js";
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
@@ -20,7 +21,7 @@ const groups={"Taller":["Inicio","Diseño"],"Fabricación":["Fabricación"],"Ing
 const remembered={};
 const sections=$("subsections");
 let school;
-function tab(name){
+function tab(name){$("tallerUpdate").hidden=!["Inicio","Diseño"].includes(name);
  for(const [area,pages] of Object.entries(groups)){
  const active=pages.includes(name),button=$("nav-"+area);
  if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
@@ -33,7 +34,7 @@ function tab(name){
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
 document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+(analyticsOn?" · Estadísticas anónimas":" · Estadísticas anónimas desactivadas");
-$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Registro de cambios</h2><p>1.1.4 · Ampliación de importadores, piezas independientes y matriz de compatibilidad por plantilla.</p><p>1.1.3 · Banco de trabajo FreeCAD, parámetros en hoja de cálculo y ensayo de archivos FCStd.</p><p>1.1.2 · Complemento para SOLIDWORKS con cinco plantillas, guía y ensayo de regeneración.</p><p>1.1.1 · Importación paramétrica en Autodesk Fusion y estadísticas de Cotas3D.</p><p>1.1.0 · Intercambio JSON de las 19 plantillas, validación local y referencias geométricas.</p><p>1.0.8 · Manual de uso, ficha técnica, enlaces con QR y estadísticas configurables.</p><p>1.0.7 · Actividades, retos del profesor, glosario y cuestionarios.</p><p>1.0.6 · Tres diseños de nivel 4 y cinco pestañas visibles en móvil.</p><p>1.0.5 · Biblioteca, montaje electrónico, niveles 2 y 3, título de enlace.</p><p>1.0.4 · Metrología, perfiles de impresión, probeta de puentes y cinco áreas principales.</p><p>1.0.3 · Planos de fabricación en PDF y DXF.</p><p>1.0.2 · Fabricación, análisis por capas e informe de flexión.</p><p>1.0.1 · Identidad visual, instalación, sólidos paramétricos de iniciación, galga de encajes, exportación y visor de realidad aumentada.</p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
+$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Registro de cambios</h2><p>1.2.0 · Conexión local de la placa con FreeCAD y comprobación de actualizaciones en Taller.</p><p>1.1.6 · Regreso a Descargas desde las guías y actualización al abrir Taller.</p><p>1.1.5 · Complementos 1.1.1, pruebas de instalación, edición y reapertura. <a href="intercambio/estabilizacion.html">Guía de comprobación</a>.</p><p>1.1.4 · Ampliación de importadores, piezas independientes y matriz de compatibilidad por plantilla.</p><p>1.1.3 · Banco de trabajo FreeCAD, parámetros en hoja de cálculo y ensayo de archivos FCStd.</p><p>1.1.2 · Complemento para SOLIDWORKS con cinco plantillas, guía y ensayo de regeneración.</p><p>1.1.1 · Importación paramétrica en Autodesk Fusion y estadísticas de Cotas3D.</p><p>1.1.0 · Intercambio JSON de las 19 plantillas, validación local y referencias geométricas.</p><p>1.0.8 · Manual de uso, ficha técnica, enlaces con QR y estadísticas configurables.</p><p>1.0.7 · Actividades, retos del profesor, glosario y cuestionarios.</p><p>1.0.6 · Tres diseños de nivel 4 y cinco pestañas visibles en móvil.</p><p>1.0.5 · Biblioteca, montaje electrónico, niveles 2 y 3, título de enlace.</p><p>1.0.4 · Metrología, perfiles de impresión, probeta de puentes y cinco áreas principales.</p><p>1.0.3 · Planos de fabricación en PDF y DXF.</p><p>1.0.2 · Fabricación, análisis por capas e informe de flexión.</p><p>1.0.1 · Identidad visual, instalación, sólidos paramétricos de iniciación, galga de encajes, exportación y visor de realidad aumentada.</p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
 $("about").querySelector("p").textContent=P.author+" · "+P.email;
 $("about").lastChild.textContent=(P.safeCreative?"Registro Safe Creative: "+P.safeCreative:"Registro Safe Creative pendiente.")+" "+(analyticsOn?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.");
 const aboutBrand=el("img");aboutBrand.src="./icons/logo.svg";aboutBrand.alt=P.name;aboutBrand.width=170;$("about").prepend(aboutBrand);
@@ -143,13 +144,9 @@ school=classroom({getState:()=>state,isValid:()=>valid,navigate:tab,key:P.name,o
  if(component){draft.placements=[{component:structuredClone(catalog.find(c=>c.id===component)),x:0,y:0,turn:0}]}
  commit(draft);tab("Diseño");window.scrollTo(0,0);
 }});
-function acceptShared(){
+function acceptShared(){if(location.hash==="#aula-descargas"){tab("Descargas");history.replaceState(null,"",location.pathname+location.search);return true;}
  try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
  commit(shared);tab("Diseño");history.replaceState(null,"",location.pathname+location.search);return true;
  }catch{status("Enlace de diseño no válido. Puedes cargar un diseño JSON.");return false}}
 installLabel();refresh();acceptShared();window.addEventListener("hashchange",acceptShared);
-if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").then(reg=>{
- function prompt(w){if(!w)return;$("update").hidden=false;$("update").onclick=()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});w.postMessage("activate")}}
- if(reg.waiting)prompt(reg.waiting);reg.onupdatefound=()=>{const w=reg.installing;w.onstatechange=()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)prompt(w);if(w.state==="redundant")$("offline").textContent="Descarga sin conexión incompleta. Recarga con conexión."}};
- navigator.serviceWorker.ready.then(()=>{$("offline").textContent="Aplicación disponible sin conexión."})
- }).catch(()=>{$("offline").textContent="El navegador no ha podido activar el modo sin conexión."})}
+iniciarActualizacion(); iniciarConexion(()=>{if(!valid) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);});

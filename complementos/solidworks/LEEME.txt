@@ -1,6 +1,6 @@
-Cotas3D 1.1.4 · Complemento 1.1.0
+Cotas3D 1.1.5 · Complemento 1.1.1
 Abre compatibilidad.html para consultar plantillas, limitaciones y ensayos.
-Cotas3D para SOLIDWORKS · complemento 1.1.0 · PWA 1.1.2
+Cotas3D para SOLIDWORKS · complemento 1.1.1 · PWA 1.1.2
 
 1. En Windows, extrae todos los archivos del ZIP antes de empezar.
 2. Abre solidworks.html en tu navegador. Incluye ilustraciones e instrucciones.

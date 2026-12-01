@@ -50,11 +50,11 @@ def run(context):
         from Cotas3DFusion.modelo import comprobar_secciones
         from Cotas3DFusion.contrato import PARAM
         for filename in sorted((base/'ejemplos').glob('*.json'))+sorted((base/'pruebas/secciones').glob('*.json')):
-            pieza,v=leer(filename)
             case={'archivo':filename.name}
             report['casos'].append(case)
             doc=None
             try:
+                pieza,v=leer(filename)
                 doc=construir(app,pieza,v)
                 d=fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
                 if pieza in AMPLIADAS:
@@ -99,6 +99,7 @@ def run(context):
                 case['resultado']='Revisar'
                 case['detalle']=traceback.format_exc()
             finally:
+                logfile.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf8")
                 if doc and doc.isValid: doc.close(False)
     except Exception:
         report['error']=traceback.format_exc()

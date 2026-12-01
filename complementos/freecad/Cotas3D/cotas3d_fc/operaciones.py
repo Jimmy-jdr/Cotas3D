@@ -315,12 +315,14 @@ def contrastar(pieza,v,medidas):
     from math import isfinite
     if len(medidas)!=len(plan(pieza,v)) or not all(isfinite(vol) and vol>0 for vol,_ in medidas):
         raise ValueError("Número de piezas o volumen incorrecto.")
+    if any(len(caja)!=6 or not all(isfinite(x) for x in caja) for _,caja in medidas):
+        raise ValueError("La envolvente debe contener seis coordenadas finitas.")
     casos=json.loads(Path(__file__).with_name("ensayos.json").read_text(encoding="utf8"))[pieza]
     for caso in casos:
         if pieza=='carcasa' and json.loads(v['Distribucion'])!=caso.get('placements'):continue
         if caso["values"]!={k:x for k,x in v.items() if k!='Distribucion'}:continue
         for (vol,caja),ref in zip(medidas,caso["parts"]):
-            if abs(vol-ref["volumeMm3"])>max(.01,ref["volumeMm3"]*.0001):
+            if abs(vol-ref["volumeMm3"])>max(.01,ref["volumeMm3"]*.00001):
                 raise ValueError("Volumen incorrecto en "+ref["name"])
             if max(abs(x-y) for x,y in zip(caja,sum(ref["boundsMm"],[])))>.001:
                 raise ValueError("Posición o dimensiones incorrectas en "+ref["name"])

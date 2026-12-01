@@ -12,7 +12,7 @@ using SolidWorks.Interop.swconst;
 using Path=System.IO.Path;
 
 [assembly: AssemblyTitle("Cotas3D para SOLIDWORKS")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 [assembly: AssemblyCopyright("© 2026 Jaime Díaz Rodríguez (Jimmy-jdr)")]
 [assembly: ComVisible(false)]
 namespace Cotas3D.SolidWorks {
@@ -163,12 +163,16 @@ namespace Cotas3D.SolidWorks {
                                 for(int i=0;i<partes.Length;i++){
                                     var valores=Diseno.Leer(file);doc=Crear(valores,i);
                                     string k=valores.Id=="carril"?"width":valores.Id=="bisagra"?"leaf":"length";
-                                    Cambiar(doc,valores,k,valores[k]+1);
+                                    double original=valores[k];
+                                    double incremento=2;
+                                    Cambiar(doc,valores,k,original+(file.EndsWith("-maximo.json")?-incremento:incremento));
+                                    Modelo.CompararReferencia(doc,valores,i);
                                     string ruta=Path.Combine(folder,Path.GetFileNameWithoutExtension(file)+"-"+i+".sldprt");Guardar(doc,ruta);
                                     sw.CloseDoc(doc.GetTitle());doc=null;int e=0,w=0;
                                     doc=(ModelDoc2)sw.OpenDoc6(ruta,1,1,"",ref e,ref w);
                                     if(doc==null || e!=0)throw new IOException("Error al reabrir la pieza.");
-                                    Modelo.ComprobarCuerpo(doc);Cambiar(doc,valores,k,valores[k]-1);
+                                    Modelo.ComprobarCuerpo(doc);Modelo.CompararReferencia(doc,valores,i);
+                                    Cambiar(doc,valores,k,original);Modelo.CompararReferencia(doc,valores,i);
                                     sw.CloseDoc(doc.GetTitle());doc=null;
                                 }
                                 if(partes.Length>1){

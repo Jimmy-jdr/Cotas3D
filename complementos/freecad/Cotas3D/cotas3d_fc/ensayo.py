@@ -40,6 +40,8 @@ def ejecutar(destino):
                 fich=carpeta/(archivo.stem+".FCStd")
                 doc.saveAs(str(fich));App.closeDocument(doc.Name);doc=None
                 doc=App.openDocument(str(fich));verificar(doc,pieza,v)
+                if valores_actuales(doc,pieza)!=v:
+                    raise ValueError("Las cotas reabiertas difieren de las guardadas.")
                 editar(doc,v,clave,viejo)
                 caso["resultado"]="CORRECTO"
             else:
@@ -51,7 +53,14 @@ def ejecutar(destino):
                 if abs(ref-vol)>max(.01,ref*1e-5):
                     raise ValueError("Volumen distinto de la referencia PWA.")
                 clave={"abrazadera":"gap","puente":"span","organizador":"length","placa":"pitch","hex":"flat","arandela":"outer","casquillo":"bore","viga":"width"}[pieza]
-                editar(doc,v,clave,.4 if clave=="gap" else v[clave]-1 if clave=="pitch" and v[clave]>=35 else v[clave]+1)
+                from .contrato import SCHEMA, validar_cotas
+                reglas=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==pieza)["properties"]["values"]["properties"]
+                def variar(k,paso):
+                    delta=paso if v[k]+paso<=reglas[k]["maximum"] else -paso
+                    nuevo=round(v[k]+delta,8)
+                    validar_cotas(pieza,dict(v,**{k:nuevo}))
+                    editar(doc,v,k,nuevo)
+                variar(clave,.1 if clave=="gap" else 1)
                 if pieza=="placa" and v["cols"]>1:
                     editar(doc,v,"cols",3 if v["cols"]!=3 else 4)
                 fich=carpeta/(archivo.stem+".FCStd")
@@ -63,7 +72,7 @@ def ejecutar(destino):
                 if valores_actuales(doc,pieza)!=v:
                     raise ValueError("Las cotas reabiertas difieren de las guardadas.")
                 segunda="width" if pieza=="abrazadera" else "height"
-                editar(doc,v,segunda,v[segunda]-1 if v[segunda]>=70 else v[segunda]+1)
+                variar(segunda,1)
                 caso["resultado"]="CORRECTO"
         except Exception:
             fallos+=1
@@ -74,3 +83,50 @@ def ejecutar(destino):
         informe["casos"].append(caso)
         ruta.write_text(json.dumps(informe,ensure_ascii=False,indent=2),encoding="utf8")
     return ruta,fallos
+
+def probar_placa(destino):
+    """Prueba breve en documentos nuevos; conserva el informe incluso al fallar."""
+    carpeta = Path(tempfile.mkdtemp(prefix="Cotas3D-placa-", dir=destino))
+    archivo = Path(__file__).resolve().parents[1] / "ejemplos" / "placa.json"
+    informe = {"FreeCAD": App.Version(), "complemento": "1.1.1", "etapas": []}
+    ruta = carpeta / "resultados.json"
+    doc = None
+    etapa = "Importar"
+    try:
+        pieza, valores = leer(archivo)
+        doc = importar(archivo)
+
+        def medir(nombre, paso):
+            reales = valores_actuales(doc, pieza)
+            if reales != valores or abs(reales["pitch"] - paso) > 1e-8:
+                raise ValueError("Los parámetros leídos difieren de los previstos.")
+            volumen = verificar(doc, pieza, reales)
+            caja = doc.Cuerpo.Shape.BoundBox
+            medidas = [caja.XLength, caja.YLength, caja.ZLength]
+            if any(abs(a-b) > .001 for a,b in zip(medidas,[3*paso,2*paso,4])):
+                raise ValueError("La placa no tiene las dimensiones previstas.")
+            informe["etapas"].append({"etapa": nombre, "paso_mm": paso,
+                "envolvente_mm": medidas, "volumen_mm3": volumen})
+
+        medir(etapa, 15)
+        etapa = "Cambiar el paso"
+        editar(doc, valores, "pitch", 20)
+        medir(etapa, 20)
+        etapa = "Guardar y reabrir"
+        nativo = carpeta / "Placa-paso-20.FCStd"
+        doc.saveAs(str(nativo))
+        App.closeDocument(doc.Name)
+        doc = None
+        doc = App.openDocument(str(nativo))
+        medir(etapa, 20)
+        etapa = "Editar después de reabrir"
+        editar(doc, valores, "pitch", 15)
+        medir(etapa, 15)
+        informe["resultado"] = "CORRECTO"
+    except Exception:
+        informe.update(resultado="REVISAR", etapa_fallida=etapa, detalle=traceback.format_exc())
+    finally:
+        ruta.write_text(json.dumps(informe, ensure_ascii=False, indent=2), encoding="utf8")
+        if doc is not None:
+            App.closeDocument(doc.Name)
+    return ruta, informe["resultado"]

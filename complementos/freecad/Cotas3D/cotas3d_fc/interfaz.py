@@ -51,3 +51,17 @@ class Ensayar:
                 QtWidgets.QMessageBox.information(Gui.getMainWindow(),"Ensayo Cotas3D",f"Casos con incidencias: {fallos}. Informe: {ruta}")
             except Exception as exc:
                 QtWidgets.QMessageBox.warning(Gui.getMainWindow(),"Ensayo interrumpido",str(exc))
+
+class ProbarPlaca:
+    def GetResources(self):
+        return {"MenuText":"Probar placa de referencia", "ToolTip":"Editar el paso, guardar y reabrir una placa de seis taladros"}
+
+    def Activated(self):
+        from .ensayo import probar_placa
+        destino = QtWidgets.QFileDialog.getExistingDirectory(Gui.getMainWindow(), "Carpeta para la placa y el informe")
+        if destino:
+            try:
+                ruta, estado = probar_placa(destino)
+                QtWidgets.QMessageBox.information(Gui.getMainWindow(), "Prueba de placa", f"{estado}\nInforme: {ruta}")
+            except Exception as exc:
+                QtWidgets.QMessageBox.warning(Gui.getMainWindow(), "Ensayo interrumpido", str(exc))

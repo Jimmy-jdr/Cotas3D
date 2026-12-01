@@ -1,3 +1,21 @@
+# Cotas3D 1.2.0 · Fase 10.1
+Publica el contenido del ZIP completo en la raíz de la rama de GitHub Pages. Conserva los ZIP de descargas comprimidos y, si subes por tandas, publica service-worker.js al final.
+
+Taller incluye el control de actualización visible y el envío local de placas. FreeCAD requiere la versión 1.2.0 del banco. Fusion y SOLIDWORKS conservan sus complementos descargables 1.1.1. Guía, límites y pruebas en intercambio/conexion.html. Para reproducir las comprobaciones ejecuta python3 pruebas/conexion-http.py, python3 pruebas/conexion-local.py, node pruebas/taller-actualizacion.mjs y node pruebas/sin-conexion.mjs.
+
+# Cotas3D 1.1.6
+
+El aviso de nueva versión aparece al principio de Taller, en Inicio y Diseño. Las guías de instalación web incluyen un botón para volver a Aula y descargas. Los complementos descargables siguen en la versión 1.1.1.
+
+# Cotas3D 1.1.5 · Estabilización
+Publica el contenido del ZIP completo en la raíz de la rama de GitHub Pages. Los archivos index.html y service-worker.js deben quedar junto a descargas/. Los ZIP de los tres complementos 1.1.1 se conservan comprimidos dentro de descargas. Si publicas por tandas, sube service-worker.js al final. Comprueba el botón Probar los complementos en Aula y descargas. La guía de esta entrega es intercambio/estabilizacion.html.
+
+## Cambios de la fase 9.6
+
+FreeCAD incorpora una prueba breve de edición, guardado y reapertura de la placa y revisa los límites al editar ejemplos. Fusion registra incidencias por diseño. Los dos adaptadores rechazan envolventes incompletas o no finitas. SOLIDWORKS corrige un conflicto de nombres en el cálculo de volumen y contrasta las referencias disponibles para las piezas por secciones antes y después de reabrirlas. Los paquetes usan nombres nuevos y el servicio offline actualiza su caché. Los ensayos dentro de los tres CAD siguen pendientes.
+
+Desde la raíz, ejecuta python3 pruebas/estabilizacion.py para verificar el contraste de referencias y los rechazos; node pruebas/conjunto.mjs para los sólidos web; node pruebas/sin-conexion.mjs para la caché. Abre las guías ilustradas en docs/ para ejecutar las pruebas nativas en cada equipo.
+
 # Cotas3D · 1.1.4
 
 Extrae el ZIP completo y copia su contenido en la raíz de la rama de GitHub Pages que ya publica Cotas3D. Mantén index.html en la raíz. Los tres ZIP de complementos están en descargas. Abre la PWA con conexión, acepta la actualización y prueba después sin red.

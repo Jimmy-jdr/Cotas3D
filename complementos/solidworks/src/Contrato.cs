@@ -115,13 +115,13 @@ namespace Cotas3D.SolidWorks {
                 return this["length"]*this["width"]*h-libreX*libreY*(h-this["wall"]);
             }
             if(Id=="viga") return this["width"]*this["length"]*h;
-            double r=this["bore"]/2;
+            double radioTaladro=this["bore"]/2;
             if(Id=="placa"){
-                double R=this["sink"]/2,z=R-r;
-                return this["rows"]*this["cols"]*(Math.Pow(this["pitch"],2)*h-Math.PI*(r*r*(h-z)+z*(R*R+R*r+r*r)/3));
+                double R=this["sink"]/2,z=R-radioTaladro;
+                return this["rows"]*this["cols"]*(Math.Pow(this["pitch"],2)*h-Math.PI*(radioTaladro*radioTaladro*(h-z)+z*(R*R+R*radioTaladro+radioTaladro*radioTaladro)/3));
             }
             double area=Id=="hex"? Math.Sqrt(3)*Math.Pow(this["flat"],2)/2:Math.PI*Math.Pow(this["outer"],2)/4;
-            return (area-Math.PI*r*r)*h;
+            return (area-Math.PI*radioTaladro*radioTaladro)*h;
         }
     }
 }

@@ -1,6 +1,6 @@
-Cotas3D 1.1.4 · Complemento 1.1.0
+Cotas3D 1.1.5 · Complemento 1.1.1
 Abre compatibilidad.html para consultar plantillas, limitaciones y ensayos.
-Cotas3D para Autodesk Fusion · versión 1.1.0
+Cotas3D para Autodesk Fusion · versión 1.1.1
 
 1. Extrae todo este ZIP en una carpeta permanente.
 2. Abre fusion.html con tu navegador. Incluye instrucciones ilustradas para Windows y macOS.
