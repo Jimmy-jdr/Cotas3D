@@ -1,17 +1,25 @@
 import FreeCADGui as Gui
-from cotas3d_fc import interfaz
 
 class Cotas3DWorkbench(Gui.Workbench):
     MenuText = "Cotas3D"
     ToolTip = "Importar diseños paramétricos de Cotas3D"
-    Icon = interfaz.ICONO
+
+    # FreeCAD ejecuta InitGui.py con ámbitos global y local separados.
+    # El icono se resuelve en este ámbito; los comandos se cargan al activar.
+    from pathlib import Path as _Path
+    import cotas3d_fc as _paquete
+    Icon = str(_Path(_paquete.__file__).resolve().parents[1] / "logo.svg")
+    del _Path, _paquete
 
     def Initialize(self):
+        import FreeCADGui as Gui
+        from cotas3d_fc import interfaz
+
         Gui.addCommand("Cotas3D_Importar", interfaz.Importar())
         Gui.addCommand("Cotas3D_Verificar", interfaz.Verificar())
         Gui.addCommand("Cotas3D_Ensayar", interfaz.Ensayar())
         self.appendToolbar("Cotas3D", ["Cotas3D_Importar"])
-        self.appendMenu("Cotas3D", ["Cotas3D_Importar","Cotas3D_Verificar","Cotas3D_Ensayar"])
+        self.appendMenu("Cotas3D", ["Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar"])
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"
