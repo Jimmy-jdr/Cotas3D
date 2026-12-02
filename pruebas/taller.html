@@ -23,7 +23,7 @@ boton.onclick=()=>{
    const evento=new w.Event("beforeinstallprompt",{cancelable:true});let solicitado=false;evento.prompt=async()=>{solicitado=true;};w.dispatchEvent(evento);if(!w.matchMedia("(display-mode: standalone)").matches&&!w.navigator.standalone){exigir(!id("install").hidden,"Instalación disponible oculta");id("install").click();exigir(solicitado&&id("install").hidden,"Instalación no consumida");}
    cards.find(b=>b.dataset.nivel==="2").click();
    await esperar(()=>!d.querySelector('[data-format="STL"]').disabled,"Plantilla de nivel 2");
-   exigir(id("enviarFreeCAD").disabled&&id("compatibilidadCad").textContent.includes("no admite"),"Compatibilidad de envío.");
+   exigir(!id("enviarFreeCAD").disabled&&id("compatibilidadCad").textContent.includes("todos los cuerpos"),"Compatibilidad de envío.");
    id("elegir").click();id("example").click();
    const listo=()=>!d.querySelector('[data-format="3MF"]').disabled;
    const medir=n=>esperar(()=>listo()&&id("envelope").textContent===n,"Medida esperada: "+n+". "+id("status").textContent);

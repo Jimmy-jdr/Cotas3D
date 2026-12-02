@@ -1,5 +1,9 @@
 # Historial de Cotas3D
 
+## 1.3.1 · Envío de sólidos a FreeCAD
+
+El banco FreeCAD 1.3.1 recibe las 19 plantillas desde Diseño. La placa perforada conserva sus parámetros y sincronización con IA. Las demás se envían como sólidos STEP en un documento nuevo, con un objeto por sólido. Edita sus cotas en Taller y vuelve a enviarlas.
+
 ## 1.3.0 · 2 de diciembre de 2026
 
 - Cierre del Taller con exportación en Diseño, validación junto a cada cota, vista móvil y actualización automática. La ayuda reúne los pasos para elegir, editar, medir y fabricar.

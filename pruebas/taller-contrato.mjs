@@ -21,3 +21,16 @@ iniciarConexion(()=>JSON.stringify(s),()=>{},{
 nodos.codigoFreeCAD.value="prueba";await sondeo();await nodos.enviarFreeCAD.onclick();await sondeo();
 assert.equal(recibidas,2);assert.equal(s.revision_cad,1);
 console.log("Envío identificado y recepción de la revisión del adaptador correctos.");
+s={id:"termica",values:{}};
+await nodos.enviarFreeCAD.onclick();
+assert.match(nodos.resultadoFreeCAD.textContent,/Instala el banco/);
+let envios=0;
+globalThis.fetch=async (url,opt)=>{
+ if(url.endsWith("/estado"))return {ok:true,json:async()=>({version:"1.3.1",envio_solidos:true})};
+ assert.ok(url.endsWith("/solido"));assert.equal(opt.headers["Content-Type"],"application/step");
+ assert.equal(await opt.body.text(),"ISO-10303-21;");envios++;
+ return {ok:true,json:async()=>({documento:"Cotas3D",solidos:3})};
+};
+iniciarConexion(()=>JSON.stringify(s),()=>{},{actual:()=>s,step:async()=>new Blob(["ISO-10303-21;"])});
+nodos.codigoFreeCAD.value="prueba";await nodos.enviarFreeCAD.onclick();
+assert.equal(envios,1);assert.match(nodos.resultadoFreeCAD.textContent,/Sólidos recibidos: 3/);

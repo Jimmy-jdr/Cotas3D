@@ -34,7 +34,7 @@ function tab(name){currentPage=name;
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
 document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+(analyticsOn?" · Estadísticas anónimas":" · Estadísticas anónimas desactivadas");
-$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Cotas3D 1.3.0</h2><p>Diseño móvil, exportación desde Diseño y creación de placas desde la IA. <a href="./intercambio/cierre-1.3.0.html">Guía de la versión 1.3.0</a>. Edición de placas desde la IA con simulación, medida del sólido, deshacer por pieza y guardado nativo. <a href="./docs/manual.html#crear">Ayuda del Taller</a> · <a href="./CHANGELOG.md">Historial completo</a></p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
+$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Cotas3D 1.3.1</h2><p>Diseño móvil, exportación desde Diseño y creación de placas desde la IA. <a href="./intercambio/cierre-1.3.0.html">Guía de la versión registrada 1.3.0</a>. Edición de placas desde la IA con simulación, medida del sólido, deshacer por pieza y guardado nativo. <a href="./docs/manual.html#crear">Ayuda del Taller</a> · <a href="./CHANGELOG.md">Historial completo</a></p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
 $("about").querySelector("p").textContent=P.author+" · "+P.email;
 $("about").lastChild.textContent=(P.safeCreative?"Registro Safe Creative: "+P.safeCreative:"Registro Safe Creative pendiente.")+" "+(analyticsOn?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.");
 const aboutBrand=el("img");aboutBrand.src="./icons/logo.svg";aboutBrand.alt=P.name;aboutBrand.width=170;$("about").prepend(aboutBrand);
@@ -163,8 +163,8 @@ function buttons(){
  $("recuperarCAD").hidden=!state.pieza_id||state.id!=="placa";
  $("recuperarCAD").disabled=blocked||exporting;
  for(const id of ["makeShare","ficha","ar","enviarFreeCAD"])$(id).disabled=blocked;
- $("enviarFreeCAD").disabled=blocked||state.id!=="placa"||$("enviarFreeCAD").dataset.enviando==="si";
- $("compatibilidadCad").textContent=state.id==="placa"?"Esta placa admite envío a FreeCAD.":"Esta plantilla no admite envío directo. Selecciona Placa perforada para usar la conexión.";
+ $("enviarFreeCAD").disabled=blocked||$("enviarFreeCAD").dataset.enviando==="si";
+ $("compatibilidadCad").textContent=state.id==="placa"?"Esta placa admite envío a FreeCAD.":"Envía todos los cuerpos en un documento nuevo con el banco FreeCAD 1.3.1. Las cotas se editan en Taller.";
  for(const b of $("exports").querySelectorAll("[data-format]"))
    b.disabled=blocked||exporting||(["3MF","ZIP"].includes(b.dataset.format)&&!lastFit);
 }
@@ -259,7 +259,7 @@ iniciarActualizacion(P.version,()=>{
  try{sessionStorage.setItem(returnKey,JSON.stringify({design:state,page:currentPage}));return true;}catch{return false;}
 });
 iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
- actual(){return state;},
+ step,actual(){return state;},
  identificar(){
    if(!state.pieza_id){state.pieza_id=crypto.randomUUID();state.cad="freecad";guardarVinculo();}
    return state.pieza_id;

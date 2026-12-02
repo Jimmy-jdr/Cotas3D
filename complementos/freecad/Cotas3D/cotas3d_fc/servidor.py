@@ -36,7 +36,7 @@ class Peticion(BaseHTTPRequestHandler):
         self.connection.settimeout(8)
 
     def permitido(self):
-        return (self.path in ("/placa", "/estado", "/contrato") and self.headers.get("Origin") == ORIGEN and
+        return (self.path in ("/solido", "/placa", "/estado", "/contrato") and self.headers.get("Origin") == ORIGEN and
                 self.headers.get("Host") == "127.0.0.1:"+str(self.server.server_port))
 
     def responder(self, estado, contenido):
@@ -69,7 +69,7 @@ class Peticion(BaseHTTPRequestHandler):
             return self.responder(403, {"error":"Origen o destino incorrecto."})
         if not self.autorizada(self.server.clave):
             return self.responder(401, {"error":"Introduce el código de la sesión actual."})
-        self.responder(200, {"conexion":"activa","version":"1.2.5"})
+        self.responder(200, {"conexion":"activa","version":"1.3.1","envio_solidos":True})
 
     def autorizada(self, clave):
         return hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer "+clave).encode())
@@ -80,11 +80,22 @@ class Peticion(BaseHTTPRequestHandler):
                 return self.responder(403,{"error":"sin_conexion","mensaje":"Acceso reservado al cliente local."})
             clave=self.server.edicion
         else:
-            if self.path not in ("/placa","/contrato") or not self.permitido():
+            if self.path not in ("/placa","/contrato","/solido") or not self.permitido():
                 return self.responder(403, {"error":"Origen o destino incorrecto."})
             clave=self.server.clave
         if not clave or not self.autorizada(clave):
             return self.responder(401,{"error":"sin_conexion","mensaje":"Introduce el código vigente o autoriza la edición IA."})
+        if self.path == "/solido":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                if not 0 < n <= 64 * 1024 * 1024 or self.headers.get_content_type() != "application/step":
+                    raise ValueError()
+                datos = self.rfile.read(n)
+                if len(datos) != n or not datos.lstrip().startswith(b"ISO-10303-21;"):
+                    raise ValueError()
+            except ValueError:
+                return self.responder(400, {"error":"Se requiere un sólido STEP válido de hasta 64 MB."})
+            return self.encolar(datos, clave)
         try:
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 100000 or self.headers.get_content_type() != "application/json":

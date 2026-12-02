@@ -33,7 +33,7 @@ async function lifecycle(name){let work;handlers[name]({waitUntil:p=>work=p});aw
 online=false;await assert.rejects(lifecycle("install"));assert.equal(activaciones,0);assert.ok(cachesByName.has("cotas-pwa-/Cotas3D/-1.0.8-old"));
 online=true;await lifecycle("install");assert.equal(activaciones,1);await lifecycle("activate");
 assert.ok(cachesByName.has("otra-aplicacion"));assert.ok(!cachesByName.has("cotas-pwa-/Cotas3D/-1.0.8-old"));
-const key=(await caches.keys()).find(k=>k.includes("1.3.0-"));assert.ok(key);
+const key=(await caches.keys()).find(k=>k.includes("1.3.1-"));assert.ok(key);
 online=false;
 async function get(path,navigation=false){
  let work;handlers.fetch({request:{method:"GET",url:new URL(path,scope).href,mode:navigation?"navigate":"cors"},respondWith:p=>work=p});

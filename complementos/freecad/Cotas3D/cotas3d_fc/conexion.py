@@ -93,6 +93,8 @@ class Sesion:
                 if not tarea.permiso or tarea.permiso!=self.servidor.edicion:
                     tarea.resultado=(403,{"error":"sin_conexion","mensaje":"Se ha revocado la edición IA."})
                 else:tarea.resultado=(200,self.adaptador.ejecutar(tarea.datos))
+            elif tarea.ruta=="/solido":
+                tarea.resultado=(200,self.importar_solido(tarea.datos))
             elif tarea.ruta=="/contrato":
                 tarea.resultado=(200,self.contrato(tarea.datos))
             else:
@@ -101,6 +103,27 @@ class Sesion:
             tarea.resultado = (422, {"error":getattr(exc,"codigo","datos_incoherentes"),"mensaje":str(exc)}) if tarea.ruta=="/contrato" else (422, {"error":str(exc)})
         finally:
             tarea.fin.set()
+
+    def importar_solido(self, datos):
+        import Part
+        with tempfile.TemporaryDirectory() as carpeta:
+            archivo = Path(carpeta) / "pieza.step"
+            archivo.write_bytes(datos)
+            forma = Part.read(str(archivo))
+        if forma.isNull() or not forma.Solids or not forma.isValid():
+            raise ValueError("FreeCAD no ha podido validar el sólido recibido.")
+        doc = App.newDocument("Cotas3D")
+        try:
+            for i, solido in enumerate(forma.Solids, 1):
+                obj = doc.addObject("Part::Feature", "Solido")
+                obj.Label = "Sólido " + str(i)
+                obj.Shape = solido
+            doc.recompute()
+            Gui.activeDocument().activeView().fitAll()
+            return {"documento":doc.Name,"solidos":len(forma.Solids)}
+        except Exception:
+            App.closeDocument(doc.Name)
+            raise
 
     def contrato(self,datos):
         from cotas3d_catalogo import CAMPOS, validar, ErrorOrden

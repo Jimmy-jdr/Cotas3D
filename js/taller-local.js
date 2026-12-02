@@ -7,7 +7,8 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   const cabecera = document.getElementById("conexionCabecera");
   function conectado(activo){cabecera.textContent=activo?"FreeCAD · Conectado":"FreeCAD · Sin conexión";cabecera.dataset.estado=activo?"activa":"inactiva";}
   const llave = "cotas3d-freecad-sesion";
-  let pendiente, reloj, versionBanco;
+  let pendiente, reloj, versionBanco, admiteSolidos=false;
+  function capacidades(datos){versionBanco=datos.version;admiteSolidos=datos.envio_solidos===true;}
   const recuperar=document.getElementById("recuperarCAD");
   async function contrato(accion,id,extra,signal){
     const r=await fetch("http://127.0.0.1:49321/contrato",{
@@ -72,8 +73,8 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         indicador.textContent = "FreeCAD conectado";
         recordar(clave);
         if(taller){
-          versionBanco=(await r.json()).version;
-          if((versionBanco==="1.2.4"||versionBanco==="1.2.5")){
+          capacidades(await r.json());
+          if((versionBanco==="1.2.4"||(versionBanco==="1.2.5"||versionBanco==="1.3.1"))){
             try{await leer(false,solicitud.signal);}catch(e){if(!solicitud.signal.aborted)salida.textContent=e.message;}
           }
         }
@@ -116,7 +117,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
     boton.disabled = true;
     try {
       const texto = disenoActual();
-      if (JSON.parse(texto).id !== "placa") throw Error("Elige la plantilla Placa perforada para esta conexión.");
+
       if (!codigo.value.trim()) throw Error("Copia el código del menú Cotas3D de FreeCAD.");
       salida.textContent = "Esperando a FreeCAD…";
       const controller = new AbortController();
@@ -126,7 +127,20 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         if(taller&&!versionBanco){
           const estado=await fetch("http://127.0.0.1:49321/estado",{cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,headers:{Authorization:"Bearer "+codigo.value.trim()}});
           if(!estado.ok)throw Error("Comprueba el código de conexión.");
-          versionBanco=(await estado.json()).version;
+          capacidades(await estado.json());
+        }
+        if(JSON.parse(texto).id!=="placa"){
+          if(!admiteSolidos) throw Error("Instala el banco FreeCAD 1.3.1 para recibir todas las plantillas.");
+          const cuerpo=await taller.step();
+          if(disenoActual()!==texto) throw Error("Las cotas han cambiado. Repite el envío.");
+          const r=await fetch("http://127.0.0.1:49321/solido",{
+            method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,
+            headers:{"Content-Type":"application/step",Authorization:"Bearer "+codigo.value.trim()},body:cuerpo
+          });
+          const datos=await r.json();
+          if(!r.ok) throw Error(datos.error||"FreeCAD rechazó el sólido.");
+          salida.textContent="Documento "+datos.documento+" · Sólidos recibidos: "+datos.solidos;
+          return;
         }
         if(taller&&versionBanco!=="1.2.1"&&versionBanco!=="1.2.0"){
           const diseno=JSON.parse(texto),ident=taller.identificar();
