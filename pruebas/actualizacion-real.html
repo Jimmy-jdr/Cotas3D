@@ -1,0 +1,37 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Actualización real de Cotas3D</title><h1>Ensayo de actualización</h1><p>Mantén esta ventana visible hasta que aparezca «Prueba completada».</p><pre id="informe" role="status"></pre><script>
+(async()=>{
+ const log=t=>{document.getElementById('informe').textContent+=t+'\n';};
+ const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ async function until(f,m){const fin=Date.now()+65000;while(!await f()){if(Date.now()>fin)throw Error(m);await pausa(120);}}
+ const frame=()=>{const f=document.createElement('iframe');f.style='width:450px;height:420px';document.body.append(f);return f;};
+ async function abrir(f){await new Promise(r=>{f.onload=r;f.src='/Cotas3D/index.html?open='+Math.random();});await until(()=>f.contentDocument.querySelector('#example')?.onclick,'arranque');}
+ const id=(f,k)=>f.contentDocument.getElementById(k);
+ const editar=(f,k,v)=>{const e=id(f,'f-'+k);e.focus();e.value=v;for(const t of ['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}));};
+ const medida=(f,n)=>until(()=>id(f,'envelope')?.textContent===n&&!f.contentDocument.querySelector('[data-format="3MF"]').disabled,'envolvente '+n);
+ const claves=()=>caches.keys();
+ const a=frame(),b=frame();
+ await abrir(a);const oldSW=a.contentWindow.navigator.serviceWorker;await oldSW.ready;await until(()=>oldSW.controller,'primer controlador');
+ id(a,'example').click();await until(()=>id(a,'dims')?.textContent.includes('45.00'),'placa inicial 1.2.1');editar(a,'pitch','18');await until(()=>id(a,'dims').textContent.includes('54.00'),'edición 1.2.1');
+ await fetch('/mode/actual');await abrir(a);
+ await until(async()=>{const ks=await claves();return ks.some(k=>k.includes('1.2.4-'))&&!ks.some(k=>k.includes('1.2.1-'))},'activación de 1.2.4');
+ await abrir(a);id(a,'tabDiseño').click();await medida(a,'54 × 36 × 4 mm');check(!id(a,'update'),'queda un botón');await log('1.2.1 → 1.2.4, activación sin botón y diseño conservado al reabrir.');
+ await abrir(b);id(b,'example').click();await medida(b,'45 × 30 × 4 mm');
+ editar(b,'sink','3');id(b,'f-sink').blur();const origenB=b.contentDocument,origenA=a.contentDocument;
+ await fetch('/mode/rota');
+ await a.contentWindow.navigator.serviceWorker.getRegistration().then(r=>r.update());await pausa(1800);
+ check(id(b,'f-sink').value==='3','se perdió el borrador');check((await claves()).some(k=>k.includes('1.2.4-')&&!k.includes('siguiente')),'se perdió caché válida');
+ await log('Descarga interrumpida: versión anterior disponible.');
+ await fetch('/mode/siguiente');
+ // El evento online activa el mismo mecanismo que usa una vuelta a la aplicación.
+ a.contentWindow.dispatchEvent(new Event('online'));
+ await until(()=>a.contentDocument!==origenA,'la nueva versión no recargó automáticamente');
+ await medida(a,'54 × 36 × 4 mm');
+ check(b.contentDocument===origenB&&id(b,'f-sink').value==='3','la otra pestaña perdió el borrador');
+ editar(b,'sink','8');id(b,'f-sink').blur();await until(()=>b.contentDocument!==origenB,'no recargó tras corregir');await medida(b,'45 × 30 × 4 mm');
+ await log('Actualización posterior: recarga automática, dos vistas con diseños distintos y espera de corrección verificadas.');
+ await fetch('/mode/offline');await abrir(a);id(a,'example').click();await medida(a,'45 × 30 × 4 mm');
+ await log('Reapertura de la app y regeneración desde caché con servidor de archivos indisponible.');
+ await log('Prueba completada. Ya puedes cerrar esta ventana.');
+})().catch(e=>{document.getElementById('informe').textContent+='Fallo: '+e.message;});
+</script></html>

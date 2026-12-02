@@ -4,6 +4,7 @@ const settings=["plate","rotation","layer","nozzle","material","tolerance"];
 export function shareURL(s,base){
  const t=templates.find(t=>t.id===s.id),values=Object.fromEntries(t.params.filter(p=>s.values[p.id]!==p.value).map(p=>[p.id,s.values[p.id]]));
  const data={id:s.id,values,...Object.fromEntries(settings.map(k=>[k,s[k]]))};
+ if(s.pieza_id&&s.cad){data.pieza_id=s.pieza_id;data.cad=s.cad;if(Number.isInteger(s.revision_cad))data.revision_cad=s.revision_cad;}
  if(s.analysis)data.analysis=studySettings(s.analysis);
  if(s.plate==="Personalizada")data.bed=s.bed;
  if(s.id==="carcasa")data.placements=s.placements;
@@ -22,6 +23,7 @@ export function sharedState(hash,fresh,checked){
  const t=templates.find(t=>t.id===d.id);if(!t)throw Error("Plantilla desconocida.");
  const s=fresh(t);s.values=Object.fromEntries(t.params.map(p=>[p.id,d.values?.[p.id]??p.value]));
  for(const k of settings)if(Object.hasOwn(d,k))s[k]=d[k];
+ if(d.pieza_id){s.pieza_id=d.pieza_id;s.cad=d.cad;if(Number.isInteger(d.revision_cad))s.revision_cad=d.revision_cad;}
  if(d.analysis)s.analysis=studySettings(d.analysis);
  if(s.plate==="Personalizada")s.bed=d.bed;
  if(t.id==="carcasa")s.placements=d.placements;

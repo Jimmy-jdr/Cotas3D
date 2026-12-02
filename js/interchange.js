@@ -1,3 +1,4 @@
+import {num,errorCota} from "./error-cota.js";
 // Contrato de diseño 1. La versión del lector y la revisión geométrica son independientes.
 import { templates, defaults, validate } from "./templates.js";
 import { firstPlacement, layout } from "./catalog.js";
@@ -29,25 +30,30 @@ function requireValue(ok, path, detail) {
 }
 export function checkGeometryOptions(id, v) {
   if (id === "caja" && v.pcb === "Cuatro postes") {
-    requireValue(v.pitchX <= v.length - 2*v.wall - 5 && v.pitchY <= v.width - 2*v.wall - 5
-      && v.wall + v.stand + 3 < v.height, "values.pcb", "Los cuatro postes deben caber dentro de la caja.");
+    const maxX=v.length-2*v.wall-5, maxY=v.width-2*v.wall-5;
+    if(v.pitchX>maxX)errorCota("pitchX length wall pcb","El paso X de "+num(v.pitchX)+" mm supera los "+num(maxX)+" mm disponibles para los postes.");
+    if(v.pitchY>maxY)errorCota("pitchY width wall pcb","El paso Y de "+num(v.pitchY)+" mm supera los "+num(maxY)+" mm disponibles para los postes.");
+    if(v.wall+v.stand+3>=v.height)errorCota("stand height wall pcb","Fondo, poste y reserva suman "+num(v.wall+v.stand+3)+" mm. Deben quedar por debajo de "+num(v.height)+" mm.");
   }
-  if (id === "caja" && v.window > 0)
-    requireValue(v.window < v.width - 2*v.wall && v.windowH <= v.height - 3*v.wall,
-      "values.window", "La ventana debe conservar pared y fondo.");
-  if (id === "engranaje") {
-    const z = Math.min(v.teeth, v.mate);
-    const min = gearInfo(v).minTeeth;
-    requireValue(z >= min, "values.teeth / mate", "Usa al menos " + min + " dientes a este ángulo.");
-    const radius = v.shaft / 2;
-    const key = v.key === "Chavetero" ? v.keyD : 0;
-    requireValue(radius + key + 1 < v.module*(z/2 - 1.25)
-      && (v.key !== "Eje en D" || v.keyD < radius), "values.shaft / keyD", "El alojamiento debe conservar material en el núcleo.");
+  if(id==="caja"&&v.window>0){
+    if(v.window>=v.width-2*v.wall)errorCota("window width wall","La ventana de "+num(v.window)+" mm debe ser menor que el ancho interior de "+num(v.width-2*v.wall)+" mm.");
+    if(v.windowH>v.height-3*v.wall)errorCota("windowH height wall window","La altura de ventana es "+num(v.windowH)+" mm. El máximo con este fondo y paredes es "+num(v.height-3*v.wall)+" mm.");
+  }
+  if(id==="engranaje"){
+    const z=Math.min(v.teeth,v.mate), min=gearInfo(v).minTeeth;
+    if(z<min)errorCota("teeth mate pressure","La rueda menor tiene "+z+" dientes. Con "+v.pressure+"° se necesitan al menos "+min+".");
+    const radio=v.shaft/2, ocupado=radio+(v.key==="Chavetero"?v.keyD:0)+1, disponible=v.module*(z/2-1.25);
+    if(ocupado>=disponible)errorCota("shaft keyD key module teeth mate","El alojamiento necesita "+num(ocupado)+" mm de radio. Debe quedar por debajo del radio de pie de "+num(disponible)+" mm.");
+    if(v.key==="Eje en D"&&v.keyD>=radio)errorCota("keyD shaft key","El plano D de "+num(v.keyD)+" mm debe ser menos profundo que el radio del eje de "+num(radio)+" mm.");
   }
 }
 export function validateDesign(s) {
   requireValue(isRecord(s), "Diseño", "Se esperaba un objeto JSON de Cotas3D.");
   if (s.format === "cotas3d-reto-1") throw new Error("Has elegido un reto docente. Ábrelo en Ejercicios o elige el JSON de una pieza.");
+  if (s.pieza_id !== undefined) {
+    requireValue(s.id==="placa"&&s.cad==="freecad"&&typeof s.pieza_id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.pieza_id),"pieza_id","Identidad CAD no válida.");
+    requireValue(s.revision_cad===undefined||(Number.isInteger(s.revision_cad)&&s.revision_cad>=0),"revision_cad","Revisión CAD no válida.");
+  }
   requireValue(s.schema === 1, "schema", "Se admite la versión 1 del formato de diseño.");
   requireValue(s.units === undefined || s.units === "mm", "units", "Las longitudes del diseño deben expresarse en mm.");
   requireValue(s.templateRevision === undefined || s.templateRevision === 1, "templateRevision", "Revisión geométrica desconocida.");
@@ -57,10 +63,7 @@ export function validateDesign(s) {
   for (const p of t.params) {
     const v = s.values[p.id], path = "values." + p.id;
     requireValue(Object.hasOwn(s.values, p.id), path, "Falta " + p.label + ".");
-    if (typeof p.value === "number") {
-      requireValue(inRange(v, p.min, p.max), path, p.label + " debe estar entre " + p.min + " y " + p.max + ".");
-      if (p.step === 1) requireValue(Number.isInteger(v), path, "Introduce un número entero.");
-    } else if (p.choices) requireValue(p.choices.includes(v), path, "Elige " + p.choices.join(" / ") + ".");
+
   }
   validate(t, s.values);
   checkGeometryOptions(t.id, s.values);

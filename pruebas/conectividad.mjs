@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {iniciarConexion} from "../js/taller-local.js";
 const elementos = {};
-for (const id of ["enviarFreeCAD","codigoFreeCAD","resultadoFreeCAD","conexionCad","estadoFreeCAD"]) {
+for (const id of ["enviarFreeCAD","codigoFreeCAD","resultadoFreeCAD","conexionCad","estadoFreeCAD","conexionCabecera"]) {
   elementos[id]={dataset:{},open:true,value:"",addEventListener(nombre,fn){this[nombre]=fn;}};
 }
 globalThis.document={getElementById:id=>elementos[id],addEventListener(){}};
@@ -31,5 +31,5 @@ assert.equal(almacen.get("cotas3d-freecad-sesion"),"nuevo");
 const previas=solicitudes;
 elementos.conexionCad.open=false;
 elementos.conexionCad.toggle();await proximo();
-assert.equal(solicitudes,previas);
+assert.equal(solicitudes,previas+1);assert.equal(elementos.conexionCabecera.textContent,"FreeCAD · Conectado");
 console.log("Correcto: diagnóstico, restauración de pestaña, caducidad y recuperación sin reenvíos.");

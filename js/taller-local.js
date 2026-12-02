@@ -1,11 +1,40 @@
-export function iniciarConexion(disenoActual) {
+export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   const boton = document.getElementById("enviarFreeCAD");
   const codigo = document.getElementById("codigoFreeCAD");
   const salida = document.getElementById("resultadoFreeCAD");
   const panel = document.getElementById("conexionCad");
   const indicador = document.getElementById("estadoFreeCAD");
+  const cabecera = document.getElementById("conexionCabecera");
+  function conectado(activo){cabecera.textContent=activo?"FreeCAD · Conectado":"FreeCAD · Sin conexión";cabecera.dataset.estado=activo?"activa":"inactiva";}
   const llave = "cotas3d-freecad-sesion";
-  let pendiente, reloj;
+  let pendiente, reloj, versionBanco;
+  const recuperar=document.getElementById("recuperarCAD");
+  async function contrato(accion,id,extra,signal){
+    const r=await fetch("http://127.0.0.1:49321/contrato",{
+      method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal,
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+codigo.value.trim()},
+      body:JSON.stringify({protocolo:"1.0",cad:"freecad",pieza_id:id,accion,...extra})
+    });
+    const data=await r.json();
+    if(data.protocolo!=="1.0"||!r.ok||data.error||data.pieza_id!==id)
+      throw Error(data.mensaje||"Revisa el banco FreeCAD 1.2.4 y la pieza abierta.");
+    return data;
+  }
+  async function leer(forzar,signal){
+    const s=taller.actual();
+    if(!s.pieza_id||s.id!=="placa"||boton.dataset.enviando)return;
+    const id=s.pieza_id,antes={...s.values};
+    const datos=await contrato("leer",id,{},signal);
+    if(!forzar&&datos.revision===s.revision_cad)return;
+    if(taller.aceptar(id,datos,antes,forzar))
+      salida.textContent="Cotas sincronizadas · Revisión "+datos.revision;
+    else if(taller.actual().pieza_id===id)
+      salida.textContent="Hay una revisión en FreeCAD. Conserva tu edición o pulsa Recuperar cotas de FreeCAD.";
+  }
+  if(recuperar)recuperar.onclick=async()=>{
+    if(!window.confirm("¿Cargar las cotas de esta pieza desde FreeCAD y sustituir las que ves en Taller?"))return;
+    try{await leer(true);}catch(e){salida.textContent=e.message;}
+  };
   function recordar(valor) {
     try {
       if (valor) sessionStorage.setItem(llave, valor);
@@ -16,8 +45,9 @@ export function iniciarConexion(disenoActual) {
   async function comprobar() {
     clearTimeout(reloj);
     pendiente?.abort();
-    if (!panel.open || document.hidden) return;
+    if (document.hidden) return;
     const clave = codigo.value.trim();
+    if (!clave || location.origin !== "https://jimmy-jdr.github.io") conectado(false);
     indicador.dataset.estado = "pendiente";
     if (location.origin !== "https://jimmy-jdr.github.io") {
       indicador.textContent = "Abre Cotas3D desde su publicación oficial para conectar.";
@@ -36,10 +66,17 @@ export function iniciarConexion(disenoActual) {
         redirect:"error", signal:solicitud.signal
       });
       if (pendiente !== solicitud) return;
+      conectado(r.ok);
       if (r.ok) {
         indicador.dataset.estado = "activa";
         indicador.textContent = "FreeCAD conectado";
         recordar(clave);
+        if(taller){
+          versionBanco=(await r.json()).version;
+          if(versionBanco==="1.2.4"){
+            try{await leer(false,solicitud.signal);}catch(e){if(!solicitud.signal.aborted)salida.textContent=e.message;}
+          }
+        }
       } else {
         indicador.dataset.estado = "error";
         indicador.textContent = r.status === 401 ? "Código caducado o incorrecto. Pega el de la sesión actual." : "Revisa la versión del complemento FreeCAD.";
@@ -48,6 +85,7 @@ export function iniciarConexion(disenoActual) {
     } catch {
       if (pendiente !== solicitud) return;
       indicador.dataset.estado = "error";
+      conectado(false);
       let denegado = false;
       for (const name of ["loopback-network", "local-network-access"]) {
         try {
@@ -60,7 +98,7 @@ export function iniciarConexion(disenoActual) {
         : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD y que la aplicación tiene permiso de acceso local. Reintentando…";
     } finally {
       clearTimeout(plazo);
-      if (pendiente === solicitud && panel.open && !document.hidden) reloj = setTimeout(comprobar, 10000);
+      if (pendiente === solicitud && !document.hidden) reloj = setTimeout(comprobar, 10000);
     }
   }
   function programar() {
@@ -70,10 +108,11 @@ export function iniciarConexion(disenoActual) {
     reloj = setTimeout(comprobar, 350);
   }
   panel.addEventListener("toggle", programar);
-  codigo.addEventListener("input", () => { recordar(""); programar(); });
+  codigo.addEventListener("input", () => { versionBanco=null; conectado(false); recordar(""); programar(); });
   document.addEventListener("visibilitychange", programar);
   programar();
   boton.onclick = async () => {
+    boton.dataset.enviando="si";
     boton.disabled = true;
     try {
       const texto = disenoActual();
@@ -84,6 +123,19 @@ export function iniciarConexion(disenoActual) {
       const plazo = setTimeout(() => controller.abort(), 45000);
       let respuesta;
       try {
+        if(taller&&!versionBanco){
+          const estado=await fetch("http://127.0.0.1:49321/estado",{cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,headers:{Authorization:"Bearer "+codigo.value.trim()}});
+          if(!estado.ok)throw Error("Comprueba el código de conexión.");
+          versionBanco=(await estado.json()).version;
+        }
+        if(taller&&versionBanco!=="1.2.1"&&versionBanco!=="1.2.0"){
+          const diseno=JSON.parse(texto),ident=taller.identificar();
+          const datos=await contrato("enviar",ident,{revision:taller.actual().revision_cad??null,diseno},controller.signal);
+          if(taller.aceptar(ident,datos,diseno.values,false))
+            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.join(" × ")+" mm · Revisión "+datos.revision;
+          else salida.textContent="Pieza enviada. Se han conservado las ediciones posteriores del Taller.";
+          return;
+        }
         respuesta = await fetch("http://127.0.0.1:49321/placa", {
           method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
           headers: {"Content-Type":"application/json", Authorization:"Bearer "+codigo.value.trim()},
@@ -97,65 +149,57 @@ export function iniciarConexion(disenoActual) {
     } catch (e) {
       salida.textContent = e.name==="AbortError" ? "FreeCAD tarda en responder. Revisa el documento antes de repetir." :
         e instanceof TypeError ? "No se pudo conectar. Abre FreeCAD en este ordenador, activa Conectar Taller y revisa el permiso de conexión local del navegador." : e.message;
-    } finally { boton.disabled = false; }
+    } finally { delete boton.dataset.enviando; actualizarBotones(); }
   };
 }
 
-export function iniciarActualizacion() {
-  const boton = document.getElementById("update");
+export function iniciarActualizacion(version, prepararRecarga) {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
   const aviso = document.getElementById("estadoUpdate");
   const offline = document.getElementById("offline");
-  if (!("serviceWorker" in navigator)) {
-    boton.disabled = true;
-    aviso.textContent = "Este navegador no permite actualizar la PWA.";
-    return;
-  }
-  let registro, pendiente, buscando = false;
-  function lista(w) {
-    pendiente = w;
-    boton.disabled = false;
-    boton.textContent = "Actualizar la aplicación";
-    aviso.textContent = "Nueva versión disponible.";
-  }
-  function observar(w) {
-    if (!w) return;
-    function estado() {
-      if (w.state==="installed" && navigator.serviceWorker.controller) lista(w);
-      if (w.state==="installing" && navigator.serviceWorker.controller) aviso.textContent = "Descargando la actualización…";
-      if (w.state==="redundant") {
-        if (pendiente===w) pendiente=null;
-        if (!pendiente) { boton.textContent="Buscar actualización"; aviso.textContent="Descarga incompleta. Vuelve a buscar con conexión."; }
-      }
+  const clave = "Cotas3D-version-vista";
+  try {
+    if (localStorage.getItem(clave) !== version) {
+      aviso.textContent = "Cotas3D · Novedades de la versión " + version + ".";
+      localStorage.setItem(clave, version);
     }
-    w.addEventListener("statechange", estado);
-    estado();
+  } catch {}
+  let registro, buscando = false, pendiente = false, recargando = false, reintento;
+  let yaControlada = Boolean(sw.controller);
+  function actualizarPantalla() {
+    clearTimeout(reintento);
+    if (!pendiente || recargando || document.hidden) return;
+    if (!prepararRecarga()) {
+      aviso.textContent = "Actualización preparada. Se aplicará al terminar la tarea en curso.";
+      reintento = setTimeout(actualizarPantalla, 2000);
+      return;
+    }
+    recargando = true;
+    location.reload();
   }
+  sw.addEventListener("controllerchange", () => {
+    if (yaControlada) { pendiente = true; actualizarPantalla(); }
+    yaControlada = true;
+  });
   async function buscar() {
-    if (!registro || buscando || pendiente) return;
-    if (!navigator.onLine) { aviso.textContent="Sin conexión para buscar actualizaciones."; return; }
+    if (!registro || buscando || document.hidden || !navigator.onLine || recargando) return;
     buscando = true;
-    aviso.textContent = "Buscando actualización…";
     try {
       await registro.update();
-      if (registro.waiting) lista(registro.waiting);
-      else if (!pendiente && !registro.installing) aviso.textContent="Tienes la versión más reciente.";
-    } catch { if (!pendiente) aviso.textContent="No se pudo comprobar. Inténtalo con conexión."; }
-    finally { buscando=false; }
+      registro.waiting?.postMessage("activate");
+    } catch { /* La caché activa mantiene disponible el taller. */ }
+    finally { buscando = false; }
   }
-  boton.onclick = () => {
-    if (pendiente) {
-      boton.disabled = true;
-      navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});
-      pendiente.postMessage("activate");
-    } else buscar();
-  };
-  navigator.serviceWorker.register("./service-worker.js").then(reg => {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { actualizarPantalla(); buscar(); }
+  });
+  window.addEventListener("online", buscar);
+  window.addEventListener("pageshow", buscar);
+  sw.register("./service-worker.js", {updateViaCache:"none"}).then(reg => {
     registro = reg;
-    boton.disabled = false;
-    reg.addEventListener("updatefound",()=>observar(reg.installing));
-    observar(reg.installing);
-    if (reg.waiting) lista(reg.waiting);
-    else if (reg.active && !reg.installing) buscar();
-    navigator.serviceWorker.ready.then(()=>{offline.textContent="Aplicación disponible sin conexión.";});
-  }).catch(()=>{aviso.textContent="No se pudo iniciar la actualización.";});
+    reg.waiting?.postMessage("activate");
+    buscar();
+    sw.ready.then(() => { offline.textContent = "Aplicación disponible sin conexión."; });
+  }).catch(() => { offline.textContent = "El navegador no ha podido preparar el uso sin conexión."; });
 }

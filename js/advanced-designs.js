@@ -1,3 +1,4 @@
+import {num,errorCota} from "./error-cota.js";
 const mm = (id,label,value,min,max,help,step=.1) => ({id,label,value,min,max,step,help});
 const choices = (id,label,options) => ({id,label,value:options[0],choices:options});
 const wall=mm("wall","Espesor de pared",2,1.6,3.2,"También define el espesor de las tapas.");
@@ -53,8 +54,8 @@ export function thermalDims(v){
 }
 export function validateLevelFour(id,v){
  if(id==="termica"){
- if(typeof v.mark!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{0,12}$/.test(v.mark))throw Error("El grabado admite hasta 12 letras, cifras, espacios o guiones.");
- if(v.stand+v.usbZ-v.usbH/2<.8)throw Error("La ventana USB invade el fondo. Eleva la placa o reduce la altura de ventana.");
+ if(typeof v.mark!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{0,12}$/.test(v.mark))errorCota("mark","La marca admite hasta 12 letras, cifras, espacios o guiones. Longitud introducida: "+(v.mark?.length??0)+".");
+ if(v.stand+v.usbZ-v.usbH/2<.8)errorCota("stand usbZ usbH","Bajo la ventana USB quedan "+num(v.stand+v.usbZ-v.usbH/2)+" mm. Deben quedar al menos 0,8 mm.");
  }
- if(id==="garita"&&v.spacing<=v.thick+v.skirt+.8)throw Error("Aumenta el paso vertical o reduce el desnivel del alero para dejar ventilación.");
+ if(id==="garita"&&v.spacing<=v.thick+v.skirt+.8)errorCota("spacing thick skirt","Para dejar ventilación, el paso de "+num(v.spacing)+" mm debe superar "+num(v.thick+v.skirt+.8)+" mm (espesor + desnivel + 0,8 mm).");
 }

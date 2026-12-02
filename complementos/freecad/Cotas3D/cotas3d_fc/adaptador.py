@@ -1,0 +1,184 @@
+"""Adaptador FreeCAD. Se ejecuta exclusivamente en el hilo del documento."""
+import json
+import math
+import uuid
+from pathlib import Path
+from datetime import datetime, timezone
+import FreeCAD as App
+import Part
+from cotas3d_catalogo import CAMPOS, PROTOCOLO, ErrorOrden, respuesta, validar
+from . import modelo
+from .contrato import SCHEMA, PARAM, validar_cotas
+
+LIMITES = next(r["properties"]["values"]["properties"] for r in SCHEMA["oneOf"]
+               if r["properties"]["id"]["const"]=="placa")
+
+def uuid_nuevo():
+    return str(uuid.uuid4())
+
+def externos(v):
+    return {k:v[id_] for k,id_ in CAMPOS.items()}
+
+def prevision(v):
+    return {"envolvente_mm":[v["cols"]*v["pitch"],v["rows"]*v["pitch"],v["height"]],
+            "taladros":int(v["cols"]*v["rows"])}
+
+def validar_placa(v):
+    for k,regla in LIMITES.items():
+        n=v[k]
+        if type(n) not in (int,float) or not regla["minimum"]<=n<=regla["maximum"]:
+            raise ErrorOrden("fuera_de_rango",f"{externo(k)}: {n}. Intervalo de {regla['minimum']} a {regla['maximum']}.")
+        if regla["type"]=="integer" and int(n)!=n:
+            raise ErrorOrden("datos_incoherentes",externo(k)+" debe ser entero.")
+    if v["sink"]<v["bore"]:
+        raise ErrorOrden("regla_incumplida",f"Avellanado {v['sink']} mm inferior al taladro de {v['bore']} mm.")
+    if v["sink"]>=v["pitch"]:
+        raise ErrorOrden("regla_incumplida",f"Avellanado {v['sink']} mm: debe ser menor que el paso de {v['pitch']} mm.")
+    if (v["sink"]-v["bore"])/2>=v["height"]:
+        raise ErrorOrden("regla_incumplida","La profundidad del asiento alcanza el espesor de la placa.")
+    return validar_cotas("placa",v)
+
+def externo(k):
+    return next(nombre for nombre,clave in CAMPOS.items() if clave==k)
+
+def compartir(doc,ident,v):
+    hoja=doc.Parametros
+    for attr,val in {"PiezaId":ident,"Cad":"freecad","ContratoCotas":json.dumps(v),"RevisionCotas":"0","DeshacerCotas":"[]","HistorialCotas":"[]"}.items():
+        hoja.addProperty("App::PropertyString",attr,"Cotas3D")
+        setattr(hoja,attr,val)
+        hoja.setEditorMode(attr,1)
+    doc.recompute()
+
+def medir(doc,v):
+    modelo.verificar(doc,"placa",v)
+    forma=doc.Cuerpo.Shape
+    b=forma.BoundBox
+    aros=[e.Curve for e in forma.Edges if isinstance(e.Curve,Part.Circle)]
+    centros={(round(c.Center.x,5),round(c.Center.y,5)) for c in aros
+             if abs(c.Center.z)<.001 and abs(2*c.Radius-v["bore"])<.001}
+    resultado={"envolvente_mm":[b.XLength,b.YLength,b.ZLength],"taladros":len(centros),"volumen_mm3":forma.Volume}
+    esperado=prevision(v)
+    if max(abs(a-b) for a,b in zip(resultado["envolvente_mm"],esperado["envolvente_mm"]))>.01 or len(centros)!=esperado["taladros"]:
+        raise ValueError("El B-rep no coincide con la simulación a 0,01 mm.")
+    return resultado
+
+def actualizar(doc,antes,v,pila,orden):
+    hoja=doc.Parametros
+    doc.UndoMode=1
+    doc.openTransaction("Cotas3D · Aplicar contrato")
+    try:
+        # Si cambia la topología, reconstruir solo las operaciones de mecanizado.
+        topologia=lambda p:(p["cols"]>1,p["rows"]>1,p["sink"]>p["bore"])
+        reconstruir=topologia(antes)!=topologia(v)
+        if reconstruir:
+            for nombre in ("Matriz","PatronColumnas","PatronFilas","Taladro","Centros"):
+                if doc.getObject(nombre):doc.removeObject(nombre)
+            doc.Cuerpo.Tip=doc.Base
+        for k,n in v.items():
+            hoja.set(hoja.getCellFromAlias(PARAM[k]),str(int(n)) if k in ("cols","rows") else str(n)+" mm")
+        doc.recompute()
+        if reconstruir:
+            tip=modelo.mecanizar_placa(doc,doc.Cuerpo,v)
+            doc.Cuerpo.Tip=tip
+            if App.GuiUp:
+                for obj in doc.Cuerpo.Group:obj.ViewObject.Visibility=(obj==tip)
+        if modelo.valores_actuales(doc,"placa")!=v:raise ValueError("Las cotas nativas difieren del contrato.")
+        medidas=medir(doc,v)
+        hoja.ContratoCotas=json.dumps(v)
+        hoja.RevisionCotas=str(int(hoja.RevisionCotas)+1)
+        hoja.DeshacerCotas=json.dumps(pila)
+        historial=json.loads(hoja.HistorialCotas)
+        historial.append({"fecha":datetime.now(timezone.utc).isoformat(),"peticion":orden,
+                          "antes":externos(antes),"aplicado":externos(v),"previsto":prevision(v),
+                          "medidas":medidas,"revision":int(hoja.RevisionCotas)})
+        hoja.HistorialCotas=json.dumps(historial,ensure_ascii=False)
+        doc.recompute()
+        doc.commitTransaction()
+        return medidas
+    except Exception as exc:
+        doc.abortTransaction()
+        doc.recompute()
+        raise ErrorOrden("regeneracion_fallida","FreeCAD ha revertido el cambio. "+str(exc))
+
+class Adaptador:
+    def __init__(self,carpeta=None):
+        self.carpeta=Path(carpeta) if carpeta else Path.home()/".cotas3d"
+        self.modo="preguntar"
+        self.simulaciones={}
+
+    def docs(self):
+        return [d for d in App.listDocuments().values() if getattr(getattr(d,"Parametros",None),"Cad",None)=="freecad"
+                and getattr(d.Parametros,"PiezaId",None)]
+
+    def documento(self,ident):
+        docs=[d for d in self.docs() if d.Parametros.PiezaId==ident]
+        if not docs:raise ErrorOrden("pieza_desconocida","La pieza indicada no está abierta o compartida.")
+        if len(docs)!=1:raise ErrorOrden("datos_incoherentes","Hay dos copias abiertas con el mismo UUID. Cierra una.")
+        return docs[0]
+
+    def ejecutar(self,orden):
+        nombre=orden.get("herramienta")
+        args=orden.get("argumentos")
+        try:
+            self.carpeta.mkdir(mode=0o700,parents=True,exist_ok=True)
+            registro=(self.carpeta/"historial.jsonl").open("a",encoding="utf-8")
+        except OSError:
+            return respuesta(error="regeneracion_fallida",mensaje="No se ha podido abrir el historial. Revisa la carpeta .cotas3d.")
+        try:
+            if orden.get("protocolo")!=PROTOCOLO:raise ErrorOrden("version_incompatible","El adaptador admite el protocolo 1.0.")
+            validar(nombre,args)
+            datos=self.accion(nombre,args)
+            res=respuesta(**datos)
+        except ErrorOrden as exc:res=respuesta(error=exc.codigo,mensaje=str(exc))
+        except Exception as exc:res=respuesta(error="regeneracion_fallida",mensaje=str(exc))
+        try:
+            with registro as f:
+                f.write(json.dumps({"fecha":datetime.now(timezone.utc).isoformat(),"peticion":orden,"respuesta":res},ensure_ascii=False)+"\n")
+        except OSError:
+            res["aviso"]="No se pudo completar el historial en disco. Los cambios aplicados constan en HistorialCotas del documento."
+        return res
+
+    def accion(self,n,a):
+        if n=="estado_conexion":return {"conectado":True,"modo_aula":self.modo}
+        if n=="listar_piezas":return {"piezas":[{"pieza_id":d.Parametros.PiezaId,"cad":"freecad","nombre":d.Label} for d in self.docs()]}
+        ident=a["pieza_id"];doc=self.documento(ident);h=doc.Parametros
+        v=json.loads(h.ContratoCotas);revision=int(h.RevisionCotas)
+        if n not in ("simular_cambio","describir_parametros") and modelo.valores_actuales(doc,"placa")!=v:
+            raise ErrorOrden("datos_incoherentes","Las cotas nativas han cambiado fuera del contrato. Recupera las cotas compartidas antes de continuar.")
+        base={"pieza_id":ident,"revision":revision}
+        pila=json.loads(h.DeshacerCotas)
+        if n=="describir_parametros":
+            return {**base,"parametros":{k:{**LIMITES[key],"unidad":"unidad" if k in ("filas","columnas") else "mm"} for k,key in CAMPOS.items()},
+                    "reglas":["taladro_mm ≤ avellanado_mm < paso_mm","(avellanado_mm − taladro_mm) / 2 < altura_mm","Un único paso para X e Y."]}
+        if n=="simular_cambio":
+            cambios=a["cambios"];sup=a.get("supuestos",{})
+            if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica al menos una cota y su valor.")
+            if set(cambios)-CAMPOS.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
+                raise ErrorOrden("datos_incoherentes","Revisa los nombres de las cotas y las explicaciones de los supuestos.")
+            if sup and self.modo=="preguntar":raise ErrorOrden("faltan_datos","Pide al alumno las cotas supuestas: "+", ".join(sup))
+            nuevo=validar_placa({**v,**{CAMPOS[k]:val for k,val in cambios.items()}})
+            sid=uuid_nuevo()
+            if len(self.simulaciones)>=256:del self.simulaciones[next(iter(self.simulaciones))]
+            self.simulaciones[sid]=(ident,revision,dict(v),nuevo,self.modo)
+            return {**base,"simulacion_id":sid,"parametros":externos(nuevo),"supuestos":sup,"previsto":prevision(nuevo)}
+        if n=="aplicar_cambio":
+            sid=a["simulacion_id"];sim=self.simulaciones.get(sid)
+            if not sim or sim[:3]!=(ident,revision,v) or sim[4]!=self.modo:
+                raise ErrorOrden("datos_incoherentes","La simulación no corresponde a esta pieza y revisión. Vuelve a simular.")
+            medidas=actualizar(doc,v,sim[3],pila+[v],{"herramienta":n,**a});del self.simulaciones[sid]
+            return {**base,"revision":revision+1,"parametros":externos(sim[3]),"medidas":medidas,"simulacion_id":sid}
+        if n=="deshacer":
+            if revision!=a["revision"]:raise ErrorOrden("datos_incoherentes","Revisión desactualizada.")
+            if not pila:raise ErrorOrden("faltan_datos","No hay cambios para deshacer en esta pieza.")
+            nuevo=pila.pop();medidas=actualizar(doc,v,nuevo,pila,{"herramienta":n,**a})
+            return {**base,"revision":revision+1,"parametros":externos(nuevo),"medidas":medidas}
+        medidas=medir(doc,v)
+        if n=="guardar":
+            if doc.FileName:doc.save()
+            else:
+                destino=self.carpeta/"piezas";destino.mkdir(parents=True,exist_ok=True)
+                archivo=destino/(ident+".FCStd")
+                if archivo.exists():raise ErrorOrden("datos_incoherentes","Ya existe un archivo con ese UUID. Ábrelo en FreeCAD.")
+                doc.saveAs(str(archivo))
+            return {**base,"archivo":doc.FileName,"medidas":medidas}
+        return {**base,"plantilla":"placa","parametros":externos(v),"medidas":medidas,"modo_aula":self.modo}

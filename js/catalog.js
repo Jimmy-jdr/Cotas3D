@@ -1,3 +1,4 @@
+import {num,errorCota} from "./error-cota.js";
 // Dimensions in millimetres. Origin: lower left of the component envelope in plan.
 const ref="Envolvente docente orientativa; medir el ejemplar.";
 function entry(id,name,w,d,h,holes=[],port=0,source=ref){
@@ -26,17 +27,31 @@ export const catalog=[
  entry("cell","18650 con portapilas individual",77,21,22,[],0)
 ];
 export function checkComponent(c){
- if(!c||typeof c.name!=="string"||!c.name.trim()||c.name.length>80||typeof c.source!=="string"||c.source.length>300)throw Error("Indica nombre y procedencia de la ficha.");
- for(const k of ["w","d","h","port","portH","portY","portZ","keep"])if(!Number.isFinite(c[k])||c[k]<0||c[k]>300)throw Error("Dimensión de componente inválida: "+k);
- if(Math.min(c.w,c.d,c.h)<1||c.port>c.d||c.portY-c.port/2<0||c.portY+c.port/2>c.d||c.port&&(c.portH<=0||c.portZ+c.portH>c.h))throw Error("Revisa la posición y la altura del conector.");
- if(!Array.isArray(c.holes)||c.holes.length>12||!c.holes.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=c.w&&p[1]>=0&&p[1]<=c.d))throw Error("Centros de montaje fuera de la ficha.");
+ if(!c || typeof c.name!=="string" || !c.name.trim() || c.name.length>80)errorCota("name","Indica un nombre de 1 a 80 caracteres.");
+ if(typeof c.source!=="string" || c.source.length>300)errorCota("source","La procedencia debe ser un texto de hasta 300 caracteres.");
+ const nombres={w:"Largo",d:"Ancho",h:"Altura",port:"Ancho del conector",portH:"Alto del conector",portY:"Centro Y",portZ:"Altura de la base",keep:"Espacio para cable"};
+ for(const [k,nombre] of Object.entries(nombres)){
+   const min=["w","d","h"].includes(k)?1:0;
+   if(!Number.isFinite(c[k]) || c[k]<min || c[k]>300)errorCota(k,nombre+": "+num(c[k])+". El intervalo permitido es de "+min+" a 300 mm.");
+ }
+ if(c.port>c.d)errorCota("port d","El conector de "+num(c.port)+" mm supera el ancho del componente de "+num(c.d)+" mm.");
+ const inicio=c.portY-c.port/2, fin=c.portY+c.port/2;
+ if(inicio<0 || fin>c.d)errorCota("portY port d","El conector ocupa desde "+num(inicio)+" hasta "+num(fin)+" mm. Debe quedar entre 0 y "+num(c.d)+" mm.");
+ if(c.port && c.portH<=0)errorCota("portH port","Para un conector de ancho "+num(c.port)+" mm, la altura debe superar 0 mm.");
+ if(c.port && c.portZ+c.portH>c.h)errorCota("portH portZ h","El conector alcanza "+num(c.portZ+c.portH)+" mm. La altura disponible es "+num(c.h)+" mm.");
+ if(!Array.isArray(c.holes) || c.holes.length>12)errorCota("holes","La ficha admite hasta 12 centros de montaje.");
+ for(const [i,p] of c.holes.entries()){
+   if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||p[0]<0||p[0]>c.w||p[1]<0||p[1]>c.d)
+     errorCota("holes","Centro "+(i+1)+" ("+num(p?.[0])+", "+num(p?.[1])+"). X debe estar entre 0 y "+num(c.w)+" mm e Y entre 0 y "+num(c.d)+" mm.");
+ }
 }
 export const firstPlacement=()=>({component:structuredClone(catalog[0]),x:0,y:0,turn:0});
 export function layout(placements,margin,wall){
  if(!Array.isArray(placements)||!placements.length||placements.length>12)throw Error("Coloca entre uno y doce componentes.");
  const raw=placements.map(p=>{
  const c=p.component;checkComponent(c);
- if(![0,90,180,270].includes(p.turn)||![p.x,p.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=250))throw Error("Posición o giro inválido.");
+ if(![0,90,180,270].includes(p.turn))errorCota("turn","Giro de "+num(p.turn)+"°. Elige 0, 90, 180 o 270°.");
+ for(const eje of ["x","y"])if(!Number.isFinite(p[eje])||Math.abs(p[eje])>250)errorCota(eje,"Posición "+eje.toUpperCase()+" de "+num(p[eje])+" mm. El intervalo es de −250 a 250 mm.");
  const swap=p.turn%180!==0;return {...p,w:swap?c.d:c.w,d:swap?c.w:c.d};
  });
  const minX=Math.min(...raw.map(p=>p.x)),minY=Math.min(...raw.map(p=>p.y));

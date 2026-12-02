@@ -1,38 +1,32 @@
-"""Servidor MCP local de consulta. Python 3.8+ sin dependencias externas."""
+"""Servidor común MCP de Cotas3D. Python 3.8+ sin dependencias externas."""
 import json
 import sys
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
+from cotas3d_catalogo import PROTOCOLO, DESCRIPCIONES, ErrorOrden, herramientas, respuesta, validar
 
 PUERTO = 49321
 VERSION = "2025-11-25"
-HERRAMIENTA = {
-    "name": "consultar_placa_freecad",
-    "description": "Lee la placa compartida desde Taller en FreeCAD, sus cotas en mm, medidas y validez.",
-    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-    "annotations": {"readOnlyHint": True, "openWorldHint": False},
-}
 
-
-def consultar():
-    archivo = Path.home() / ".cotas3d" / "consulta.key"
+def orden_freecad(orden):
     try:
-        clave = archivo.read_text().strip()
+        clave=(Path.home()/".cotas3d"/"edicion.key").read_text().strip()
     except OSError:
-        raise ValueError("En FreeCAD conecta Taller y activa las consultas IA en el menú Cotas3D.")
-    conexion = HTTPConnection("127.0.0.1", PUERTO, timeout=8)
+        return respuesta(error="sin_conexion",mensaje="En FreeCAD activa Conectar Taller y Configurar edición IA.")
+    c=HTTPConnection("127.0.0.1",PUERTO,timeout=45)
     try:
-        conexion.request("GET", "/consulta", headers={"Authorization": "Bearer " + clave})
-        respuesta = conexion.getresponse()
-        datos = json.load(respuesta)
-        if respuesta.status != 200:
-            raise ValueError(datos.get("error", "Comprueba la versión del complemento."))
+        c.request("POST","/orden",body=json.dumps(orden).encode(),headers={"Content-Type":"application/json","Authorization":"Bearer "+clave})
+        r=c.getresponse();datos=json.load(r)
+        if datos.get("protocolo")!=PROTOCOLO:
+            return respuesta(error="version_incompatible",mensaje="Instala el banco FreeCAD 1.2.4.")
+        if r.status!=200 and "mensaje" not in datos:
+            return respuesta(error="sin_conexion",mensaje=datos.get("error","FreeCAD no está disponible."))
         return datos
-    except (HTTPException, OSError, json.JSONDecodeError):
-        raise ValueError("FreeCAD no responde. Comprueba que Taller está conectado con el complemento 1.2.1.")
-    finally:
-        conexion.close()
+    except (HTTPException,OSError,ValueError):
+        return respuesta(error="sin_conexion",mensaje="FreeCAD no ha respondido. Consulta el estado antes de repetir una orden.")
+    finally:c.close()
 
+ADAPTADORES={"freecad":orden_freecad}
 
 class Fallo(Exception):
     pass
@@ -53,20 +47,21 @@ class Servidor:
             self.estado = "negociado"
             revision = parametros["protocolVersion"]
             return {"protocolVersion": revision if revision in (VERSION, "2025-06-18", "2025-03-26") else VERSION, "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "Cotas3D", "version": "1.2.1"}}
+                    "serverInfo": {"name": "cotas3d-mcp", "version": "1.2.4"}}
         if self.estado != "listo":
             raise Fallo(-32600, "Inicializa primero la sesión MCP.")
         if metodo == "tools/list":
-            return {"tools": [HERRAMIENTA]}
+            return {"tools": herramientas()}
         if metodo == "tools/call":
-            if parametros.get("name") != HERRAMIENTA["name"] or parametros.get("arguments", {}) != {}:
-                raise Fallo(-32602, "Herramienta o argumentos incorrectos.")
-            try:
-                texto = json.dumps(consultar(), ensure_ascii=False)
-                error = False
-            except ValueError as exc:
-                texto, error = str(exc), True
-            return {"content": [{"type": "text", "text": texto}], "isError": error}
+            nombre=parametros.get("name")
+            args=parametros.get("arguments",{})
+            if isinstance(nombre,str) and nombre in DESCRIPCIONES:
+                try:
+                    validar(nombre,args)
+                    datos=ADAPTADORES[args["cad"]]({"protocolo":PROTOCOLO,"herramienta":nombre,"argumentos":args})
+                except ErrorOrden as exc:datos=respuesta(error=exc.codigo,mensaje=str(exc))
+            else:raise Fallo(-32602,"Herramienta o argumentos incorrectos.")
+            return {"content":[{"type":"text","text":json.dumps(datos,ensure_ascii=False)}],"isError":"error" in datos}
         raise Fallo(-32601, "Método desconocido.")
 
     def procesar(self, linea):

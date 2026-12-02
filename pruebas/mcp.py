@@ -44,7 +44,12 @@ with tempfile.TemporaryDirectory() as carpeta:
     inicio = ("import sys; sys.path.insert(0,sys.argv[1]); import cotas3d_mcp as m;"
               "m.PUERTO=int(sys.argv[2]); s=m.Servidor();"
               "\nfor l in sys.stdin.buffer:\n r=s.procesar(l)\n if r is not None: print(m.json.dumps(r),flush=True)")
-    with subprocess.Popen([sys.executable,"-c",inicio,str(PLUGIN),str(servidor.server_port)],
+    # La pasarela 1.2.4 conserva el cliente publicado de consulta sin concederle edición.
+    import zipfile
+    legado=Path(carpeta)/"cliente-121"
+    with zipfile.ZipFile(PLUGIN.parents[2]/"descargas/Cotas3D-MCP-1.2.1.zip") as z:
+        legado.mkdir();(legado/"cotas3d_mcp.py").write_bytes(z.read("cotas3d_mcp.py"))
+    with subprocess.Popen([sys.executable,"-c",inicio,str(legado),str(servidor.server_port)],
             stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
             env={**os.environ,"HOME":carpeta,"USERPROFILE":carpeta}) as cliente:
         def enviar(metodo,params=None,ident=1):

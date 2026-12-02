@@ -35,5 +35,17 @@ for(const t of templates){
 }
 const f=new URL("intercambio/ensayos-1.1.4.json",root);
 if(process.argv.includes("--registrar"))await writeFile(f,JSON.stringify(catalogo,null,2));
-else assert.deepEqual(catalogo,JSON.parse(await readFile(f)));
+else {
+ const esperado=JSON.parse(await readFile(f));
+ // Solo el último redondeo del volumen varía entre motores JS y arquitecturas.
+ // Todas las demás propiedades y las envolventes conservan la igualdad exacta.
+ for(const [id,casos] of Object.entries(catalogo)){
+   for(const [i,caso] of casos.entries())for(const [j,parte] of caso.parts.entries()){
+     const ref=esperado[id][i].parts[j].volumeMm3;
+     assert.ok(Math.abs(parte.volumeMm3-ref)<=4*Number.EPSILON*Math.max(1,Math.abs(ref)),id+" · "+caso.caso+" · volumen "+j);
+     parte.volumeMm3=ref;
+   }
+ }
+ assert.deepEqual(catalogo,esperado);
+}
 console.log(rev+" casos de la PWA verificados por cuerpo.");

@@ -1,0 +1,107 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprobación de Diseño · Cotas3D</title>
+<h1>Comprobar el Taller</h1><p>Abre esta página en una ventana privada para que la placa de prueba se guarde en una sesión independiente. Se verifican el formulario, el visor, los cinco archivos y el enlace de diseño.</p>
+<button id="ejecutar">Ejecutar comprobaciones</button><pre id="informe" role="status"></pre>
+<iframe title="Taller de prueba" id="app" style="border:0;width:100%;height:812px"></iframe>
+<script type="module">
+const boton=document.getElementById("ejecutar"),app=document.getElementById("app"),informe=document.getElementById("informe");
+const decir=m=>informe.textContent+=m+"\n";
+const exigir=(v,m)=>{if(!v)throw Error(m)};
+async function esperar(test,m){const fin=Date.now()+90000;while(!test()){if(Date.now()>fin)throw Error(m);await new Promise(r=>setTimeout(r,80));}}
+boton.onclick=()=>{
+ boton.disabled=true;informe.textContent="";
+ app.onload=async()=>{
+  const w=app.contentWindow,d=w.document,id=k=>d.getElementById(k);
+  try{
+   await esperar(()=>id("example")?.onclick,"El Taller no ha arrancado.");const nivel=id("nivel"),cards=[...id("cards").children];
+   exigir(cards.length===19,"Faltan plantillas.");
+   for(const n of ["1","2","3","4",""]){nivel.value=n;nivel.dispatchEvent(new w.Event("change"));exigir(cards.some(b=>!b.hidden)&&cards.every(b=>b.hidden===(!!n&&b.dataset.nivel!==n)),"Filtro "+n);}
+   exigir(nivel.getBoundingClientRect().height>=44,"Tamaño táctil del filtro");
+   if(w.innerWidth===375){const caja=cards[0].getBoundingClientRect();exigir(caja.top>=0&&caja.bottom<=812,"Primera plantilla fuera de la portada: "+caja.bottom);}
+   if(!("onbeforeinstallprompt" in w))exigir(id("install").hidden,"Botón de instalación sin permiso.");
+   const evento=new w.Event("beforeinstallprompt",{cancelable:true});let solicitado=false;evento.prompt=async()=>{solicitado=true;};w.dispatchEvent(evento);if(!w.matchMedia("(display-mode: standalone)").matches&&!w.navigator.standalone){exigir(!id("install").hidden,"Instalación disponible oculta");id("install").click();exigir(solicitado&&id("install").hidden,"Instalación no consumida");}
+   cards.find(b=>b.dataset.nivel==="2").click();
+   await esperar(()=>!d.querySelector('[data-format="STL"]').disabled,"Plantilla de nivel 2");
+   exigir(id("enviarFreeCAD").disabled&&id("compatibilidadCad").textContent.includes("no admite"),"Compatibilidad de envío.");
+   id("elegir").click();id("example").click();
+   const listo=()=>!d.querySelector('[data-format="3MF"]').disabled;
+   const medir=n=>esperar(()=>listo()&&id("envelope").textContent===n,"Medida esperada: "+n+". "+id("status").textContent);
+   const editar=(k,v)=>{const e=id("f-"+k);e.value=v;for(const tipo of ["input","change"])e.dispatchEvent(new w.Event(tipo,{bubbles:true}));};
+   await medir("45 × 30 × 4 mm");
+   // Un adaptador de prueba permite ensayar la interfaz sin tocar documentos del usuario.
+   const fetchReal=w.fetch,confirmarReal=w.confirm;let compartida=null;
+   try{
+    w.fetch=async (url,opciones)=>{
+      if(!String(url).startsWith("http://127.0.0.1:49321/"))return fetchReal.call(w,url,opciones);
+      if(String(url).endsWith("/estado"))return {ok:true,json:async()=>({version:"1.2.4"})};
+      const o=JSON.parse(opciones.body);exigir(o.cad==="freecad"&&o.protocolo==="1.0","Contrato inválido");
+      if(o.accion==="enviar")compartida=o.pieza_id;
+      exigir(compartida===o.pieza_id,"La lectura cambió de pieza.");
+      const paso=o.accion==="enviar"?15:18;
+      return {ok:true,json:async()=>({cad:"freecad",protocolo:"1.0",pieza_id:compartida,revision:paso===15?0:1,
+       parametros:{columnas:3,filas:2,paso_mm:paso,taladro_mm:4,avellanado_mm:8,altura_mm:4},medidas:{envolvente_mm:[paso*3,paso*2,4]}})};
+    };
+    id("codigoFreeCAD").value="ensayo";await id("enviarFreeCAD").onclick();
+    exigir(compartida&&id("piezaCompartida").textContent.includes(compartida),"No se ha vinculado la placa.");
+    id("makeShare").click();
+    const hash=new URL(id("shareURL").value).hash.slice(4).replaceAll("-","+").replaceAll("_","/");
+    const compartido=JSON.parse(w.atob(hash));exigir(compartido.pieza_id===compartida&&compartido.cad==="freecad","Falta identidad de la pieza en el enlace.");
+    w.confirm=()=>true;await id("recuperarCAD").onclick();await medir("54 × 36 × 4 mm");
+    id("example").click();await medir("45 × 30 × 4 mm");exigir(!id("piezaCompartida").textContent,"El ejemplo nuevo ha heredado un UUID.");
+    decir("UUID y sincronización de cotas en el Taller correctos.");
+   }finally{w.fetch=fetchReal;w.confirm=confirmarReal;id("codigoFreeCAD").value="";}
+   id("conexionCabecera").click();exigir(id("conexionCad").open&&d.activeElement===id("codigoFreeCAD"),"Acceso a la conexión");id("conexionCad").open=false;
+   id("comprobar").click();exigir(!id("cálculos").hidden,"Destino de Ingeniería");id("nav-Taller").click();id("tabDiseño").click();
+   id("irFabricacion").click();exigir(!id("fabricación").hidden,"Destino de Fabricación");id("nav-Taller").click();id("tabDiseño").click();
+   if(w.innerWidth===375){id("f-pitch").focus();id("verVista").click();exigir(w.getComputedStyle(id("panelVista")).display!=="none"&&w.getComputedStyle(id("panelCotas")).display==="none","Vista móvil");exigir(id("envelope").getBoundingClientRect().height>0,"Envolvente oculta");id("verCotas").click();exigir(d.activeElement===id("f-pitch"),"Recuperar campo");}
+   for(const k of ["conexionCabecera","elegir","dimensionar","comprobar",...(w.innerWidth===375?["verCotas","verVista"]:[])]){
+    const rect=id(k).getBoundingClientRect();exigir(rect.height>=44&&rect.width>=44,"Control táctil pequeño: "+k);
+   }
+   decir("Portada, niveles, instalación, pasos y conexión correctos.");editar("sink","3");
+   exigir(id("f-sink").value==="3"&&/3 mm.*4 mm/.test(id("error-sink").textContent),"Error o valor del avellanado incorrecto.");
+   exigir(id("f-sink").getAttribute("aria-invalid")==="true"&&id("enviarFreeCAD").disabled&&d.querySelectorAll("[data-format]:disabled").length===5,"La entrada inválida debe bloquear el envío y las exportaciones.");
+   editar("sink","8");await medir("45 × 30 × 4 mm");editar("pitch","18");await medir("54 × 36 × 4 mm");
+   exigir(/Largo 45 → 54 mm.*Ancho 30 → 36 mm/.test(id("delta").textContent),"Variación de envolvente incorrecta.");decir("Cotas, validación y envolvente correctas.");
+   id("exerciseToggle").click();id("nav-Taller").click();id("tabDiseño").click();
+   exigir(w.getComputedStyle(id("dims")).display==="none","El ejercicio revela las medidas.");id("exerciseToggle").click();
+   exigir(w.getComputedStyle(id("dims")).display!=="none","Tarjeta oculta tras salir del ejercicio.");decir("Modo ejercicio correcto.");
+   for(const sel of ['[data-format="3MF"]','[data-format="STL"]','#moreExports summary','#exerciseToggle']){
+    const b=d.querySelector(sel).getBoundingClientRect();exigir(b.width>=44&&b.height>=44,"Tamaño táctil insuficiente: "+sel);
+   }
+   const pos=id("exports").getBoundingClientRect();exigir(pos.x>=-1&&pos.right<=w.innerWidth+1&&pos.bottom<=w.innerHeight+1,"La barra desborda la pantalla.");
+   const more=id("moreExports"),summary=more.querySelector("summary");
+   summary.focus();exigir(d.activeElement===summary,"Más debe admitir el foco.");
+   summary.click();exigir(more.open,"Más no se ha abierto.");
+   const step=more.querySelector('[data-format="STEP"]');step.focus();
+   step.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+   exigir(!more.open&&d.activeElement===summary,"Escape debe cerrar Más y devolver el foco.");
+   exigir(id("f-sink").labels.length>0&&id("f-sink").getAttribute("aria-describedby").includes("error-sink"),"Falta la asociación de etiqueta o error.");
+   decir("Etiquetas, foco y cierre con Escape correctos.");
+   const anchor=w.HTMLAnchorElement.prototype,original=anchor.click,descargas=new Map();
+   anchor.click=function(){if(this.download&&this.href.startsWith("blob:"))descargas.set(this.download,w.fetch(this.href).then(r=>r.blob()));else original.call(this);};
+   try{
+    for(const format of ["3MF","STL","STEP","JSON","ZIP"]){
+     if(["STEP","JSON","ZIP"].includes(format)&&!more.open)summary.click();
+     const key="placa."+format.toLowerCase();d.querySelector('[data-format="'+format+'"]').click();
+     await esperar(()=>descargas.has(key),"No se ha generado "+format+". "+id("status").textContent);
+     const blob=await descargas.get(key),buf=await blob.arrayBuffer(),bytes=new Uint8Array(buf);
+     if(format==="JSON")exigir(JSON.parse(await blob.text()).values.pitch===18,"Paso incorrecto en el JSON.");
+     if(format==="STEP")exigir((await blob.text()).includes("ISO-10303-21"),"Cabecera STEP incorrecta.");
+     if(format==="STL")exigir(84+50*new DataView(buf).getUint32(80,true)===bytes.length,"Longitud STL incorrecta.");
+     if(format==="3MF"||format==="ZIP"){
+      const nombres=new TextDecoder().decode(bytes);exigir(bytes[0]===80&&bytes[1]===75,"Cabecera incorrecta.");
+      for(const nombre of (format==="3MF"?["3D/3dmodel.model","[Content_Types].xml"]:["placa.json","placa.stl","placa.3mf","placa.step","ficha-tecnica.pdf"]))exigir(nombres.includes(nombre),"Falta "+nombre);
+     }
+     decir(format+" correcto · "+blob.size+" bytes.");
+    }
+   }finally{anchor.click=original;}
+   id("makeShare").click();exigir(id("shareURL").value.includes("#d1=")&&!id("shareQR").hidden,"Fallo del enlace o QR.");
+   const copia=d.createElement("iframe");copia.hidden=true;d.body.append(copia);
+   try{
+    copia.src=id("shareURL").value;
+    await esperar(()=>copia.contentDocument?.getElementById("envelope")?.textContent==="54 × 36 × 4 mm","La pieza del enlace no se recuperó.");
+   }finally{copia.remove();}
+   id("undo").click();await medir("45 × 30 × 4 mm");decir("Enlace, QR y deshacer correctos.");decir("Prueba completada.");
+  }catch(e){decir("Fallo: "+e.message);}finally{boton.disabled=false;}
+ };app.src="../index.html";
+};
+</script></html>

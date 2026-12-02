@@ -23,14 +23,15 @@ package = ModuleType("cotas3d_fc")
 package.__file__ = str(root / "cotas3d_fc" / "__init__.py")
 package.interfaz = SimpleNamespace(Importar=object, Verificar=object, Ensayar=object, ProbarPlaca=object)
 
-with patch.dict(sys.modules, {"FreeCADGui": gui, "cotas3d_fc": package, "cotas3d_fc.conexion": SimpleNamespace(Conectar=object)}):
+with patch.dict(sys.modules, {"FreeCADGui": gui, "cotas3d_fc": package, "cotas3d_fc.conexion": SimpleNamespace(Conectar=object, EdicionIA=lambda conexion:conexion, ConsultasIA=lambda conexion: ("consulta", conexion))}):
     exec(compile((root / "InitGui.py").read_text(), str(root / "InitGui.py"), "exec"), {}, {})
     assert len(workbenches) == 1
     wb = workbenches[0]
     assert Path(wb.Icon).is_file()
     assert wb.GetClassName() == "Gui::PythonWorkbench"
     wb.Initialize()
-    assert set(commands) == {"Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar"}
+    assert set(commands) == {"Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar", "Cotas3D_ConsultaIA","Cotas3D_EdicionIA"}
+    assert commands["Cotas3D_ConsultaIA"] == ("consulta", commands["Cotas3D_Conectar"])
     assert wb.toolbar == ("Cotas3D", ["Cotas3D_Importar"])
     assert wb.menu == ("Cotas3D", list(commands))
-print("Inicialización y registro de los cinco comandos correctos.")
+print("Inicialización y registro de los siete comandos correctos.")

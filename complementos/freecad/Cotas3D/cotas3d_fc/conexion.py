@@ -15,6 +15,8 @@ from .servidor import Local
 
 class Sesion:
     def __init__(self):
+        from .adaptador import Adaptador
+        self.adaptador=Adaptador()
         self.doc = None
         self.servidor = Local()
         self.timer = QtCore.QTimer()
@@ -25,6 +27,7 @@ class Sesion:
     def cerrar(self):
         if self.servidor.lectura:
             self.desactivar_lectura()
+        self.revocar_edicion()
         self.timer.stop()
         self.servidor.activo.clear()
         self.servidor.shutdown()
@@ -32,17 +35,31 @@ class Sesion:
 
     archivo = Path.home() / ".cotas3d" / "consulta.key"
 
-    def activar_lectura(self):
-        self.archivo.parent.mkdir(mode=0o700, exist_ok=True)
-        clave = secrets.token_urlsafe(32)
-        with tempfile.NamedTemporaryFile(mode="w", dir=self.archivo.parent, delete=False) as salida:
-            nombre = salida.name
+    archivo_edicion = Path.home()/".cotas3d"/"edicion.key"
+
+    def revocar_edicion(self):
+        self.servidor.edicion=None
+        self.archivo_edicion.unlink(missing_ok=True)
+        self.adaptador.simulaciones.clear()
+
+    def autorizar_edicion(self,modo):
+        self.revocar_edicion()
+        self.adaptador.modo=modo
+        self.servidor.edicion=self.crear_clave(self.archivo_edicion)
+
+    @staticmethod
+    def crear_clave(archivo):
+        archivo.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+        clave=secrets.token_urlsafe(32)
+        with tempfile.NamedTemporaryFile(mode="w",dir=archivo.parent,delete=False) as salida:
+            nombre=salida.name
             salida.write(clave)
-        try:
-            os.replace(nombre, self.archivo)
-        finally:
-            Path(nombre).unlink(missing_ok=True)
-        self.servidor.lectura = clave
+        try:os.replace(nombre,archivo)
+        finally:Path(nombre).unlink(missing_ok=True)
+        return clave
+
+    def activar_lectura(self):
+        self.servidor.lectura=self.crear_clave(self.archivo)
 
     def desactivar_lectura(self):
         self.servidor.lectura = None
@@ -71,11 +88,56 @@ class Sesion:
         except queue.Empty:
             return
         try:
-            tarea.resultado = (200, self.consultar() if tarea.datos is None else self.placa(tarea.datos))
+            if tarea.ruta=="/orden":
+                if not tarea.permiso or tarea.permiso!=self.servidor.edicion:
+                    tarea.resultado=(403,{"error":"sin_conexion","mensaje":"Se ha revocado la edición IA."})
+                else:tarea.resultado=(200,self.adaptador.ejecutar(tarea.datos))
+            elif tarea.ruta=="/contrato":
+                tarea.resultado=(200,self.contrato(tarea.datos))
+            else:
+                tarea.resultado=(200,self.consultar() if tarea.datos is None else self.placa(tarea.datos))
         except Exception as exc:
-            tarea.resultado = (422, {"error":str(exc)})
+            tarea.resultado = (422, {"error":getattr(exc,"codigo","datos_incoherentes"),"mensaje":str(exc)}) if tarea.ruta=="/contrato" else (422, {"error":str(exc)})
         finally:
             tarea.fin.set()
+
+    def contrato(self,datos):
+        from cotas3d_catalogo import CAMPOS, validar, ErrorOrden
+        from .adaptador import compartir
+        if datos.get("protocolo")!="1.0":raise ErrorOrden("version_incompatible","El Taller requiere el protocolo 1.0.")
+        args={k:datos.get(k) for k in ("cad","pieza_id")}
+        validar("estado_pieza",args)
+        ident=args["pieza_id"]
+        def orden(n,**extra):
+            res=self.adaptador.ejecutar({"protocolo":"1.0","herramienta":n,"argumentos":{**args,**extra}})
+            if "error" in res:raise ErrorOrden(res["error"],res["mensaje"])
+            return res
+        if datos.get("accion")=="leer":return orden("estado_pieza")
+        if datos.get("accion")!="enviar":raise ErrorOrden("datos_incoherentes","Operación de Taller desconocida.")
+        with tempfile.TemporaryDirectory() as carpeta:
+            archivo=Path(carpeta)/"placa.json"
+            archivo.write_text(json.dumps(datos.get("diseno")),encoding="utf-8")
+            tipo,v=leer(archivo)
+            if tipo!="placa":raise ErrorOrden("datos_incoherentes","Selecciona Placa perforada.")
+            try:doc=self.adaptador.documento(ident)
+            except ErrorOrden as exc:
+                if exc.codigo!="pieza_desconocida" or datos.get("revision") is not None:raise
+                doc=modelo.importar(archivo)
+                try:compartir(doc,ident,v)
+                except Exception:
+                    App.closeDocument(doc.Name)
+                    raise
+                if App.GuiUp:
+                    Gui.activeDocument().activeView().viewAxonometric()
+                    Gui.activeDocument().activeView().fitAll()
+            actual=orden("estado_pieza")
+            cambios={k:v[key] for k,key in CAMPOS.items() if v[key]!=actual["parametros"][k]}
+            if cambios:
+                if datos.get("revision")!=actual["revision"]:raise ErrorOrden("datos_incoherentes","Hay cotas más recientes. Recupera la pieza de FreeCAD o comparte una copia.")
+                sim=orden("simular_cambio",cambios=cambios)
+                orden("aplicar_cambio",simulacion_id=sim["simulacion_id"])
+            self.doc=doc
+            return orden("estado_pieza")
 
     def placa(self, datos):
         with tempfile.TemporaryDirectory() as carpeta:
@@ -91,6 +153,8 @@ class Sesion:
             else:
                 if self.doc not in App.listDocuments().values():
                     raise ValueError("El documento se ha cerrado. Reinicia la conexión en FreeCAD.")
+                if getattr(self.doc.Parametros,"PiezaId",None):
+                    raise ValueError("Esta placa usa el contrato compartido. Actualiza Taller o inicia otra sesión.")
                 actuales = modelo.valores_actuales(self.doc,tipo)
                 if any(actuales[k]!=v[k] for k in v if k!="pitch"):
                     raise ValueError("Durante esta sesión puedes editar Paso. Para crear otra placa, desconecta y vuelve a conectar.")
@@ -164,3 +228,23 @@ class ConsultasIA:
             except OSError as exc:
                 mensaje = "No se pudo actualizar el permiso de consulta: " + str(exc)
         QtWidgets.QMessageBox.information(Gui.getMainWindow(), "Cotas3D", mensaje)
+
+
+class EdicionIA:
+    def __init__(self,conectar):
+        self.conectar=conectar
+
+    def GetResources(self):
+        return {"MenuText":"Configurar edición IA","ToolTip":"Elegir el modo aula o retirar el permiso de edición local"}
+
+    def Activated(self):
+        ventana=Gui.getMainWindow()
+        sesion=self.conectar.sesion
+        if sesion is None:
+            QtWidgets.QMessageBox.information(ventana,"Cotas3D","Primero conecta Taller.")
+            return
+        modo,ok=QtWidgets.QInputDialog.getItem(ventana,"Edición IA","Permiso del docente para las piezas compartidas",
+            ["Desactivada","preguntar","proponer"],0,False)
+        if ok:
+            if modo=="Desactivada":sesion.revocar_edicion()
+            else:sesion.autorizar_edicion(modo)

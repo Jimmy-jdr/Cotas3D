@@ -1,3 +1,4 @@
+import {num,errorCota} from "./error-cota.js";
 import {levelFour,validateLevelFour} from "./advanced-designs.js";
 import {advanced} from "./level-templates.js";
 const mm = (id,label,value,min,max,help,step=.1) => ({id,label,value,min,max,step,help});
@@ -20,11 +21,24 @@ export const templates=[
 ];
 export function defaults(t){return Object.fromEntries(t.params.map(p=>[p.id,p.value]))}
 export function validate(t,v){
- for(const p of t.params){const x=v[p.id];if(typeof p.value==="number"&&(!Number.isFinite(x)||x<p.min||x>p.max||(p.step===1&&!Number.isInteger(x))))throw Error("Revisa "+p.label+" ("+p.min+"–"+p.max+").");
- if(p.choices&&!p.choices.includes(x))throw Error("Acabado desconocido.");
- if(p.id==="text"&&(typeof x!=="string"||!(/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/).test(x)||!x.trim()))throw Error("Introduce entre 1 y 12 letras o cifras.");}
+ for(const p of t.params){
+   const x=v[p.id];
+   if(typeof p.value==="number"){
+     if(!Number.isFinite(x))errorCota(p.id,"Revisa "+p.label+". Introduce un número entre "+num(p.min)+" y "+num(p.max)+".");
+     if(x<p.min||x>p.max)errorCota(p.id,"Revisa "+p.label+". Valor introducido: "+num(x)+". El intervalo permitido es de "+num(p.min)+" a "+num(p.max)+".");
+     if(p.step===1&&!Number.isInteger(x))errorCota(p.id,p.label+" requiere un entero. Has indicado "+num(x)+".");
+   }
+   if(p.choices&&!p.choices.includes(x))errorCota(p.id,p.label+". Elige "+p.choices.join(" / ")+".");
+   if(p.id==="text"&&(typeof x!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/.test(x)||!x.trim()))errorCota("text","La inscripción admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible. Longitud introducida: "+(x?.length??0)+".");
+ }
  validateLevelFour(t.id,v);
- if((v.outer??v.flat)<=v.bore)throw Error("El taladro debe ser menor que la dimensión exterior.");
- if(t.id==="placa"&&(v.sink<v.bore||v.sink>=v.pitch||(v.sink-v.bore)/2>=v.height))throw Error("El avellanado debe caber entre agujeros y conservar un tramo cilíndrico.");
- if(v.depth>=v.height&&v.mode==="Grabado")throw Error("El grabado debe ser menos profundo que la base.");
+ const exterior=v.outer??v.flat;
+ if(exterior<=v.bore)errorCota("bore "+(v.outer===undefined?"flat":"outer"),"El taladro de "+num(v.bore)+" mm debe ser menor que la dimensión exterior de "+num(exterior)+" mm.");
+ if(t.id==="placa"){
+   if(v.sink<v.bore)errorCota("sink bore","El avellanado de "+num(v.sink)+" mm debe medir al menos "+num(v.bore)+" mm, el diámetro del taladro.");
+   if(v.sink>=v.pitch)errorCota("sink pitch","El avellanado de "+num(v.sink)+" mm debe ser menor que el paso de "+num(v.pitch)+" mm para separar los asientos.");
+   const profundidad=(v.sink-v.bore)/2;
+   if(profundidad>=v.height)errorCota("sink bore height","El asiento alcanza "+num(profundidad)+" mm de profundidad y el espesor es "+num(v.height)+" mm. Debe quedar un tramo cilíndrico.");
+ }
+ if(v.mode==="Grabado"&&v.depth>=v.height)errorCota("depth height mode","El grabado de "+num(v.depth)+" mm debe ser menos profundo que el espesor de "+num(v.height)+" mm.");
 }

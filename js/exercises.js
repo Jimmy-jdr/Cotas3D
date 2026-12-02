@@ -10,19 +10,22 @@ const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)
 const kinds={reto:"Reto de diseño",plano:"Vistas y cotas",resistencia:"Resistencia de materiales",calidad:"Control dimensional",fabricación:"Orientación y soportes",ra:"Estimación en realidad aumentada",quiz:"Cuestionario de la plantilla"};
 export function classroom({getState,isValid,navigate,start,openAR,key}){
  const panel=$("ejercicios");
- panel.innerHTML='<h1>Ejercicios</h1><article><div class="pinputs"><label>Actividad<select id="study-kind"></select></label><label>Código de variante<input id="study-code" maxlength="60" value="Aula" autocomplete="off"></label></div><p id="study-model"></p><h2 id="study-title"></h2><p id="study-prompt"></p><div class="actions" id="study-tools"></div><form id="study-form"><div id="study-answers"></div><button class="primary" id="study-check">Comprobar</button></form><div id="study-feedback" role="status"></div><div class="actions"><button id="study-retry" hidden>Volver a intentar</button><button id="study-exit">Salir del modo ejercicio</button></div></article><article><details id="study-editor"></details><p><a href="./docs/fase7.html">Guía docente y actividades de ejemplo</a> · <a href="./docs/glosario.html">Glosario CAD y fabricación</a></p><p>Retos de ejemplo: <a href="./ejemplos/reto-nano.json" download>Carcasa Nano (JSON)</a> · <a href="./ejemplos/reto-viga.json" download>Probeta de flexión (JSON)</a></p></article>';
+ panel.innerHTML='<h1>Ejercicios</h1><article><div class="pinputs"><label>Actividad<select id="study-kind"></select></label><label>Código de variante<input id="study-code" maxlength="60" value="Aula" autocomplete="off"></label></div><p id="study-model"></p><h2 id="study-title"></h2><p id="study-prompt"></p><div class="actions" id="study-tools"></div><form id="study-form"><div id="study-answers"></div><button class="primary" id="study-check">Comprobar</button></form><div id="study-feedback" role="status"></div><div class="actions"><button id="study-retry" hidden>Volver a intentar</button></div></article><article><details id="study-editor"></details><p><a href="./docs/fase7.html">Guía docente y actividades de ejemplo</a> · <a href="./docs/glosario.html">Glosario CAD y fabricación</a></p><p>Retos de ejemplo: <a href="./ejemplos/reto-nano.json" download>Carcasa Nano (JSON)</a> · <a href="./ejemplos/reto-viga.json" download>Probeta de flexión (JSON)</a></p></article>';
  const kind=$("study-kind"),code=$("study-code"),tools=$("study-tools"),answers=$("study-answers"),feedback=$("study-feedback");
+ let area="Inicio";
  let challenge=exampleChallenge,active=false,items=[],criterion=[],justify=false,ready=false;
  try{challenge=checkChallenge(JSON.parse(localStorage.getItem(key+"-reto")));}catch{}
  for(const [k,name] of Object.entries(kinds))kind.add(new Option(name,k));
  const action=(parent,label,fn)=>{const b=node("button",label);b.type="button";b.onclick=fn;parent.append(b);return b};
  const button=(label,fn)=>action(tools,label,fn);
- function masking(on){active=on;document.body.classList.toggle("exercise-active",on);document.body.dataset.lesson=on?kind.value:"";$("exercise-return").hidden=!on}
+ function masking(on){active=on;$("exerciseToggle").setAttribute("aria-checked",String(on));document.body.classList.toggle("exercise-active",on);document.body.dataset.lesson=on?kind.value:"";$("exercise-return").hidden=!on}
  function visit(k){kind.value=k;masking(true);navigate("Ejercicios")}
  const bar=node("button","Volver al ejercicio");bar.id="exercise-return";bar.hidden=true;bar.onclick=()=>visit(kind.value);$("subsections").after(bar);
- for(const [id,k] of Object.entries({inicio:"reto",diseño:"reto",fabricación:"fabricación",cálculos:"resistencia",plano:"plano",calidad:"calidad",descargas:"quiz",acerca:"quiz"})){
- const b=node("button","Modo ejercicio");b.className="study-launch";b.onclick=()=>visit(k);$(id).querySelector("h1").after(b);
- }
+ const activities={Inicio:"reto",Diseño:"reto",Fabricación:"fabricación",Cálculos:"resistencia",Plano:"plano",Calidad:"calidad",Descargas:"quiz",Acerca:"quiz"};
+ $("exerciseToggle").onclick=()=>{
+   if(active){masking(false);if(area==="Ejercicios")navigate("Diseño");}
+   else visit(activities[area] || kind.value);
+ };
  function show(){
  masking(true);answers.replaceChildren();feedback.replaceChildren();tools.replaceChildren();items=[];criterion=[];justify=false;ready=false;
  $("study-retry").hidden=true;$("study-check").hidden=true;
@@ -85,7 +88,6 @@ export function classroom({getState,isValid,navigate,start,openAR,key}){
  $("study-check").hidden=true;$("study-retry").hidden=false;answers.querySelectorAll("input,select,textarea").forEach(e=>e.disabled=true);
  }
  $("study-form").onsubmit=check;kind.onchange=show;code.oninput=show;$("study-retry").onclick=show;
- $("study-exit").onclick=()=>{masking(false);navigate("Diseño")};
  challengeEditor($("study-editor"),challenge,c=>{challenge=c;try{localStorage.setItem(key+"-reto",JSON.stringify(c))}catch{}visit("reto")});
- return {opened(name){if(name==="Ejercicios")show()},changed(){if(!panel.hidden)show()},get active(){return active}};
+ return {opened(name){area=name;if(name==="Ejercicios")show()},changed(){if(!panel.hidden)show()},get active(){return active}};
 }

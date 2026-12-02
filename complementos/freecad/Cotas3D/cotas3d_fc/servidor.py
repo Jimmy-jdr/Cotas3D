@@ -21,6 +21,7 @@ class Local(ThreadingHTTPServer):
     def __init__(self, puerto=PUERTO):
         self.clave = secrets.token_urlsafe(18)
         self.lectura = None
+        self.edicion = None
         self.cola = queue.Queue(maxsize=1)
         self.activo = threading.Event()
         self.activo.set()
@@ -35,10 +36,11 @@ class Peticion(BaseHTTPRequestHandler):
         self.connection.settimeout(8)
 
     def permitido(self):
-        return (self.path in ("/placa", "/estado") and self.headers.get("Origin") == ORIGEN and
+        return (self.path in ("/placa", "/estado", "/contrato") and self.headers.get("Origin") == ORIGEN and
                 self.headers.get("Host") == "127.0.0.1:"+str(self.server.server_port))
 
     def responder(self, estado, contenido):
+        contenido = {"protocolo":"1.0",**contenido}
         datos = json.dumps(contenido, ensure_ascii=False).encode("utf-8")
         self.send_response(estado)
         if self.permitido():
@@ -67,17 +69,22 @@ class Peticion(BaseHTTPRequestHandler):
             return self.responder(403, {"error":"Origen o destino incorrecto."})
         if not self.autorizada(self.server.clave):
             return self.responder(401, {"error":"Introduce el código de la sesión actual."})
-        self.responder(200, {"conexion":"activa","version":"1.2.1"})
+        self.responder(200, {"conexion":"activa","version":"1.2.4"})
 
     def autorizada(self, clave):
         return hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer "+clave).encode())
 
     def do_POST(self):
-        if self.path != "/placa" or not self.permitido():
-            return self.responder(403, {"error":"Origen o destino incorrecto."})
-        esperado = ("Bearer "+self.server.clave).encode()
-        if not hmac.compare_digest(self.headers.get("Authorization","").encode(), esperado):
-            return self.responder(401, {"error":"El código no coincide. Copia el código de la sesión de FreeCAD."})
+        if self.path == "/orden":
+            if self.headers.get("Origin") is not None or self.headers.get("Host")!="127.0.0.1:"+str(self.server.server_port):
+                return self.responder(403,{"error":"sin_conexion","mensaje":"Acceso reservado al cliente local."})
+            clave=self.server.edicion
+        else:
+            if self.path not in ("/placa","/contrato") or not self.permitido():
+                return self.responder(403, {"error":"Origen o destino incorrecto."})
+            clave=self.server.clave
+        if not clave or not self.autorizada(clave):
+            return self.responder(401,{"error":"sin_conexion","mensaje":"Introduce el código vigente o autoriza la edición IA."})
         try:
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 100000 or self.headers.get_content_type() != "application/json":
@@ -87,10 +94,12 @@ class Peticion(BaseHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, RecursionError):
             return self.responder(400, {"error":"El diseño debe ser un JSON válido de hasta 100 kB."})
-        return self.encolar(datos)
+        return self.encolar(datos,clave)
 
-    def encolar(self, datos):
+    def encolar(self, datos, clave=None):
         tarea = Trabajo(datos)
+        tarea.ruta = self.path
+        tarea.permiso = clave if self.path=="/orden" else None
         try:
             self.server.cola.put_nowait(tarea)
         except queue.Full:
