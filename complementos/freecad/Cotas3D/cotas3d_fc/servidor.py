@@ -69,7 +69,7 @@ class Peticion(BaseHTTPRequestHandler):
             return self.responder(403, {"error":"Origen o destino incorrecto."})
         if not self.autorizada(self.server.clave):
             return self.responder(401, {"error":"Introduce el código de la sesión actual."})
-        self.responder(200, {"conexion":"activa","version":"1.2.4"})
+        self.responder(200, {"conexion":"activa","version":"1.2.5"})
 
     def autorizada(self, clave):
         return hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer "+clave).encode())

@@ -14,6 +14,8 @@ Abre **Taller → Inicio → Abrir ejemplo**. En Inicio puedes filtrar las 19 pl
 
 Activa **Modo ejercicio** en la cabecera para trabajar con los retos y ocultar los resultados durante la actividad.
 
-[Configurar FreeCAD y la IA](intercambio/ia-1.2.4.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Informe 1.2.4](intercambio/informe-1.2.4.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.2.4.md)
+[Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Informe 1.3.0](intercambio/informe-1.3.0.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.0.md)
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr) · [CC BY-NC-ND 4.0](licenses/licencia.html) · jimmy.jdr112@gmail.com
+
+Registro Safe Creative de Cotas3D 1.3.0 · **2612027826624**.

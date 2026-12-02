@@ -1,6 +1,6 @@
-Cotas3D 1.2.4 · FreeCAD 1.2.4
+Cotas3D 1.2.5 · FreeCAD 1.2.5
 Abre compatibilidad.html para consultar plantillas, limitaciones y ensayos.
-Cotas3D para FreeCAD | 1.2.4 | PWA 1.2.4
+Cotas3D para FreeCAD | 1.2.5 | PWA 1.2.5
 Abre Guia.html en tu navegador para ver la instalación ilustrada paso a paso.
 La carpeta que debes copiar a Mod se llama Cotas3D y contiene InitGui.py.
 Ejemplo inicial: ejemplos/placa.json. Dentro de FreeCAD usa el banco Cotas3D.
@@ -9,3 +9,5 @@ Consulta INFORME.md para conocer las pruebas realizadas y las pendientes.
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). CC BY-NC-ND 4.0.
 
 Para editar placas con IA, abre Guia-IA.html. El permiso de edición y el modo aula se fijan en FreeCAD.
+
+El catálogo 10.3B crea placas con crear_pieza. Sigue Guia-IA.html para las pruebas 9 y 10.

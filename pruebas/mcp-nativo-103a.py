@@ -34,7 +34,7 @@ def ejecutar():
             c.request("POST",path,json.dumps(data),hdr);r=c.getresponse();out=json.load(r);c.close();return out
         def cliente():
             intercambio("initialize",{"protocolVersion":"2025-11-25"});intercambio("notifications/initialized",{},None)
-            assert len(intercambio("tools/list",{})["tools"])==9
+            assert len(intercambio("tools/list",{})["tools"])==11
             def herramienta(n,id=None,**args):
                 if id:args["pieza_id"]=id
                 res=intercambio("tools/call",{"name":n,"arguments":{"cad":"freecad",**args}})

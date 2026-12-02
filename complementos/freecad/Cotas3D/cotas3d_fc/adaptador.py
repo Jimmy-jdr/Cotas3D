@@ -10,8 +10,7 @@ from cotas3d_catalogo import CAMPOS, PROTOCOLO, ErrorOrden, respuesta, validar
 from . import modelo
 from .contrato import SCHEMA, PARAM, validar_cotas
 
-LIMITES = next(r["properties"]["values"]["properties"] for r in SCHEMA["oneOf"]
-               if r["properties"]["id"]["const"]=="placa")
+from .reglas_placa import LIMITES, validar_placa
 
 def uuid_nuevo():
     return str(uuid.uuid4())
@@ -22,24 +21,6 @@ def externos(v):
 def prevision(v):
     return {"envolvente_mm":[v["cols"]*v["pitch"],v["rows"]*v["pitch"],v["height"]],
             "taladros":int(v["cols"]*v["rows"])}
-
-def validar_placa(v):
-    for k,regla in LIMITES.items():
-        n=v[k]
-        if type(n) not in (int,float) or not regla["minimum"]<=n<=regla["maximum"]:
-            raise ErrorOrden("fuera_de_rango",f"{externo(k)}: {n}. Intervalo de {regla['minimum']} a {regla['maximum']}.")
-        if regla["type"]=="integer" and int(n)!=n:
-            raise ErrorOrden("datos_incoherentes",externo(k)+" debe ser entero.")
-    if v["sink"]<v["bore"]:
-        raise ErrorOrden("regla_incumplida",f"Avellanado {v['sink']} mm inferior al taladro de {v['bore']} mm.")
-    if v["sink"]>=v["pitch"]:
-        raise ErrorOrden("regla_incumplida",f"Avellanado {v['sink']} mm: debe ser menor que el paso de {v['pitch']} mm.")
-    if (v["sink"]-v["bore"])/2>=v["height"]:
-        raise ErrorOrden("regla_incumplida","La profundidad del asiento alcanza el espesor de la placa.")
-    return validar_cotas("placa",v)
-
-def externo(k):
-    return next(nombre for nombre,clave in CAMPOS.items() if clave==k)
 
 def compartir(doc,ident,v):
     hoja=doc.Parametros
@@ -103,6 +84,7 @@ def actualizar(doc,antes,v,pila,orden):
 class Adaptador:
     def __init__(self,carpeta=None):
         self.carpeta=Path(carpeta) if carpeta else Path.home()/".cotas3d"
+        self.reservas={}
         self.modo="preguntar"
         self.simulaciones={}
 
@@ -139,6 +121,23 @@ class Adaptador:
         return res
 
     def accion(self,n,a):
+        if n=="listar_plantillas":
+            ident=uuid_nuevo()
+            if len(self.reservas)>=256:del self.reservas[next(iter(self.reservas))]
+            self.reservas[ident]=True
+            return {"plantillas":[{"id":"placa","nombre":"Placa perforada","parametros":{
+                k:{**LIMITES[key],"unidad":"unidad" if k in ("columnas","filas") else "mm"} for k,key in CAMPOS.items()},
+                "reglas":["largo_mm = columnas × paso_mm","ancho_mm = filas × paso_mm","taladro_mm ≤ avellanado_mm < paso_mm","(avellanado_mm − taladro_mm) / 2 < altura_mm"]}],
+                "pieza_id":ident,"modo_aula":self.modo}
+        if n=="crear_pieza":
+            from .creacion import resolver, crear_documento
+            ident=a["pieza_id"]
+            if ident not in self.reservas or any(d.Parametros.PiezaId==ident for d in self.docs()):
+                raise ErrorOrden("datos_incoherentes","UUID ocupado o sin reserva. Consulta listar_piezas o pide un UUID nuevo a listar_plantillas.")
+            valores,supuestos=resolver(a,self.modo)
+            datos=crear_documento(ident,valores,supuestos,a)
+            del self.reservas[ident]
+            return datos
         if n=="estado_conexion":return {"conectado":True,"modo_aula":self.modo}
         if n=="listar_piezas":return {"piezas":[{"pieza_id":d.Parametros.PiezaId,"cad":"freecad","nombre":d.Label} for d in self.docs()]}
         ident=a["pieza_id"];doc=self.documento(ident);h=doc.Parametros

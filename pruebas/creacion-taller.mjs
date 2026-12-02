@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {sharedState} from "../js/sharing.js";
+import {sample,validateDesign} from "../js/interchange.js";
+const values=JSON.parse(execFileSync(process.env.PYTHON||"python3", [fileURLToPath(new URL("creacion-103b.py",import.meta.url))]));
+const pieza_id="d230a121-3909-4432-8278-2fa5e2ea43a8";
+const data={id:"placa",values,pieza_id,cad:"freecad",revision_cad:0,origen:"creacion_cad"};
+const state=sharedState("#d1="+Buffer.from(JSON.stringify(data)).toString("base64url"),sample,validateDesign);
+assert.equal(state.pieza_id,pieza_id);assert.deepEqual(state.cotas_cad,values);
+globalThis.self=globalThis;self.location=new URL("../js/engine.js",import.meta.url);
+globalThis.fetch=async p=>new Response(await readFile(new URL(p,self.location)));
+let reply;self.postMessage=r=>reply=r;await import("../js/engine.js");
+await self.onmessage({data:{type:"build",id:"placa",values:state.values,rev:1}});
+assert.equal(reply.type,"mesh");await self.onmessage({data:{type:"reference",rev:1}});
+const p=reply.parts[0];assert(p.valid&&p.solids===1);assert(p.boundsMm.flat().every((n,i)=>Math.abs(n-[0,0,0,60,40,4][i])<=.01));
+console.log("Contrato 10.3B → enlace → B-rep del Taller: 60 × 40 × 4 mm.");

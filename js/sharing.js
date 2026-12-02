@@ -23,7 +23,7 @@ export function sharedState(hash,fresh,checked){
  const t=templates.find(t=>t.id===d.id);if(!t)throw Error("Plantilla desconocida.");
  const s=fresh(t);s.values=Object.fromEntries(t.params.map(p=>[p.id,d.values?.[p.id]??p.value]));
  for(const k of settings)if(Object.hasOwn(d,k))s[k]=d[k];
- if(d.pieza_id){s.pieza_id=d.pieza_id;s.cad=d.cad;if(Number.isInteger(d.revision_cad))s.revision_cad=d.revision_cad;}
+ if(d.pieza_id){s.pieza_id=d.pieza_id;s.cad=d.cad;if(d.origen==="creacion_cad")s.cotas_cad={...s.values};if(Number.isInteger(d.revision_cad))s.revision_cad=d.revision_cad;}
  if(d.analysis)s.analysis=studySettings(d.analysis);
  if(s.plate==="Personalizada")s.bed=d.bed;
  if(t.id==="carcasa")s.placements=d.placements;

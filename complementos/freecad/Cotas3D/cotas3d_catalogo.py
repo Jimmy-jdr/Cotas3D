@@ -5,6 +5,8 @@ PROTOCOLO = "1.0"
 CAMPOS = {"columnas":"cols", "filas":"rows", "paso_mm":"pitch", "taladro_mm":"bore",
           "avellanado_mm":"sink", "altura_mm":"height"}
 DESCRIPCIONES = {
+    "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",
+    "crear_pieza":"Crea una placa nativa. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, también largo_mm y ancho_mm. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
     "estado_conexion":"Consulta la disponibilidad del adaptador y el modo aula.",
     "listar_piezas":"Enumera las piezas compartidas abiertas y sus UUID.",
     "estado_pieza":"Lee el contrato de la pieza por su UUID y su revisión.",
@@ -15,7 +17,7 @@ DESCRIPCIONES = {
     "deshacer":"Revierte el último cambio de la pieza en la revisión indicada.",
     "guardar":"Guarda el documento nativo en su archivo o en la carpeta Cotas3D del usuario."
 }
-DESCUBRIR = {"estado_conexion","listar_piezas"}
+DESCUBRIR = {"estado_conexion","listar_piezas","listar_plantillas"}
 
 def esquema(nombre):
     props = {"cad":{"type":"string","enum":["freecad"]}}
@@ -23,6 +25,13 @@ def esquema(nombre):
     if nombre not in DESCUBRIR:
         props["pieza_id"] = {"type":"string","format":"uuid"}
         obligatorios.append("pieza_id")
+    if nombre == "crear_pieza":
+        props["plantilla"]={"type":"string","enum":["placa"]}
+        props["parametros"]={"type":"object","additionalProperties":False,"properties":{
+            k:{"type":"number"} for k in (*CAMPOS,"largo_mm","ancho_mm")}}
+        props["supuestos"]={"type":"object","additionalProperties":False,"properties":{
+            k:{"type":"string","minLength":1} for k in (*CAMPOS,"largo_mm","ancho_mm")}}
+        obligatorios.extend(["plantilla","parametros"])
     if nombre == "simular_cambio":
         props["cambios"] = {"type":"object","minProperties":1,"additionalProperties":False,
                             "properties":{k:{"type":"number"} for k in CAMPOS}}
@@ -39,7 +48,7 @@ def esquema(nombre):
 
 def herramientas():
     return [{"name":n,"description":d,"inputSchema":esquema(n),"annotations":{
-        "readOnlyHint":n not in ("aplicar_cambio","deshacer","guardar"),"openWorldHint":False}}
+        "readOnlyHint":n not in ("crear_pieza","aplicar_cambio","deshacer","guardar"),"openWorldHint":False}}
         for n,d in DESCRIPCIONES.items()]
 
 class ErrorOrden(ValueError):

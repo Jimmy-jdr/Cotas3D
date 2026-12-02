@@ -1,5 +1,18 @@
 # Historial de Cotas3D
 
+## 1.3.0 · 2 de diciembre de 2026
+
+- Cierre del Taller con exportación en Diseño, validación junto a cada cota, vista móvil y actualización automática. La ayuda reúne los pasos para elegir, editar, medir y fabricar.
+- Manual ilustrado con una nueva página de puesta en marcha por equipo. La guía de Claude incluye el recorrido actual hasta los servidores MCP locales.
+- Se distribuyen las once herramientas del banco FreeCAD y el servidor 1.2.5. La documentación incorpora la comprobación en un puesto real de la medida y la identidad de la placa al reabrir el FCStd.
+- Ensayo de migración ampliado a las ediciones 1.2.1 a 1.2.5 y guía de publicación acumulativa desde GitHub Desktop.
+
+## 1.2.5 · 2 de diciembre de 2026
+
+- Fase 10.3B. El docente puede empezar con FreeCAD vacío. listar_plantillas describe la placa disponible y asigna un UUID. crear_pieza comprueba el contrato antes de abrir un documento.
+- Un único paso para ambos ejes. El modo preguntar pide las cotas ausentes y el modo proponer declara los diámetros que toma del ejemplo.
+- Enlace desde la creación al Taller con la pieza, sus cotas y revisión. Manual ilustrado y pruebas reproducibles de los casos 9 y 10.
+
 ## 1.2.4 · 2 de diciembre de 2026
 
 - Servidor común cotas3d-mcp y adaptador FreeCAD 10.3A. Nueve herramientas, protocolo 1.0 e identidad persistente por pieza.
@@ -25,7 +38,7 @@
 
 ## Archivo de versiones anteriores
 
-Las instrucciones que siguen documentan el funcionamiento de cada edición histórica. Para publicar la actual, utiliza PUBLICAR-1.2.2.md.
+Las instrucciones que siguen documentan el funcionamiento de cada edición histórica. Para publicar la actual, utiliza [PUBLICAR-1.3.0.md](PUBLICAR-1.3.0.md).
 
 # Cotas3D 1.2.1 · Fase 10.2
 

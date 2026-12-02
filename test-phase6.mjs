@@ -1,16 +1,23 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import init from "./vendor/replicad_single.js";
-import {setOC,loadFont,measureVolume,exportSTEP} from "replicad";
 import {templates,defaults,validate} from "./js/templates.js";
-import {generate} from "./js/cad.js";
 import {thermalDims} from "./js/advanced-designs.js";
 import {features} from "./js/metrology.js";
 
-const oc=await init();
-setOC(oc);
-const font=await readFile(new URL("./vendor/DejaVuSans.ttf",import.meta.url));
-await loadFont(font.buffer.slice(font.byteOffset,font.byteOffset+font.byteLength));
+async function motorDeDesarrollo() {
+ const {default:init}=await import("./vendor/replicad_single.js");
+ const {setOC,loadFont,measureVolume,exportSTEP}=await import("replicad");
+ const {generate}=await import("./js/cad.js");
+ const oc=await init({wasmBinary:await readFile(new URL("./vendor/replicad_single.wasm",import.meta.url))});
+ setOC(oc);
+ const font=await readFile(new URL("./vendor/DejaVuSans.ttf",import.meta.url));
+ await loadFont(font.buffer.slice(font.byteOffset,font.byteOffset+font.byteLength));
+ return {oc,generate,measureVolume,exportSTEP};
+}
+const {oc,generate,measureVolume,exportSTEP}=process.argv.includes("--fuentes")
+ ? await motorDeDesarrollo()
+ : await (await import("./pruebas/motor-publicado.mjs")).cargarMotorPublicado();
+
 function model(id,changes={}){
  const t=templates.find(t=>t.id===id),v={...defaults(t),...changes};
  validate(t,v);

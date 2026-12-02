@@ -41,6 +41,7 @@ class Sesion:
         self.servidor.edicion=None
         self.archivo_edicion.unlink(missing_ok=True)
         self.adaptador.simulaciones.clear()
+        self.adaptador.reservas.clear()
 
     def autorizar_edicion(self,modo):
         self.revocar_edicion()

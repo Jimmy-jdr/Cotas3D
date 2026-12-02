@@ -4,6 +4,8 @@
 <iframe title="Taller de prueba" id="app" style="border:0;width:100%;height:812px"></iframe>
 <script type="module">
 const boton=document.getElementById("ejecutar"),app=document.getElementById("app"),informe=document.getElementById("informe");
+const ancho=new URLSearchParams(location.search).get("ancho");
+if (ancho==="375" || ancho==="960") app.style.width=ancho+"px";
 const decir=m=>informe.textContent+=m+"\n";
 const exigir=(v,m)=>{if(!v)throw Error(m)};
 async function esperar(test,m){const fin=Date.now()+90000;while(!test()){if(Date.now()>fin)throw Error(m);await new Promise(r=>setTimeout(r,80));}}

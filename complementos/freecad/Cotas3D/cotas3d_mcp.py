@@ -18,7 +18,7 @@ def orden_freecad(orden):
         c.request("POST","/orden",body=json.dumps(orden).encode(),headers={"Content-Type":"application/json","Authorization":"Bearer "+clave})
         r=c.getresponse();datos=json.load(r)
         if datos.get("protocolo")!=PROTOCOLO:
-            return respuesta(error="version_incompatible",mensaje="Instala el banco FreeCAD 1.2.4.")
+            return respuesta(error="version_incompatible",mensaje="Instala el banco FreeCAD 1.2.5.")
         if r.status!=200 and "mensaje" not in datos:
             return respuesta(error="sin_conexion",mensaje=datos.get("error","FreeCAD no está disponible."))
         return datos
@@ -47,7 +47,7 @@ class Servidor:
             self.estado = "negociado"
             revision = parametros["protocolVersion"]
             return {"protocolVersion": revision if revision in (VERSION, "2025-06-18", "2025-03-26") else VERSION, "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "cotas3d-mcp", "version": "1.2.4"}}
+                    "serverInfo": {"name": "cotas3d-mcp", "version": "1.2.5"}}
         if self.estado != "listo":
             raise Fallo(-32600, "Inicializa primero la sesión MCP.")
         if metodo == "tools/list":

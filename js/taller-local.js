@@ -73,7 +73,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         recordar(clave);
         if(taller){
           versionBanco=(await r.json()).version;
-          if(versionBanco==="1.2.4"){
+          if((versionBanco==="1.2.4"||versionBanco==="1.2.5")){
             try{await leer(false,solicitud.signal);}catch(e){if(!solicitud.signal.aborted)salida.textContent=e.message;}
           }
         }

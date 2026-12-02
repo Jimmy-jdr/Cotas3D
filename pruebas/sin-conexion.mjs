@@ -33,7 +33,7 @@ async function lifecycle(name){let work;handlers[name]({waitUntil:p=>work=p});aw
 online=false;await assert.rejects(lifecycle("install"));assert.equal(activaciones,0);assert.ok(cachesByName.has("cotas-pwa-/Cotas3D/-1.0.8-old"));
 online=true;await lifecycle("install");assert.equal(activaciones,1);await lifecycle("activate");
 assert.ok(cachesByName.has("otra-aplicacion"));assert.ok(!cachesByName.has("cotas-pwa-/Cotas3D/-1.0.8-old"));
-const key=(await caches.keys()).find(k=>k.includes("1.2.4-"));assert.ok(key);
+const key=(await caches.keys()).find(k=>k.includes("1.3.0-"));assert.ok(key);
 online=false;
 async function get(path,navigation=false){
  let work;handlers.fetch({request:{method:"GET",url:new URL(path,scope).href,mode:navigation?"navigate":"cors"},respondWith:p=>work=p});
@@ -43,5 +43,5 @@ const before=networkReads;
 for(const url of cachesByName.get(key).keys())await get(url);
 const page=await (await get("./",true)).text();assert.match(page,/Intercambio CAD/);
 const schema=await (await get("intercambio/design-1.schema.json")).json();assert.equal(schema.oneOf.length,19);
-for(const file of ["vendor/replicad_single.wasm","docs/manual.pdf","descargas/Cotas3D-FreeCAD-1.2.1.zip","descargas/Cotas3D-FreeCAD-1.2.4.zip","descargas/Cotas3D-MCP-1.2.4.zip","docs/freecad.html","descargas/Cotas3D-SOLIDWORKS-1.1.1.zip","docs/solidworks.html","ejemplos/intercambio/placa.json"])assert.ok((await (await get(file)).arrayBuffer()).byteLength>0);
+for(const file of ["vendor/replicad_single.wasm","docs/manual.pdf","descargas/Cotas3D-FreeCAD-1.2.1.zip","descargas/Cotas3D-FreeCAD-1.2.5.zip","descargas/Cotas3D-MCP-1.2.5.zip","docs/freecad.html","descargas/Cotas3D-SOLIDWORKS-1.1.1.zip","docs/solidworks.html","ejemplos/intercambio/placa.json"])assert.ok((await (await get(file)).arrayBuffer()).byteLength>0);
 assert.equal(before,networkReads);console.log(cachesByName.get(key).size+" recursos accesibles sin red en la simulación; actualización y aislamiento de caché correctos.");
