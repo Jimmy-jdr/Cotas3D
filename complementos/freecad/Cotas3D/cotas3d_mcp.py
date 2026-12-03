@@ -3,7 +3,7 @@ import json
 import sys
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
-from cotas3d_catalogo import PROTOCOLO, DESCRIPCIONES, ErrorOrden, herramientas, respuesta, validar
+from cotas3d_catalogo import SOBRE_PIEZA, PROTOCOLO, DESCRIPCIONES, ErrorOrden, herramientas, respuesta, validar
 
 PUERTO = 49321
 VERSION = "2025-11-25"
@@ -13,12 +13,12 @@ def orden_freecad(orden):
         clave=(Path.home()/".cotas3d"/"edicion.key").read_text().strip()
     except OSError:
         return respuesta(error="sin_conexion",mensaje="En FreeCAD activa Conectar Taller y Configurar edición IA.")
-    c=HTTPConnection("127.0.0.1",PUERTO,timeout=45)
+    c=HTTPConnection("127.0.0.1",PUERTO,timeout=180)
     try:
         c.request("POST","/orden",body=json.dumps(orden).encode(),headers={"Content-Type":"application/json","Authorization":"Bearer "+clave})
         r=c.getresponse();datos=json.load(r)
         if datos.get("protocolo")!=PROTOCOLO:
-            return respuesta(error="version_incompatible",mensaje="Instala el banco FreeCAD 1.2.5.")
+            return respuesta(error="version_incompatible",mensaje="Instala el banco FreeCAD 1.3.6.")
         if r.status!=200 and "mensaje" not in datos:
             return respuesta(error="sin_conexion",mensaje=datos.get("error","FreeCAD no está disponible."))
         return datos
@@ -47,7 +47,7 @@ class Servidor:
             self.estado = "negociado"
             revision = parametros["protocolVersion"]
             return {"protocolVersion": revision if revision in (VERSION, "2025-06-18", "2025-03-26") else VERSION, "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "cotas3d-mcp", "version": "1.2.5"}}
+                    "serverInfo": {"name": "cotas3d-mcp", "version": "1.3.6"}}
         if self.estado != "listo":
             raise Fallo(-32600, "Inicializa primero la sesión MCP.")
         if metodo == "tools/list":
@@ -57,8 +57,11 @@ class Servidor:
             args=parametros.get("arguments",{})
             if isinstance(nombre,str) and nombre in DESCRIPCIONES:
                 try:
-                    validar(nombre,args)
-                    datos=ADAPTADORES[args["cad"]]({"protocolo":PROTOCOLO,"herramienta":nombre,"argumentos":args})
+                    validar(nombre,args,admitir_activa=True)
+                    orden={"protocolo":PROTOCOLO,"herramienta":nombre,"argumentos":args}
+                    if nombre in SOBRE_PIEZA and "pieza_id" not in args:
+                        orden["destino"]="activo"
+                    datos=ADAPTADORES[args["cad"]](orden)
                 except ErrorOrden as exc:datos=respuesta(error=exc.codigo,mensaje=str(exc))
             else:raise Fallo(-32602,"Herramienta o argumentos incorrectos.")
             return {"content":[{"type":"text","text":json.dumps(datos,ensure_ascii=False)}],"isError":"error" in datos}

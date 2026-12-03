@@ -119,14 +119,17 @@ class Sesion:
                 obj.Label = "Sólido " + str(i)
                 obj.Shape = solido
             doc.recompute()
-            Gui.activeDocument().activeView().fitAll()
-            return {"documento":doc.Name,"solidos":len(forma.Solids)}
+            from .adaptador import compartir_solidos
+            ident = compartir_solidos(doc)
+            if App.GuiUp:
+                Gui.activeDocument().activeView().fitAll()
+            return {"documento":doc.Name,"solidos":len(forma.Solids),"pieza_id":ident,"cad":"freecad"}
         except Exception:
             App.closeDocument(doc.Name)
             raise
 
     def contrato(self,datos):
-        from cotas3d_catalogo import CAMPOS, validar, ErrorOrden
+        from cotas3d_catalogo import PLANTILLAS_EDITABLES, validar, ErrorOrden
         from .adaptador import compartir
         if datos.get("protocolo")!="1.0":raise ErrorOrden("version_incompatible","El Taller requiere el protocolo 1.0.")
         args={k:datos.get(k) for k in ("cad","pieza_id")}
@@ -142,25 +145,32 @@ class Sesion:
             archivo=Path(carpeta)/"placa.json"
             archivo.write_text(json.dumps(datos.get("diseno")),encoding="utf-8")
             tipo,v=leer(archivo)
-            if tipo!="placa":raise ErrorOrden("datos_incoherentes","Selecciona Placa perforada.")
+            if tipo not in PLANTILLAS_EDITABLES:raise ErrorOrden("datos_incoherentes","Plantilla sin edición paramétrica.")
             try:doc=self.adaptador.documento(ident)
             except ErrorOrden as exc:
                 if exc.codigo!="pieza_desconocida" or datos.get("revision") is not None:raise
-                doc=modelo.importar(archivo)
-                try:compartir(doc,ident,v)
+                doc=modelo.importar(archivo,compartida=True)
+                try:
+                    compartir(doc,ident,v,tipo)
+                    if tipo!="placa":
+                        from .parametricas import medir
+                        medir(doc,tipo,v)
                 except Exception:
                     App.closeDocument(doc.Name)
                     raise
                 if App.GuiUp:
                     Gui.activeDocument().activeView().viewAxonometric()
                     Gui.activeDocument().activeView().fitAll()
+            if getattr(doc.Parametros,"PlantillaContrato","placa")!=tipo or getattr(doc.Parametros,"TipoCotas","")=="solido_step":
+                raise ErrorOrden("datos_incoherentes","El UUID pertenece a una plantilla distinta.")
             actual=orden("estado_pieza")
-            cambios={k:v[key] for k,key in CAMPOS.items() if v[key]!=actual["parametros"][k]}
+            if tipo=="carcasa" and json.loads(doc.Parametros.OpcionDistribucion)!=json.loads(v["Distribucion"]):raise ErrorOrden("datos_incoherentes","La distribución de componentes ha cambiado. Envía el nuevo montaje como otra pieza.")
+            cambios={k:v[key] for k,key in PLANTILLAS_EDITABLES[tipo].items() if v[key]!=actual["parametros"][k]}
             if cambios:
                 if datos.get("revision")!=actual["revision"]:raise ErrorOrden("datos_incoherentes","Hay cotas más recientes. Recupera la pieza de FreeCAD o comparte una copia.")
                 sim=orden("simular_cambio",cambios=cambios)
                 orden("aplicar_cambio",simulacion_id=sim["simulacion_id"])
-            self.doc=doc
+            if tipo=="placa":self.doc=doc
             return orden("estado_pieza")
 
     def placa(self, datos):
@@ -229,6 +239,39 @@ class Conectar:
         if texto.clickedButton() == copiar:
             QtWidgets.QApplication.clipboard().setText(self.sesion.servidor.clave)
 
+
+class CompartirSolidos:
+    def GetResources(self):
+        return {"MenuText":"Compartir documento de sólidos con IA","ToolTip":"Asignar un UUID al documento activo para consultarlo desde Claude"}
+
+    def Activated(self):
+        from .adaptador import compartir_solidos
+        doc = App.ActiveDocument
+        try:
+            if doc is None:
+                raise ValueError("Abre el FCStd de sólidos que enviaste desde Taller.")
+            hoja=doc.getObject("Parametros")
+            tipo=getattr(doc.getObject("Cuerpo"),"PlantillaCotas3D",None)
+            from cotas3d_catalogo import PLANTILLAS_EDITABLES
+            if tipo in PLANTILLAS_EDITABLES and hoja and not getattr(hoja,"PiezaId",None):
+                from . import adaptador, parametricas
+                v=modelo.valores_actuales(doc,tipo)
+                if tipo=="placa":adaptador.medir(doc,v)
+                else:parametricas.medir(doc,tipo,v)
+                ident=adaptador.uuid_nuevo()
+                doc.openTransaction("Compartir modelo paramétrico")
+                try:
+                    adaptador.compartir(doc,ident,v,tipo)
+                    doc.commitTransaction()
+                except Exception:
+                    doc.abortTransaction()
+                    raise
+            else:
+                ident=compartir_solidos(doc)
+            mensaje = doc.Label + " · UUID: " + ident + "\nGuarda el FCStd para conservar este identificador."
+        except Exception as exc:
+            mensaje = str(exc)
+        QtWidgets.QMessageBox.information(Gui.getMainWindow(),"Cotas3D",mensaje)
 
 class ConsultasIA:
     def __init__(self, conectar):

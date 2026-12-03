@@ -2,13 +2,13 @@ import FreeCAD as App
 import Part,Sketcher
 from .operaciones import Cota,plan,PLANOS
 
-def construir(doc,pieza,v):
+def construir(doc,pieza,v,existentes=()):
     from .modelo import poligono,cota
     cuerpos=[]
-    for nombre,ops in plan(pieza,v):
-        body=doc.addObject("PartDesign::Body","Cuerpo")
+    for indice,(nombre,ops) in enumerate(plan(pieza,v)):
+        body=existentes[indice] if existentes else doc.addObject("PartDesign::Body","Cuerpo")
         body.Label=nombre
-        body.addProperty("App::PropertyString","PlantillaCotas3D","Cotas3D")
+        if not existentes:body.addProperty("App::PropertyString","PlantillaCotas3D","Cotas3D")
         body.PlantillaCotas3D=pieza
         body.setEditorMode("PlantillaCotas3D",1)
         cuerpos.append(body)

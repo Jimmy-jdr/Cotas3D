@@ -19,13 +19,14 @@ class Cotas3DWorkbench(Gui.Workbench):
         Gui.addCommand("Cotas3D_Verificar", interfaz.Verificar())
         Gui.addCommand("Cotas3D_Ensayar", interfaz.Ensayar())
         Gui.addCommand("Cotas3D_ProbarPlaca", interfaz.ProbarPlaca())
-        from cotas3d_fc.conexion import Conectar, ConsultasIA, EdicionIA
+        from cotas3d_fc.conexion import Conectar, ConsultasIA, EdicionIA, CompartirSolidos
         conectar = Conectar()
         Gui.addCommand("Cotas3D_Conectar", conectar)
         Gui.addCommand("Cotas3D_ConsultaIA", ConsultasIA(conectar))
         Gui.addCommand("Cotas3D_EdicionIA", EdicionIA(conectar))
+        Gui.addCommand("Cotas3D_CompartirSolidos", CompartirSolidos())
         self.appendToolbar("Cotas3D", ["Cotas3D_Importar"])
-        self.appendMenu("Cotas3D", ["Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar", "Cotas3D_ConsultaIA","Cotas3D_EdicionIA"])
+        self.appendMenu("Cotas3D", ["Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar", "Cotas3D_ConsultaIA","Cotas3D_EdicionIA","Cotas3D_CompartirSolidos"])
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"

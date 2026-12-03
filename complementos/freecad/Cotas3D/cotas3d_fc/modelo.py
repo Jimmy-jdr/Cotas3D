@@ -115,6 +115,9 @@ def mecanizar_placa(doc,body,v):
 
 def verificar(doc,pieza,v):
     doc.recompute()
+    if hasattr(doc.Cuerpo,"Hoja"):
+        from .regenerador import verificar as verificar_modelo
+        return verificar_modelo(doc.Cuerpo.Shape,pieza,v)["volumen_mm3"]
     for obj in doc.Objects:
         if "Invalid" in obj.State:
             raise ValueError("Error al recalcular "+obj.Label)
@@ -169,7 +172,27 @@ def verificar(doc,pieza,v):
                     raise ValueError("Centro, diámetro o profundidad incorrectos en la placa.")
     return shape.Volume
 
-def importar(path):
+def vaciar_organizador(doc,body,v,base):
+    tip=base
+    import re
+    def expresion(texto):
+        return re.sub(r"Largo|Ancho|Pared",lambda m:"Parametros."+m.group(),texto)
+    for x0,x1,ex0,ex1 in intervalos(v,"length","cols"):
+        for y0,y1,ey0,ey1 in intervalos(v,"width","rows"):
+            perfil=body.newObject("Sketcher::SketchObject","Compartimento")
+            enlace(perfil,"Placement.Base.z","Parametros.Altura")
+            poligono(perfil,[(x,y,expresion(ex),expresion(ey)) for x,y,ex,ey in [
+                (x0,y0,ex0,ey0),(x1,y0,ex1,ey0),(x1,y1,ex1,ey1),(x0,y1,ex0,ey1)]])
+            doc.recompute()
+            tip=body.newObject("PartDesign::Pocket","Vaciado")
+            tip.Profile=perfil
+            enlace(tip,"Length","Parametros.Altura - Parametros.Pared")
+            doc.recompute()
+    return tip
+
+def importar(path,compartida=False):
+    from cotas3d_catalogo import REGENERABLES
+    from . import regenerador
     pieza,v=leer(path)
     doc=App.newDocument("Cotas3D")
     try:
@@ -186,6 +209,10 @@ def importar(path):
             hoja.set(celda,str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave=="angle" else " mm")))
             hoja.setAlias(celda,PARAM[clave])
         doc.recompute()
+        if pieza in REGENERABLES and (compartida or pieza in ("llavero","calibre") or (pieza=="engranaje" and v["key"]=="Eje en D")):
+            obj=regenerador.construir(doc,pieza)
+            regenerador.verificar(obj.Shape,pieza,v)
+            return doc
         if pieza in AMPLIADAS:
             from .secciones import construir
             construir(doc,pieza,v)
@@ -219,20 +246,7 @@ def importar(path):
             enlace(tip,"Length","Parametros.Ancho")
             doc.recompute()
         if pieza=="organizador":
-            import re
-            def expresion(texto):
-                return re.sub(r"Largo|Ancho|Pared",lambda m:"Parametros."+m.group(),texto)
-            for x0,x1,ex0,ex1 in intervalos(v,"length","cols"):
-                for y0,y1,ey0,ey1 in intervalos(v,"width","rows"):
-                    perfil=body.newObject("Sketcher::SketchObject","Compartimento")
-                    enlace(perfil,"Placement.Base.z","Parametros.Altura")
-                    poligono(perfil,[(x,y,expresion(ex),expresion(ey)) for x,y,ex,ey in [
-                        (x0,y0,ex0,ey0),(x1,y0,ex1,ey0),(x1,y1,ex1,ey1),(x0,y1,ex0,ey1)]])
-                    doc.recompute()
-                    tip=body.newObject("PartDesign::Pocket","Vaciado")
-                    tip.Profile=perfil
-                    enlace(tip,"Length","Parametros.Altura - Parametros.Pared")
-                    doc.recompute()
+            tip=vaciar_organizador(doc,body,v,pad)
         body.Tip=tip
         verificar(doc,pieza,v)
         if App.GuiUp:
@@ -244,14 +258,14 @@ def importar(path):
         App.closeDocument(doc.Name)
         raise
 
-def valores_actuales(doc,pieza):
+def valores_actuales(doc,pieza,recalcular=True):
     from .contrato import SCHEMA
-    doc.recompute()
+    if recalcular:doc.recompute()
     reglas=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==pieza)["properties"]["values"]
     v={}
     for clave in reglas["required"]:
         if clave not in PARAM:
-            v[clave]=getattr(doc.Parametros,"Opcion"+clave)
+            v[clave]=getattr(doc.Parametros,"Opcion"+clave,"") if clave=="mark" else getattr(doc.Parametros,"Opcion"+clave)
             continue
         dato=getattr(doc.Parametros,PARAM[clave])
         if clave in ("cols","rows","teeth","mate","count"):

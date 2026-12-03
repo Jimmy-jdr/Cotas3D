@@ -51,7 +51,7 @@ export function validateDesign(s) {
   requireValue(isRecord(s), "Diseño", "Se esperaba un objeto JSON de Cotas3D.");
   if (s.format === "cotas3d-reto-1") throw new Error("Has elegido un reto docente. Ábrelo en Ejercicios o elige el JSON de una pieza.");
   if (s.pieza_id !== undefined) {
-    requireValue(s.id==="placa"&&s.cad==="freecad"&&typeof s.pieza_id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.pieza_id),"pieza_id","Identidad CAD no válida.");
+    requireValue(["placa","arandela","termica","casquillo","hex","viga","puente","abrazadera","organizador","escuadra","carril","bisagra","corredera","caja","engranaje","garita","carcasa","llavero","calibre"].includes(s.id)&&s.cad==="freecad"&&typeof s.pieza_id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.pieza_id),"pieza_id","Identidad CAD no válida.");
     requireValue(s.revision_cad===undefined||(Number.isInteger(s.revision_cad)&&s.revision_cad>=0),"revision_cad","Revisión CAD no válida.");
   }
   requireValue(s.schema === 1, "schema", "Se admite la versión 1 del formato de diseño.");

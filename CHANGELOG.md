@@ -1,5 +1,31 @@
 # Historial de Cotas3D
 
+## 1.3.6 · Edición de las 19 plantillas en FreeCAD
+
+Se incorporan soporte en L, clip TH 35, bisagra, caja deslizante, caja configurable, pareja de engranajes, garita, carcasa de componentes, placa identificativa y galga de holguras. El modelo con IA guarda la hoja nativa y regenera el B-rep usando el motor del Taller en el equipo con FreeCAD. Se miden los sólidos al aplicar la transacción. [Práctica de edición](intercambio/edicion-1.3.6.html) · [Informe de pruebas](intercambio/informe-1.3.6.md)
+
+## 1.3.5 · Seis plantillas editables adicionales
+
+- El banco, el servidor y el Taller comparten nueve tipos de modelos paramétricos por UUID. Se mantienen los STEP compartidos y la selección del documento activo.
+- La simulación de las seis plantillas nuevas informa de volumen y envolvente. En el organizador se reconstruyen los vaciados nativos al cambiar las cotas, se comprueba su número y se preserva el cuerpo.
+- Manual ilustrado, pruebas comparadas con OpenCascade y batería nativa para el puesto FreeCAD. [Guía y valores esperados](intercambio/edicion-1.3.5.html)
+
+## 1.3.4 · Documento activo de FreeCAD
+
+- Las once herramientas conservan su compatibilidad. Las consultas y las órdenes sobre piezas pueden tomar como destino el documento compartido activo. El banco resuelve y registra su UUID en el hilo del documento al ejecutar la orden.
+- La lista identifica el documento activo. Las simulaciones siguen vinculadas a la pieza y la revisión originales. Los documentos sin compartir y los UUID duplicados producen un aviso.
+- Reconocimiento disponible para los modelos paramétricos y para los sólidos STEP compartidos de las 19 plantillas.
+
+## 1.3.3 · Primeras plantillas paramétricas adicionales
+
+- Arandela y caja ESP32 + DHT22 sin grabado. El Taller envía el diseño original, enlaza el UUID y recupera las cotas del documento compartido.
+- El servidor y el banco 1.3.3 ofrecen descripción, simulación, cambio transaccional, medidas de cada cuerpo, deshacer y guardado. La prueba local admite abrir y compartir un JSON en FreeCAD antes de publicar.
+- El manual incluye un ensayo de cambio de pared de 2 a 3 mm. [Instalación y comprobaciones](PUBLICAR-1.3.3.md)
+
+## 1.3.2 · Identificación de sólidos en FreeCAD
+
+El banco FreeCAD 1.3.2 asigna un UUID a los sólidos recibidos. Claude puede listar, medir y guardar cada documento STEP compartido. Las cotas del STEP se editan en Taller. Para recuperar un envío de la 1.3.1, abre su FCStd y selecciona Cotas3D → Compartir documento de sólidos con IA. Guarda el documento para conservar el UUID.
+
 ## 1.3.1 · Envío de sólidos a FreeCAD
 
 El banco FreeCAD 1.3.1 recibe las 19 plantillas desde Diseño. La placa perforada conserva sus parámetros y sincronización con IA. Las demás se envían como sólidos STEP en un documento nuevo, con un objeto por sólido. Edita sus cotas en Taller y vuelve a enviarlas.

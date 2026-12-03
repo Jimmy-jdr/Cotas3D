@@ -8,10 +8,10 @@ from urllib.parse import urlsplit
 
 nueva = Path(__file__).resolve().parents[1]
 parser = ArgumentParser(description=__doc__)
-parser.add_argument("anterior", type=Path, help="Carpeta con el index.html de la edición 1.2.x (1 a 5)")
+parser.add_argument("anterior", type=Path, help="Carpeta con el index.html de la edición 1.2.1 a 1.3.5")
 anterior = parser.parse_args().anterior.resolve()
-if not (anterior / "package.json").is_file() or json.loads((anterior / "package.json").read_bytes()).get("version") not in ("1.2.1","1.2.2","1.2.3","1.2.4","1.2.5"):
-    parser.error("Indica la carpeta que contiene el index.html y el package.json de Cotas3D 1.2.x (1 a 5).")
+if not (anterior / "package.json").is_file() or json.loads((anterior / "package.json").read_bytes()).get("version") not in ("1.2.1","1.2.2","1.2.3","1.2.4","1.2.5","1.3.0","1.3.1","1.3.2","1.3.3","1.3.4","1.3.5"):
+    parser.error("Indica la carpeta que contiene el index.html y el package.json de Cotas3D 1.2.1 a 1.3.5.")
 
 
 class Ensayo(BaseHTTPRequestHandler):
@@ -34,7 +34,7 @@ class Ensayo(BaseHTTPRequestHandler):
             return self.send_error(503, "Corte de red de prueba")
         datos = archivo.read_bytes()
         if relativo == "service-worker.js" and edicion in ("rota", "siguiente"):
-            datos = datos.replace(b"1.3.0-", b"1.3.0-siguiente-")
+            datos = datos.replace(b"1.3.6-", b"1.3.6-siguiente-")
         self.responder(datos, mimetypes.guess_type(archivo.name)[0] or "application/octet-stream")
 
     def responder(self, datos, tipo):

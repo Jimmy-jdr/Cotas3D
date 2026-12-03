@@ -7,8 +7,8 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   const cabecera = document.getElementById("conexionCabecera");
   function conectado(activo){cabecera.textContent=activo?"FreeCAD · Conectado":"FreeCAD · Sin conexión";cabecera.dataset.estado=activo?"activa":"inactiva";}
   const llave = "cotas3d-freecad-sesion";
-  let pendiente, reloj, versionBanco, admiteSolidos=false;
-  function capacidades(datos){versionBanco=datos.version;admiteSolidos=datos.envio_solidos===true;}
+  let pendiente, reloj, versionBanco, admiteSolidos=false, parametricas=[];
+  function capacidades(datos){versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;}
   const recuperar=document.getElementById("recuperarCAD");
   async function contrato(accion,id,extra,signal){
     const r=await fetch("http://127.0.0.1:49321/contrato",{
@@ -23,7 +23,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   }
   async function leer(forzar,signal){
     const s=taller.actual();
-    if(!s.pieza_id||s.id!=="placa"||boton.dataset.enviando)return;
+    if(!s.pieza_id||(s.id!=="placa"&&!parametricas.includes(s.id))||boton.dataset.enviando)return;
     const id=s.pieza_id,antes={...s.values};
     const datos=await contrato("leer",id,{},signal);
     if(!forzar&&datos.revision===s.revision_cad)return;
@@ -74,7 +74,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         recordar(clave);
         if(taller){
           capacidades(await r.json());
-          if((versionBanco==="1.2.4"||(versionBanco==="1.2.5"||versionBanco==="1.3.1"))){
+          if((versionBanco==="1.2.4"||(versionBanco==="1.2.5"||["1.3.1","1.3.2","1.3.3","1.3.4","1.3.5","1.3.6"].includes(versionBanco)))){
             try{await leer(false,solicitud.signal);}catch(e){if(!solicitud.signal.aborted)salida.textContent=e.message;}
           }
         }
@@ -121,7 +121,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
       if (!codigo.value.trim()) throw Error("Copia el código del menú Cotas3D de FreeCAD.");
       salida.textContent = "Esperando a FreeCAD…";
       const controller = new AbortController();
-      const plazo = setTimeout(() => controller.abort(), 45000);
+      const plazo = setTimeout(() => controller.abort(), 180000);
       let respuesta;
       try {
         if(taller&&!versionBanco){
@@ -129,7 +129,11 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           if(!estado.ok)throw Error("Comprueba el código de conexión.");
           capacidades(await estado.json());
         }
-        if(JSON.parse(texto).id!=="placa"){
+        const actual=JSON.parse(texto);
+        const grabado=actual.id==="termica"&&actual.values.mark?.trim();
+        if(grabado&&actual.pieza_id&&parametricas.includes(actual.id))
+          throw Error("El banco paramétrico admite el grabado vacío. Conserva el texto en tu JSON o exporta el STEP desde Diseño.");
+        if(actual.id!=="placa"&&(!parametricas.includes(actual.id)||grabado)){
           if(!admiteSolidos) throw Error("Instala el banco FreeCAD 1.3.1 para recibir todas las plantillas.");
           const cuerpo=await taller.step();
           if(disenoActual()!==texto) throw Error("Las cotas han cambiado. Repite el envío.");
@@ -139,7 +143,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           });
           const datos=await r.json();
           if(!r.ok) throw Error(datos.error||"FreeCAD rechazó el sólido.");
-          salida.textContent="Documento "+datos.documento+" · Sólidos recibidos: "+datos.solidos;
+          salida.textContent="Documento "+datos.documento+" · Sólidos recibidos: "+datos.solidos+(datos.pieza_id?" · UUID: "+datos.pieza_id:" · Para compartir con IA, actualiza el banco a 1.3.2.");
           return;
         }
         if(taller&&versionBanco!=="1.2.1"&&versionBanco!=="1.2.0"){

@@ -6,7 +6,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import FreeCAD as App
 import Part
-from cotas3d_catalogo import CAMPOS, PROTOCOLO, ErrorOrden, respuesta, validar
+from cotas3d_catalogo import CAMPOS, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
 from . import modelo
 from .contrato import SCHEMA, PARAM, validar_cotas
 
@@ -22,13 +22,52 @@ def prevision(v):
     return {"envolvente_mm":[v["cols"]*v["pitch"],v["rows"]*v["pitch"],v["height"]],
             "taladros":int(v["cols"]*v["rows"])}
 
-def compartir(doc,ident,v):
+def compartir(doc,ident,v,tipo="placa"):
     hoja=doc.Parametros
-    for attr,val in {"PiezaId":ident,"Cad":"freecad","ContratoCotas":json.dumps(v),"RevisionCotas":"0","DeshacerCotas":"[]","HistorialCotas":"[]"}.items():
+    for attr,val in {"PlantillaContrato":tipo,"PiezaId":ident,"Cad":"freecad","ContratoCotas":json.dumps(v),"RevisionCotas":"0","DeshacerCotas":"[]","HistorialCotas":"[]"}.items():
         hoja.addProperty("App::PropertyString",attr,"Cotas3D")
         setattr(hoja,attr,val)
         hoja.setEditorMode(attr,1)
+    if tipo in ("termica","organizador"):
+        hoja.addProperty("App::PropertyString","OperacionesCotas","Cotas3D")
+        hoja.OperacionesCotas=json.dumps([[o.Name for o in body.Group] for body in doc.findObjects("PartDesign::Body")])
+        hoja.setEditorMode("OperacionesCotas",1)
     doc.recompute()
+
+def compartir_solidos(doc):
+    meta = doc.getObject("Parametros")
+    if meta is not None:
+        if getattr(meta, "Cad", None) == "freecad" and getattr(meta, "PiezaId", None):
+            return meta.PiezaId
+        raise ValueError("Este documento ya contiene parámetros. Abre el documento de sólidos enviado desde Taller.")
+    objetos = list(doc.Objects)
+    if not objetos or any(obj.TypeId != "Part::Feature" or obj.Shape.isNull() or
+                          not obj.Shape.Solids for obj in objetos):
+        raise ValueError("Selecciona el documento de sólidos STEP recibido desde Taller.")
+    doc.openTransaction("Compartir sólidos con la IA")
+    try:
+        meta = doc.addObject("App::DocumentObjectGroup", "Parametros")
+        meta.Label = "Pieza compartida con Cotas3D"
+        meta.Group = objetos
+        for campo, valor in (("Cad","freecad"), ("PiezaId",uuid_nuevo()), ("TipoCotas","solido_step")):
+            meta.addProperty("App::PropertyString", campo, "Cotas3D")
+            setattr(meta, campo, valor)
+            meta.setEditorMode(campo,1)
+        doc.recompute()
+        doc.commitTransaction()
+        return meta.PiezaId
+    except Exception:
+        doc.abortTransaction()
+        raise
+
+def medidas_step(meta):
+    formas = [obj.Shape for obj in meta.Group]
+    if not formas or any(f.isNull() or not f.Solids or not f.isValid() for f in formas):
+        raise ErrorOrden("datos_incoherentes","La pieza compartida carece de sólidos válidos.")
+    cajas=[forma.BoundBox for forma in formas]
+    envolvente=[max(getattr(c,eje+"Max") for c in cajas)-min(getattr(c,eje+"Min") for c in cajas) for eje in ("X","Y","Z")]
+    return {"envolvente_mm":envolvente,"volumen_mm3":sum(f.Volume for f in formas),
+            "solidos":sum(len(f.Solids) for f in formas)}
 
 def medir(doc,v):
     modelo.verificar(doc,"placa",v)
@@ -92,6 +131,13 @@ class Adaptador:
         return [d for d in App.listDocuments().values() if getattr(getattr(d,"Parametros",None),"Cad",None)=="freecad"
                 and getattr(d.Parametros,"PiezaId",None)]
 
+    def activa(self):
+        doc=getattr(App,"ActiveDocument",None)
+        meta=getattr(doc,"Parametros",None)
+        if getattr(meta,"Cad",None)!="freecad" or not getattr(meta,"PiezaId",None):
+            return None
+        return doc
+
     def documento(self,ident):
         docs=[d for d in self.docs() if d.Parametros.PiezaId==ident]
         if not docs:raise ErrorOrden("pieza_desconocida","La pieza indicada no está abierta o compartida.")
@@ -108,8 +154,22 @@ class Adaptador:
             return respuesta(error="regeneracion_fallida",mensaje="No se ha podido abrir el historial. Revisa la carpeta .cotas3d.")
         try:
             if orden.get("protocolo")!=PROTOCOLO:raise ErrorOrden("version_incompatible","El adaptador admite el protocolo 1.0.")
+            from cotas3d_catalogo import SOBRE_PIEZA
+            activa=None
+            if orden.get("destino")=="activo":
+                validar(nombre,args,admitir_activa=True)
+                if nombre not in SOBRE_PIEZA or "pieza_id" in args:
+                    raise ErrorOrden("datos_incoherentes","La orden contiene destinos incompatibles.")
+                activa=self.activa()
+                if activa is None:
+                    raise ErrorOrden("pieza_desconocida","Selecciona en FreeCAD la pestaña del documento compartido que quieres usar.")
+                args={**args,"pieza_id":activa.Parametros.PiezaId}
+                orden={**orden,"argumentos":args}
             validar(nombre,args)
             datos=self.accion(nombre,args)
+            if activa is not None:
+                datos["documento"]=activa.Label
+                datos["pieza_id"]=args["pieza_id"]
             res=respuesta(**datos)
         except ErrorOrden as exc:res=respuesta(error=exc.codigo,mensaje=str(exc))
         except Exception as exc:res=respuesta(error="regeneracion_fallida",mensaje=str(exc))
@@ -119,6 +179,14 @@ class Adaptador:
         except OSError:
             res["aviso"]="No se pudo completar el historial en disco. Los cambios aplicados constan en HistorialCotas del documento."
         return res
+
+    def guardar(self,doc,ident):
+        if doc.FileName:doc.save()
+        else:
+            destino=self.carpeta/"piezas";destino.mkdir(parents=True,exist_ok=True)
+            archivo=destino/(ident+".FCStd")
+            if archivo.exists():raise ErrorOrden("datos_incoherentes","Ya existe un archivo con ese UUID. Ábrelo en FreeCAD.")
+            doc.saveAs(str(archivo))
 
     def accion(self,n,a):
         if n=="listar_plantillas":
@@ -138,9 +206,30 @@ class Adaptador:
             datos=crear_documento(ident,valores,supuestos,a)
             del self.reservas[ident]
             return datos
-        if n=="estado_conexion":return {"conectado":True,"modo_aula":self.modo}
-        if n=="listar_piezas":return {"piezas":[{"pieza_id":d.Parametros.PiezaId,"cad":"freecad","nombre":d.Label} for d in self.docs()]}
+        if n=="estado_conexion":
+            activa=self.activa()
+            return {"conectado":True,"modo_aula":self.modo,"pieza_activa":activa.Parametros.PiezaId if activa else None}
+        if n=="listar_piezas":
+            activa=self.activa()
+            return {"piezas":[{"pieza_id":d.Parametros.PiezaId,"cad":"freecad","nombre":d.Label,
+                               "activa":d==activa} for d in self.docs()]}
         ident=a["pieza_id"];doc=self.documento(ident);h=doc.Parametros
+        tipo=getattr(h,"PlantillaContrato","placa")
+        if tipo in PLANTILLAS_EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
+            from .parametricas import ejecutar
+            return ejecutar(self,n,a,doc,tipo)
+        if getattr(h,"TipoCotas",None)=="solido_step":
+            base={"pieza_id":ident,"cad":"freecad","nombre":doc.Label,"tipo":"solido_step",
+                  "edicion_parametrica":False,"modo_aula":self.modo}
+            if n=="describir_parametros":
+                return {**base,"parametros":{},"mensaje":"Las cotas de este STEP se editan en Taller."}
+            if n not in ("estado_pieza","medir","guardar"):
+                raise ErrorOrden("regla_incumplida","Edita las cotas del sólido en Taller y vuelve a enviarlo.")
+            base["medidas"]=medidas_step(h)
+            if n=="guardar":
+                self.guardar(doc,ident)
+                base["archivo"]=doc.FileName
+            return base
         v=json.loads(h.ContratoCotas);revision=int(h.RevisionCotas)
         if n not in ("simular_cambio","describir_parametros") and modelo.valores_actuales(doc,"placa")!=v:
             raise ErrorOrden("datos_incoherentes","Las cotas nativas han cambiado fuera del contrato. Recupera las cotas compartidas antes de continuar.")
@@ -173,11 +262,6 @@ class Adaptador:
             return {**base,"revision":revision+1,"parametros":externos(nuevo),"medidas":medidas}
         medidas=medir(doc,v)
         if n=="guardar":
-            if doc.FileName:doc.save()
-            else:
-                destino=self.carpeta/"piezas";destino.mkdir(parents=True,exist_ok=True)
-                archivo=destino/(ident+".FCStd")
-                if archivo.exists():raise ErrorOrden("datos_incoherentes","Ya existe un archivo con ese UUID. Ábrelo en FreeCAD.")
-                doc.saveAs(str(archivo))
+            self.guardar(doc,ident)
             return {**base,"archivo":doc.FileName,"medidas":medidas}
         return {**base,"plantilla":"placa","parametros":externos(v),"medidas":medidas,"modo_aula":self.modo}

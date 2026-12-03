@@ -15,7 +15,14 @@ class Importar:
         ruta,_=QtWidgets.QFileDialog.getOpenFileName(Gui.getMainWindow(),"Importar diseño Cotas3D","","Diseños Cotas3D (*.json)")
         if ruta:
             try:
-                modelo.importar(ruta)
+                from cotas3d_catalogo import REGENERABLES
+                from .contrato import leer
+                compartida=False
+                if leer(ruta)[0] in REGENERABLES:
+                    eleccion,ok=QtWidgets.QInputDialog.getItem(Gui.getMainWindow(),"Importar diseño","Tipo de modelo",["Para edición con IA","Importación clásica"],0,False)
+                    if not ok:return
+                    compartida=eleccion=="Para edición con IA"
+                modelo.importar(ruta,compartida=compartida)
                 Gui.activeDocument().activeView().viewAxonometric()
                 Gui.activeDocument().activeView().fitAll()
             except Exception as exc:

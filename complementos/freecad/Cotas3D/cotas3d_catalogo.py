@@ -4,6 +4,123 @@ import uuid
 PROTOCOLO = "1.0"
 CAMPOS = {"columnas":"cols", "filas":"rows", "paso_mm":"pitch", "taladro_mm":"bore",
           "avellanado_mm":"sink", "altura_mm":"height"}
+ARANDELA = {"diametro_exterior_mm":"outer","taladro_mm":"bore","altura_mm":"height"}
+TERMICA = {"largo_placa_mm":"boardL","ancho_placa_mm":"boardW","alto_placa_mm":"boardH",
+    "altura_apoyo_mm":"stand","largo_sensor_mm":"sensorL","ancho_sensor_mm":"sensorW",
+    "alto_sensor_mm":"sensorH","pared_mm":"wall","holgura_mm":"gap","camara_aire_mm":"air",
+    "paso_hilos_mm":"pass","ancho_usb_mm":"usbW","alto_usb_mm":"usbH","centro_usb_mm":"usbZ",
+    "descentrado_usb_mm":"usbY","paso_exterior":"gland","diametro_pasacables_mm":"glandD",
+    "rejilla":"grille","abertura_mm":"opening","cierre":"fasten","taladro_inserto_mm":"pilotD",
+    "profundidad_inserto_mm":"pilotL","fijacion":"mount","grabado":"mark"}
+PLANTILLAS_EDITABLES = {"placa":CAMPOS,"arandela":ARANDELA,"termica":TERMICA}
+DIMENSIONES = {"largo_mm":"length","ancho_mm":"width","altura_mm":"height"}
+PLANTILLAS_EDITABLES.update({
+    "casquillo":ARANDELA,
+    "hex":{"entre_caras_mm":"flat","taladro_mm":"bore","altura_mm":"height"},
+    "viga":DIMENSIONES,
+    "puente":{"luz_mm":"span","altura_mm":"height","angulo_grados":"angle"},
+    "abrazadera":{"diametro_tubo_mm":"tube","ancho_axial_mm":"width","pared_mm":"wall","holgura_mm":"gap"},
+    "organizador":{**DIMENSIONES,"pared_mm":"wall","columnas":"cols","filas":"rows"}})
+REGENERABLES = {
+  "escuadra": {
+    "largo_mm": "length",
+    "ancho_mm": "width",
+    "altura_mm": "height",
+    "pared_mm": "wall",
+    "ancho_coliso_mm": "slot"
+  },
+  "carril": {
+    "ancho_carril_mm": "rail",
+    "espesor_ala_mm": "lip",
+    "holgura_mm": "gap",
+    "brazo_mm": "arm",
+    "patilla_mm": "spring",
+    "solape_mm": "catch",
+    "ancho_mm": "width"
+  },
+  "bisagra": {
+    "altura_mm": "height",
+    "ancho_hoja_mm": "leaf",
+    "diametro_eje_mm": "pin",
+    "pared_mm": "wall",
+    "holgura_mm": "gap"
+  },
+  "corredera": {
+    "largo_mm": "length",
+    "ancho_mm": "width",
+    "altura_mm": "height",
+    "pared_mm": "wall",
+    "holgura_mm": "gap"
+  },
+  "caja": {
+    "largo_mm": "length",
+    "ancho_mm": "width",
+    "altura_mm": "height",
+    "pared_mm": "wall",
+    "holgura_mm": "gap",
+    "cierre": "closure",
+    "tornillo": "screw",
+    "inserto": "insert",
+    "diametro_inserto_mm": "insertD",
+    "largo_inserto_mm": "insertL",
+    "ventilacion": "vent",
+    "fijacion": "mount",
+    "soportes_placa": "pcb",
+    "paso_x_mm": "pitchX",
+    "paso_y_mm": "pitchY",
+    "altura_apoyo_mm": "stand",
+    "piloto_mm": "pilot",
+    "ancho_ventana_mm": "window",
+    "alto_ventana_mm": "windowH"
+  },
+  "engranaje": {
+    "modulo_mm": "module",
+    "dientes_pinon": "teeth",
+    "dientes_rueda": "mate",
+    "angulo_presion": "pressure",
+    "juego_mm": "lash",
+    "altura_mm": "height",
+    "diametro_eje_mm": "shaft",
+    "alojamiento": "key",
+    "ancho_chaveta_mm": "keyW",
+    "profundidad_chaveta_mm": "keyD"
+  },
+  "garita": {
+    "diametro_plato_mm": "dia",
+    "numero_platos": "count",
+    "paso_vertical_mm": "spacing",
+    "desnivel_mm": "skirt",
+    "espesor_plato_mm": "thick",
+    "diametro_varilla_mm": "rod"
+  },
+  "carcasa": {
+    "pared_mm": "wall",
+    "holgura_mm": "gap",
+    "margen_mm": "margin",
+    "altura_apoyo_mm": "stand",
+    "piloto_mm": "pilot",
+    "reserva_superior_mm": "headroom",
+    "cierre": "closure",
+    "tornillo": "screw",
+    "inserto": "insert",
+    "diametro_inserto_mm": "insertD",
+    "largo_inserto_mm": "insertL",
+    "ventilacion": "vent",
+    "fijacion": "mount"
+  },
+  "llavero": {
+    "inscripcion": "text",
+    "acabado": "mode",
+    "tamano_letra_mm": "font",
+    "altura_mm": "height",
+    "profundidad_mm": "depth"
+  },
+  "calibre": {
+    "altura_mm": "height"
+  }
+}
+PLANTILLAS_EDITABLES.update(REGENERABLES)
+TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {
     "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",
     "crear_pieza":"Crea una placa nativa. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, también largo_mm y ancho_mm. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
@@ -19,12 +136,17 @@ DESCRIPCIONES = {
 }
 DESCUBRIR = {"estado_conexion","listar_piezas","listar_plantillas"}
 
-def esquema(nombre):
+SOBRE_PIEZA = set(DESCRIPCIONES) - DESCUBRIR - {"crear_pieza"}
+
+def esquema(nombre, admitir_activa=False):
     props = {"cad":{"type":"string","enum":["freecad"]}}
     obligatorios = ["cad"]
     if nombre not in DESCUBRIR:
         props["pieza_id"] = {"type":"string","format":"uuid"}
-        obligatorios.append("pieza_id")
+        if admitir_activa and nombre in SOBRE_PIEZA:
+            props["pieza_id"]["description"]="Opcional. Omite para usar el documento compartido activo de FreeCAD en esta orden. Indícalo solo para una pieza explícitamente identificada."
+        else:
+            obligatorios.append("pieza_id")
     if nombre == "crear_pieza":
         props["plantilla"]={"type":"string","enum":["placa"]}
         props["parametros"]={"type":"object","additionalProperties":False,"properties":{
@@ -34,9 +156,9 @@ def esquema(nombre):
         obligatorios.extend(["plantilla","parametros"])
     if nombre == "simular_cambio":
         props["cambios"] = {"type":"object","minProperties":1,"additionalProperties":False,
-                            "properties":{k:{"type":"number"} for k in CAMPOS}}
+                            "properties":{k:{"type":"integer" if k in ("columnas","filas","angulo_grados","numero_platos","dientes_pinon","dientes_rueda") else ("number" if k.endswith("_mm") else "string")} for k in TODOS}}
         props["supuestos"] = {"type":"object","additionalProperties":False,"properties":{
-            k:{"type":"string","minLength":1} for k in CAMPOS}}
+            k:{"type":"string","minLength":1} for k in TODOS}}
         obligatorios.append("cambios")
     if nombre == "aplicar_cambio":
         props["simulacion_id"] = {"type":"string","format":"uuid"}
@@ -47,7 +169,7 @@ def esquema(nombre):
     return {"type":"object","properties":props,"required":obligatorios,"additionalProperties":False}
 
 def herramientas():
-    return [{"name":n,"description":d,"inputSchema":esquema(n),"annotations":{
+    return [{"name":n,"description":d+(" Para «esta pieza» omite pieza_id en cada llamada, incluso al cambiar de pestaña. Evita reutilizar el UUID anterior o pedírselo al usuario." if n in SOBRE_PIEZA else ""),"inputSchema":esquema(n,admitir_activa=True),"annotations":{
         "readOnlyHint":n not in ("crear_pieza","aplicar_cambio","deshacer","guardar"),"openWorldHint":False}}
         for n,d in DESCRIPCIONES.items()]
 
@@ -59,10 +181,10 @@ class ErrorOrden(ValueError):
 def respuesta(**datos):
     return {"protocolo":PROTOCOLO,"cad":"freecad",**datos}
 
-def validar(nombre,args):
+def validar(nombre,args,admitir_activa=False):
     if nombre not in DESCRIPCIONES or not isinstance(args,dict):
         raise ErrorOrden("datos_incoherentes","Herramienta o argumentos desconocidos.")
-    s = esquema(nombre)
+    s = esquema(nombre,admitir_activa)
     for k in s["required"]:
         if k not in args:
             raise ErrorOrden("faltan_datos","Falta "+k+".")

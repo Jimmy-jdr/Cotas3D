@@ -4,6 +4,7 @@ import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
+import {PROJECT} from "../js/config.js";
 import {templates} from "../js/templates.js";
 import {readDesign, sample} from "../js/interchange.js";
 import {drawQR, shareURL, sharedState} from "../js/sharing.js";
@@ -30,4 +31,4 @@ for (const plantilla of templates) {
   assert.equal(shareURL(estado, origen), enlace);
   assert.deepEqual(matrizQR(drawQR, enlace), matrizQR(anterior.drawQR, enlace));
 }
-console.log(edicion + " → 1.3.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados.");
+console.log(edicion + " → " + PROJECT.version + ": 19 archivos JSON, 19 enlaces y 19 matrices QR verificados.");

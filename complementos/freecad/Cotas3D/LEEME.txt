@@ -1,3 +1,7 @@
+1.3.6 · Instala Node.js 22 o superior para las diez nuevas plantillas. Para editar la pieza activa, abre Guia-IA.html.
+
+Versión 1.3.3. Para editar la caja ESP32 sin grabado y la arandela, instala el banco y el servidor MCP de esta edición. Consulta Guia-IA.html.
+
 Cotas3D 1.2.5 · FreeCAD 1.2.5
 Abre compatibilidad.html para consultar plantillas, limitaciones y ensayos.
 Cotas3D para FreeCAD | 1.2.5 | PWA 1.2.5

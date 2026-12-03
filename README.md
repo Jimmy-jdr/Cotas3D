@@ -2,9 +2,9 @@
 
 Cotas3D permite dimensionar 19 piezas paramétricas, inspeccionar sus sólidos y preparar archivos para fabricación. El alumnado trabaja en milímetros y puede conservar las cotas en JSON. [Abrir el Taller](https://jimmy-jdr.github.io/Cotas3D/)
 
-## Enviar a FreeCAD
+## Editar la pieza activa con Claude
 
-El banco FreeCAD 1.3.1 recibe las 19 plantillas desde Diseño. La placa perforada conserva sus parámetros y sincronización con IA. Las demás se envían como sólidos STEP en un documento nuevo, con un objeto por sólido. Edita sus cotas en Taller y vuelve a enviarlas. [Descargar el banco](descargas/Cotas3D-FreeCAD-1.3.1.zip).
+Selecciona el documento compartido en FreeCAD y pide a Claude cambiar una cota. Las 19 plantillas admiten edición en su modalidad paramétrica. Las diez incorporaciones requieren Node.js en el equipo de FreeCAD. [Práctica ilustrada](intercambio/edicion-1.3.6.html) · [Instalación y publicación](PUBLICAR-1.3.6.md)
 
 ## Empezar en clase
 
@@ -18,7 +18,7 @@ Abre **Taller → Inicio → Abrir ejemplo**. En Inicio puedes filtrar las 19 pl
 
 Activa **Modo ejercicio** en la cabecera para trabajar con los retos y ocultar los resultados durante la actividad.
 
-[Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Informe 1.3.0](intercambio/informe-1.3.0.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.0.md)
+[Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Pruebas de la 1.3.6](intercambio/informe-1.3.6.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.6.md)
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr) · [CC BY-NC-ND 4.0](licenses/licencia.html) · jimmy.jdr112@gmail.com
 

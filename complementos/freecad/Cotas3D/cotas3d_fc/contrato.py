@@ -12,6 +12,9 @@ PARAM = {'length':'Largo', 'width':'Ancho', 'height':'Altura', 'outer':'Diametro
 
 PARAM.update({'boardL': 'LongitudPCB', 'boardW': 'AnchoPCB', 'boardH': 'AlturaPCB', 'sensorL': 'LargoSensor', 'sensorW': 'AnchoSensor', 'sensorH': 'AlturaSensor', 'air': 'CamaraAire', 'usbW': 'AnchoUSB', 'usbH': 'AltoUSB', 'usbZ': 'NivelUSB', 'usbY': 'DescentroUSB', 'glandD': 'DiametroPasacables', 'opening': 'Abertura', 'pilotD': 'PilotoInserto', 'pilotL': 'ProfundidadInserto', 'pass': 'PasoHilos'})
 
+NOMBRES.update(llavero="Placa identificativa",calibre="Galga de holguras")
+PARAM.update(font="TamanoLetra",depth="ProfundidadTexto")
+
 def numero(v):
     return type(v) is int or (type(v) is float and math.isfinite(v))
 
@@ -72,7 +75,7 @@ def validar_cotas(pieza,v):
     if pieza=='garita' and v['spacing']<=v['thick']+v['skirt']+.8:
         raise ValueError('El paso debe dejar ventilación entre platos.')
     if pieza=='engranaje':
-        if v['key']=='Eje en D':raise ValueError('El perfil de eje en D está pendiente. No se ha generado geometría.')
+        if v['key']=='Eje en D' and v['keyD']>=v['shaft']/2:raise ValueError('El plano D debe ser menor que el radio del eje.')
         z=min(v['mate'],v['teeth'])
         if z<math.ceil(2/math.sin(math.radians(float(v['pressure'])))**2-1e-9) or v['shaft']/2+(v['keyD'] if v['key']=='Chavetero' else 0)+1>=v['module']*(z/2-1.25):
             raise ValueError('Comprueba los dientes y el material alrededor del eje.')
