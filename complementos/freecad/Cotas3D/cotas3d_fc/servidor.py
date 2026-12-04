@@ -1,5 +1,7 @@
 """Transporte local de la conexión de Taller. No importa módulos CAD."""
-from cotas3d_catalogo import PLANTILLAS_EDITABLES
+from cotas3d_catalogo import PLANTILLAS_EDITABLES, REGENERABLES
+from .node import detectar
+from .preferencias import recordado
 import hmac
 import json
 import queue
@@ -37,7 +39,7 @@ class Peticion(BaseHTTPRequestHandler):
         self.connection.settimeout(8)
 
     def permitido(self):
-        return (self.path in ("/solido", "/placa", "/estado", "/contrato") and self.headers.get("Origin") == ORIGEN and
+        return (self.path in ("/solido", "/placa", "/estado", "/contrato", "/emparejar") and self.headers.get("Origin") == ORIGEN and
                 self.headers.get("Host") == "127.0.0.1:"+str(self.server.server_port))
 
     def responder(self, estado, contenido):
@@ -68,12 +70,23 @@ class Peticion(BaseHTTPRequestHandler):
             return self.encolar(None)
         if self.path != "/estado" or not self.permitido():
             return self.responder(403, {"error":"Origen o destino incorrecto."})
-        if not self.autorizada(self.server.clave):
+        if not self.taller_autorizado():
             return self.responder(401, {"error":"Introduce el código de la sesión actual."})
-        self.responder(200, {"conexion":"activa","version":"1.3.6","parametricas":list(PLANTILLAS_EDITABLES),"envio_solidos":True})
+        estado = detectar()
+        disponibles = [p for p in PLANTILLAS_EDITABLES if estado["ok"] or p not in REGENERABLES]
+        self.responder(200, {"conexion":"activa","version":"1.3.7","parametricas":disponibles,
+                             "requieren_node":list(REGENERABLES),"node_ok":estado["ok"],
+                             "node_version":estado["version"],"envio_solidos":True,"emparejamiento":True})
 
     def autorizada(self, clave):
         return hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer "+clave).encode())
+
+    def credencial(self):
+        valor=self.headers.get("Authorization","")
+        return valor[7:] if valor.startswith("Bearer ") else ""
+
+    def taller_autorizado(self):
+        return self.autorizada(self.server.clave) or recordado(self.credencial())
 
     def do_POST(self):
         if self.path == "/orden":
@@ -81,10 +94,16 @@ class Peticion(BaseHTTPRequestHandler):
                 return self.responder(403,{"error":"sin_conexion","mensaje":"Acceso reservado al cliente local."})
             clave=self.server.edicion
         else:
-            if self.path not in ("/placa","/contrato","/solido") or not self.permitido():
+            if self.path not in ("/placa","/contrato","/solido","/emparejar") or not self.permitido():
                 return self.responder(403, {"error":"Origen o destino incorrecto."})
-            clave=self.server.clave
-        if not clave or not self.autorizada(clave):
+            clave=self.credencial()
+        if self.path=="/orden":
+            autorizado=bool(clave) and self.autorizada(clave)
+        elif self.path=="/emparejar":
+            autorizado=self.autorizada(self.server.clave)
+        else:
+            autorizado=self.taller_autorizado()
+        if not autorizado:
             return self.responder(401,{"error":"sin_conexion","mensaje":"Introduce el código vigente o autoriza la edición IA."})
         if self.path == "/solido":
             try:
@@ -111,7 +130,7 @@ class Peticion(BaseHTTPRequestHandler):
     def encolar(self, datos, clave=None):
         tarea = Trabajo(datos)
         tarea.ruta = self.path
-        tarea.permiso = clave if self.path=="/orden" else None
+        tarea.permiso = clave
         try:
             self.server.cola.put_nowait(tarea)
         except queue.Full:

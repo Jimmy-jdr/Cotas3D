@@ -37,3 +37,25 @@ assert b'Access-Control-Allow-Origin:' not in procesar(origen='https://otro.exam
 assert b'400 Bad Request' in procesar(body=b'x')
 assert b'400 Bad Request' in procesar(body=b'x'*100001)
 print('HTTP: envío, preflight, autenticación, origen, destino, ruta, formato y tamaño comprobados sobre streams.')
+
+from unittest.mock import patch
+for disponible in (False,True):
+    version="v22.1.0" if disponible else None
+    with patch("cotas3d_fc.servidor.detectar",return_value=dict(ok=disponible,version=version)):
+        raw=procesar("GET",ruta="/estado")
+        estado=json.loads(raw.split(b"\r\n\r\n")[1])
+        assert estado["node_ok"] is disponible and estado["node_version"]==version
+        assert ("caja" in estado["parametricas"])==disponible
+        assert len(estado["parametricas"])==(19 if disponible else 9)
+        assert len(estado["requieren_node"])==10 and "termica" in estado["parametricas"]
+print("Estado autenticado: 19 plantillas con Node y nueve sin Node.")
+
+# Una sesión de Taller puede solicitar un alta. Una credencial persistente
+# funciona en Taller, pero no da permiso para dar de alta perfiles adicionales.
+with patch("cotas3d_fc.servidor.recordado",side_effect=lambda s:s=="perfil-valido"):
+    assert b"200 OK" in procesar("GET",ruta="/estado",clave="perfil-valido")
+    assert b"200 OK" in procesar(clave="perfil-valido")
+    assert b"401 Unauthorized" in procesar(ruta="/emparejar",clave="perfil-valido")
+    assert b"200 OK" in procesar(ruta="/emparejar",clave="prueba")
+    assert b"403 Forbidden" in procesar(ruta="/emparejar",origen="https://otro.example")
+print("Las autorizaciones de navegador se mantienen separadas del alta de perfiles.")

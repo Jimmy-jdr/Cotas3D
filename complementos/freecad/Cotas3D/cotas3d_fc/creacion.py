@@ -5,13 +5,13 @@ import tempfile
 from datetime import datetime, timezone
 from fractions import Fraction
 from pathlib import Path
-from cotas3d_catalogo import CAMPOS, ErrorOrden
+from cotas3d_catalogo import CAMPOS, ErrorOrden, PLANTILLAS_EDITABLES, campos_creacion
 from .contrato import numero
 
 def resolver(a,modo):
     from .reglas_placa import validar_placa, LIMITES
     if a["plantilla"]!="placa":
-        raise ErrorOrden("datos_incoherentes","La plantilla de creación disponible es placa.")
+        return resolver_plantilla(a,modo)
     p=a["parametros"]
     if not isinstance(p,dict) or set(p)-set(CAMPOS)-{"largo_mm","ancho_mm"}:
         raise ErrorOrden("datos_incoherentes","Revisa los nombres de los parámetros.")
@@ -52,6 +52,35 @@ def resolver(a,modo):
     if faltan:raise ErrorOrden("faltan_datos","Indica o confirma: "+", ".join(faltan)+".")
     return validar_placa({interno:p[k] for k,interno in CAMPOS.items()}),sup
 
+def resolver_plantilla(a,modo):
+    from .contrato import distribucion
+    from .parametricas import comprobar
+    tipo=a["plantilla"]
+    if not isinstance(tipo,str) or tipo not in PLANTILLAS_EDITABLES:
+        raise ErrorOrden("datos_incoherentes","Plantilla desconocida.")
+    campos=campos_creacion(tipo)
+    p=a["parametros"]
+    sup=a.get("supuestos",{})
+    if not isinstance(p,dict) or set(p)-set(campos):
+        raise ErrorOrden("datos_incoherentes","Revisa los nombres de los parámetros de "+tipo+".")
+    if not isinstance(sup,dict) or set(sup)-set(p) or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
+        raise ErrorOrden("datos_incoherentes","Explica cada supuesto con el nombre de la cota enviada.")
+    p=dict(p);sup=dict(sup)
+    faltan=[k for k in campos if k not in p]
+    if modo=="preguntar" and (faltan or sup):
+        raise ErrorOrden("faltan_datos","Indica o confirma: "+", ".join(faltan+list(sup))+".")
+    for k in faltan:
+        if k=="componentes":
+            p[k]=json.loads(Path(__file__).with_name("componentes-ejemplo.json").read_text(encoding="utf-8"))
+            sup[k]="Se propone la disposición del ejemplo oficial de carcasa."
+        else:
+            p[k]=campos[k]["default"]
+            sup[k]="Valor nominal del esquema de la plantilla: "+str(p[k])
+    v={alias:p[k] for k,alias in PLANTILLAS_EDITABLES[tipo].items()}
+    if tipo=="carcasa":
+        v["Distribucion"]=distribucion({"placements":p["componentes"]})
+    return comprobar(tipo,v),sup
+
 def ejemplo_placa():
     ruta=Path(__file__).resolve().parents[1]/"ejemplos"/"placa.json"
     return json.loads(ruta.read_text(encoding="utf-8"))
@@ -61,25 +90,36 @@ def crear_documento(ident,v,supuestos,peticion):
     from . import modelo
     from .adaptador import compartir, medir, externos
     diseno=ejemplo_placa()
-    diseno.update(values=v,pieza_id=ident,cad="freecad",revision_cad=0)
+    tipo=peticion["plantilla"]
+    diseno.update(id=tipo,values={k:x for k,x in v.items() if k!="Distribucion"},pieza_id=ident,cad="freecad",revision_cad=0)
+    if tipo=="carcasa":diseno["placements"]=json.loads(v["Distribucion"])
+    diseno["origen"]="creacion_cad"
+    serializado=json.dumps(diseno,separators=(",",":"),ensure_ascii=False).encode("utf-8")
+    if len(serializado)>9000:
+        raise ErrorOrden("datos_incoherentes","La distribución supera el tamaño del enlace de Taller. Reduce los datos de los componentes.")
+    contenido=base64.urlsafe_b64encode(serializado).decode().rstrip("=")
+    parametros={k:v[alias] for k,alias in PLANTILLAS_EDITABLES[tipo].items()}
     with tempfile.TemporaryDirectory() as carpeta:
         ruta=Path(carpeta)/"placa.json"
         ruta.write_text(json.dumps(diseno),encoding="utf-8")
-        doc=modelo.importar(ruta)
+        doc=modelo.importar(ruta) if tipo=="placa" else modelo.importar(ruta,compartida=True)
     try:
-        compartir(doc,ident,v)
-        medidas=medir(doc,v)
+        if tipo=="placa":
+            compartir(doc,ident,v)
+            medidas=medir(doc,v)
+        else:
+            from . import parametricas
+            compartir(doc,ident,v,tipo)
+            medidas=parametricas.medir(doc,tipo,v)
         doc.Parametros.HistorialCotas=json.dumps([{"fecha":datetime.now(timezone.utc).isoformat(),
-            "peticion":{"herramienta":"crear_pieza",**peticion},"aplicado":externos(v),
+            "peticion":{"herramienta":"crear_pieza",**peticion},"aplicado":parametros,
             "supuestos":supuestos,"medidas":medidas,"revision":0}],ensure_ascii=False)
         if App.GuiUp:
             import FreeCADGui as Gui
             vista=Gui.getDocument(doc.Name).activeView()
             vista.viewAxonometric()
             vista.fitAll()
-        diseno["origen"]="creacion_cad"
-        contenido=base64.urlsafe_b64encode(json.dumps(diseno,separators=(",",":")).encode()).decode().rstrip("=")
-        return {"pieza_id":ident,"plantilla":"placa","revision":0,"parametros":externos(v),
+        return {"pieza_id":ident,"plantilla":tipo,"revision":0,"parametros":parametros,
                 "medidas":medidas,"supuestos":supuestos,"enlace_taller":"https://jimmy-jdr.github.io/Cotas3D/#d1="+contenido}
     except Exception:
         App.closeDocument(doc.Name)

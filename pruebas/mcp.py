@@ -28,6 +28,7 @@ hoja = SimpleNamespace(Columnas=3, Filas=2, Paso=medida(15), DiametroTaladro=med
                        DiametroAvellanado=medida(8), Altura=medida(4))
 forma = SimpleNamespace(BoundBox=SimpleNamespace(XLength=45,YLength=30,ZLength=4),
                         Volume=4900, Solids=[1], isNull=lambda:False,isValid=lambda:True)
+forma.optimalBoundingBox=lambda triangular:forma.BoundBox
 doc = SimpleNamespace(Label="Ejemplo", Parametros=hoja,Cuerpo=SimpleNamespace(Shape=forma))
 with tempfile.TemporaryDirectory() as carpeta:
     servidor = Local(0)

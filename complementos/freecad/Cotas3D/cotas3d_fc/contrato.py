@@ -1,6 +1,7 @@
 """Contrato 1.0.8/1.1.x, independiente del CAD. Longitudes en mm."""
 import json
 import math
+import re
 from pathlib import Path
 
 SCHEMA = json.loads(Path(__file__).with_name('design-1.schema.json').read_text(encoding='utf8'))
@@ -69,6 +70,12 @@ def validar_cotas(pieza,v):
     for k,rule in reglas['properties'].items():
         if k not in v: raise ValueError(f'Falta values.{k}.')
         revisar(v[k],rule,'values.'+k)
+    if pieza=="llavero":
+        texto=v["text"]
+        if not isinstance(texto,str) or not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}",texto) or not texto.strip():
+            raise ValueError("La inscripción debe tener de 1 a 12 letras, números, espacios o guiones y algún carácter visible.")
+        if v["mode"]=="Grabado" and v["depth"]>=v["height"]:
+            raise ValueError("El grabado debe ser menos profundo que el espesor.")
     if pieza=='termica':
         if not isinstance(v['mark'],str) or v['mark'].strip():raise ValueError('El grabado térmico está pendiente de reconstrucción fiel.')
         if v['stand']+v['usbZ']-v['usbH']/2<.8:raise ValueError('La ventana USB invade el fondo.')

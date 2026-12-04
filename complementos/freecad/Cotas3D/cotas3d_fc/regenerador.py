@@ -1,7 +1,8 @@
 """Regeneración por contrato con el motor publicado del Taller, sin macros."""
+from .medicion import envolvente
 import json
 import hashlib
-import shutil
+from .node import detectar
 import subprocess
 import tempfile
 from functools import lru_cache
@@ -15,19 +16,20 @@ def calcular(tipo, valores):
 
 @lru_cache(maxsize=4)
 def generar(tipo, contenido):
-    node = shutil.which("node") or next((p for p in ("/opt/homebrew/bin/node","/usr/local/bin/node") if Path(p).is_file()),None)
-    if not node:
-        raise ErrorOrden("regeneracion_fallida","Instala Node.js 22 o superior y reinicia FreeCAD.")
+    estado = detectar()
+    if not estado["ok"]:
+        raise ErrorOrden("regeneracion_fallida",estado["detalle"])
+    node = estado["ruta"]
     valores=json.loads(contenido)
     diseno=dict(schema=1,units="mm",templateRevision=1,id=tipo,values=valores,plate="X1 / P1",bed=[256,256,256],rotation=0,tolerance=.2,nozzle=.4,layer=.2,material="PLA")
     if tipo=="carcasa":diseno["placements"]=json.loads(valores.pop("Distribucion"))
     with tempfile.TemporaryDirectory() as carpeta:
         ruta=Path(carpeta)
-        proceso=subprocess.run([node,str(MOTOR)],input=json.dumps(diseno),text=True,cwd=ruta,capture_output=True,timeout=140)
+        proceso=subprocess.run([node,str(MOTOR)],input=json.dumps(diseno),encoding="utf-8",cwd=ruta,capture_output=True,timeout=140)
         if proceso.returncode:
             detalle=proceso.stderr.strip().splitlines()
             raise ErrorOrden("regla_incumplida",detalle[-1] if detalle else "El motor no pudo construir la pieza.")
-        return json.loads((ruta/"medidas.json").read_text()),(ruta/"pieza.step").read_bytes()
+        return json.loads((ruta/"medidas.json").read_text(encoding="utf-8")),(ruta/"pieza.step").read_bytes()
 
 def prevision(tipo,v):
     partes,_=calcular(tipo,v)
@@ -76,7 +78,7 @@ def verificar(forma,tipo,v):
     for p in referencia:
         encontrado=None
         for indice,s in enumerate(disponibles):
-            b=s.optimalBoundingBox(False)
+            b=envolvente(s)
             limites=[b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax]
             if max(abs(x-y) for x,y in zip(limites,sum(p["boundsMm"],[])))<=.01 and abs(s.Volume-p["volumeMm3"])<=max(.01,p["volumeMm3"]*1e-5):
                 encontrado=indice
@@ -84,5 +86,5 @@ def verificar(forma,tipo,v):
         if encontrado is None:raise ValueError("Medidas fuera de tolerancia en "+p["name"])
         disponibles.pop(encontrado)
         cuerpos.append({"nombre":p["name"],"envolvente_mm":[b.XLength,b.YLength,b.ZLength],"volumen_mm3":s.Volume})
-    b=forma.optimalBoundingBox(False)
+    b=envolvente(forma)
     return {"solidos":len(cuerpos),"envolvente_mm":[b.XLength,b.YLength,b.ZLength],"volumen_mm3":forma.Volume,"cuerpos":cuerpos}

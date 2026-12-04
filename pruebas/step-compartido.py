@@ -6,6 +6,7 @@ from uuid import UUID
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"complementos/freecad/Cotas3D"))
 docs={}
 forma=NS(BoundBox=NS(XMin=0,YMin=0,ZMin=0,XMax=4,YMax=3,ZMax=2),Solids=[1],Volume=24,isNull=lambda:False,isValid=lambda:True)
+forma.optimalBoundingBox=lambda triangular:forma.BoundBox
 def compuesto(formas):
     assert formas == [forma,forma]
     return NS(Solids=[1,2],BoundBox=NS(XLength=8,YLength=3,ZLength=2))

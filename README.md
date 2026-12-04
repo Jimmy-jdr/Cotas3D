@@ -2,9 +2,13 @@
 
 Cotas3D permite dimensionar 19 piezas paramétricas, inspeccionar sus sólidos y preparar archivos para fabricación. El alumnado trabaja en milímetros y puede conservar las cotas en JSON. [Abrir el Taller](https://jimmy-jdr.github.io/Cotas3D/)
 
+## Publicar y actualizar el ordenador
+
+La versión 1.3.7 se distribuye con el banco FreeCAD, el MCP, las guías de aula y un lanzador de escritorio. [Guía de publicación y actualización](PUBLICAR-1.3.7.md) · [Actualizador para Windows y macOS](intercambio/actualizar-1.3.7.html)
+
 ## Editar la pieza activa con Claude
 
-Selecciona el documento compartido en FreeCAD y pide a Claude cambiar una cota. Las 19 plantillas admiten edición en su modalidad paramétrica. Las diez incorporaciones requieren Node.js en el equipo de FreeCAD. [Práctica ilustrada](intercambio/edicion-1.3.6.html) · [Instalación y publicación](PUBLICAR-1.3.6.md)
+Selecciona el documento compartido en FreeCAD y pide a Claude cambiar una cota. Las 19 plantillas admiten edición en su modalidad paramétrica. Las diez incorporaciones requieren Node.js en el equipo de FreeCAD. [Práctica ilustrada](intercambio/edicion-1.3.6.html) · [Instalación y publicación](PUBLICAR-1.3.7.md)
 
 ## Empezar en clase
 
@@ -18,7 +22,7 @@ Abre **Taller → Inicio → Abrir ejemplo**. En Inicio puedes filtrar las 19 pl
 
 Activa **Modo ejercicio** en la cabecera para trabajar con los retos y ocultar los resultados durante la actividad.
 
-[Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Pruebas de la 1.3.6](intercambio/informe-1.3.6.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.6.md)
+[Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Pruebas de la 1.3.6](intercambio/informe-1.3.6.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.7.md)
 
 © 2026 Jaime Díaz Rodríguez (Jimmy-jdr) · [CC BY-NC-ND 4.0](licenses/licencia.html) · jimmy.jdr112@gmail.com
 

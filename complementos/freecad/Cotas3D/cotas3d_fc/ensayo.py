@@ -1,4 +1,5 @@
 """Ensayo dentro de FreeCAD. Cierra únicamente los documentos creados aquí."""
+from .medicion import envolvente
 import json
 import platform
 import tempfile
@@ -47,7 +48,7 @@ def ejecutar(destino):
             else:
                 medidas=referencias[archivo.name]
                 ref=medidas["volumen"]
-                b=doc.Cuerpo.Shape.BoundBox
+                b=envolvente(doc.Cuerpo.Shape)
                 if max(abs(x-y) for x,y in zip((b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax),sum(medidas["envolvente"],[])))>.001:
                     raise ValueError("Envolvente distinta de la referencia PWA.")
                 if abs(ref-vol)>max(.01,ref*1e-5):
@@ -101,7 +102,7 @@ def probar_placa(destino):
             if reales != valores or abs(reales["pitch"] - paso) > 1e-8:
                 raise ValueError("Los parámetros leídos difieren de los previstos.")
             volumen = verificar(doc, pieza, reales)
-            caja = doc.Cuerpo.Shape.BoundBox
+            caja = envolvente(doc.Cuerpo.Shape)
             medidas = [caja.XLength, caja.YLength, caja.ZLength]
             if any(abs(a-b) > .001 for a,b in zip(medidas,[3*paso,2*paso,4])):
                 raise ValueError("La placa no tiene las dimensiones previstas.")

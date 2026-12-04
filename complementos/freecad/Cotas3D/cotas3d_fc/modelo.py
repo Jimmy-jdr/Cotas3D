@@ -1,4 +1,5 @@
 """Recetas nativas para FreeCAD 1.1, en milímetros."""
+from .medicion import envolvente
 from .operaciones import AMPLIADAS, contrastar
 import math
 import FreeCAD as App
@@ -129,7 +130,7 @@ def verificar(doc,pieza,v):
             shape=body.Shape
             if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1:
                 raise ValueError("Sólido incorrecto en "+body.Label)
-            b=shape.BoundBox
+            b=envolvente(shape)
             medidas.append((shape.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
         contrastar(pieza,v,medidas)
         return sum(m[0] for m in medidas)
@@ -152,7 +153,7 @@ def verificar(doc,pieza,v):
         w=v.get("flat",v.get("outer"))
         h=2*w/math.sqrt(3) if pieza=="hex" else w
         caja=(-w/2,-h/2,0,w/2,h/2,v["height"])
-    b=shape.BoundBox
+    b=envolvente(shape)
     if max(abs(x-y) for x,y in zip(caja,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))>.001:
         raise ValueError("La envolvente difiere del diseño.")
     if pieza in ("hex","arandela","casquillo"):

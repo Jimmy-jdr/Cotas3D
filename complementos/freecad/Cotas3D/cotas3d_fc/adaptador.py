@@ -1,4 +1,5 @@
 """Adaptador FreeCAD. Se ejecuta exclusivamente en el hilo del documento."""
+from .medicion import envolvente
 import json
 import math
 import uuid
@@ -8,6 +9,9 @@ import FreeCAD as App
 import Part
 from cotas3d_catalogo import CAMPOS, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
 from . import modelo
+from .orientaciones import ficha
+from cotas3d_catalogo import campos_creacion
+from .contrato import NOMBRES
 from .contrato import SCHEMA, PARAM, validar_cotas
 
 from .reglas_placa import LIMITES, validar_placa
@@ -64,15 +68,15 @@ def medidas_step(meta):
     formas = [obj.Shape for obj in meta.Group]
     if not formas or any(f.isNull() or not f.Solids or not f.isValid() for f in formas):
         raise ErrorOrden("datos_incoherentes","La pieza compartida carece de sólidos válidos.")
-    cajas=[forma.BoundBox for forma in formas]
-    envolvente=[max(getattr(c,eje+"Max") for c in cajas)-min(getattr(c,eje+"Min") for c in cajas) for eje in ("X","Y","Z")]
-    return {"envolvente_mm":envolvente,"volumen_mm3":sum(f.Volume for f in formas),
+    cajas=[envolvente(forma) for forma in formas]
+    dimensiones=[max(getattr(c,eje+"Max") for c in cajas)-min(getattr(c,eje+"Min") for c in cajas) for eje in ("X","Y","Z")]
+    return {"envolvente_mm":dimensiones,"volumen_mm3":sum(f.Volume for f in formas),
             "solidos":sum(len(f.Solids) for f in formas)}
 
 def medir(doc,v):
     modelo.verificar(doc,"placa",v)
     forma=doc.Cuerpo.Shape
-    b=forma.BoundBox
+    b=envolvente(forma)
     aros=[e.Curve for e in forma.Edges if isinstance(e.Curve,Part.Circle)]
     centros={(round(c.Center.x,5),round(c.Center.y,5)) for c in aros
              if abs(c.Center.z)<.001 and abs(2*c.Radius-v["bore"])<.001}
@@ -95,6 +99,7 @@ def actualizar(doc,antes,v,pila,orden):
                 if doc.getObject(nombre):doc.removeObject(nombre)
             doc.Cuerpo.Tip=doc.Base
         for k,n in v.items():
+            if orden.get("herramienta")=="adoptar_hoja":continue
             hoja.set(hoja.getCellFromAlias(PARAM[k]),str(int(n)) if k in ("cols","rows") else str(n)+" mm")
         doc.recompute()
         if reconstruir:
@@ -111,6 +116,7 @@ def actualizar(doc,antes,v,pila,orden):
         historial.append({"fecha":datetime.now(timezone.utc).isoformat(),"peticion":orden,
                           "antes":externos(antes),"aplicado":externos(v),"previsto":prevision(v),
                           "medidas":medidas,"revision":int(hoja.RevisionCotas)})
+        if "origen" in orden:historial[-1]["origen"]=orden["origen"]
         hoja.HistorialCotas=json.dumps(historial,ensure_ascii=False)
         doc.recompute()
         doc.commitTransaction()
@@ -119,6 +125,28 @@ def actualizar(doc,antes,v,pila,orden):
         doc.abortTransaction()
         doc.recompute()
         raise ErrorOrden("regeneracion_fallida","FreeCAD ha revertido el cambio. "+str(exc))
+
+def adoptar_hoja(doc):
+    from . import parametricas
+    h=getattr(doc,"Parametros",None)
+    tipo=getattr(h,"PlantillaContrato","placa")
+    if not getattr(h,"PiezaId",None) or getattr(h,"Cad",None)!="freecad" or not hasattr(h,"ContratoCotas"):
+        raise ValueError("Selecciona un documento paramétrico compartido.")
+    antes=json.loads(h.ContratoCotas)
+    actual=modelo.valores_actuales(doc,tipo)
+    if actual==antes:return False
+    if actual.get("Distribucion")!=antes.get("Distribucion"):
+        raise ValueError("La distribución de componentes requiere una pieza nueva en Taller.")
+    pila=json.loads(h.DeshacerCotas)+[antes]
+    orden={"herramienta":"adoptar_hoja","origen":"FreeCAD (manual)"}
+    if tipo=="placa":
+        actual=validar_placa(actual)
+        actualizar(doc,antes,actual,pila,orden)
+    else:
+        actual=parametricas.comprobar(tipo,actual)
+        parametricas.previsto(tipo,actual)
+        parametricas.aplicar(doc,tipo,actual,json.loads(h.HistorialCotas),pila,orden)
+    return True
 
 class Adaptador:
     def __init__(self,carpeta=None):
@@ -193,10 +221,9 @@ class Adaptador:
             ident=uuid_nuevo()
             if len(self.reservas)>=256:del self.reservas[next(iter(self.reservas))]
             self.reservas[ident]=True
-            return {"plantillas":[{"id":"placa","nombre":"Placa perforada","parametros":{
-                k:{**LIMITES[key],"unidad":"unidad" if k in ("columnas","filas") else "mm"} for k,key in CAMPOS.items()},
-                "reglas":["largo_mm = columnas × paso_mm","ancho_mm = filas × paso_mm","taladro_mm ≤ avellanado_mm < paso_mm","(avellanado_mm − taladro_mm) / 2 < altura_mm"]}],
-                "pieza_id":ident,"modo_aula":self.modo}
+            return {"plantillas":[{"id":tipo,"nombre":NOMBRES[tipo],"parametros":campos_creacion(tipo),
+                                   **ficha(tipo)} for tipo in PLANTILLAS_EDITABLES],
+                    "pieza_id":ident,"modo_aula":self.modo}
         if n=="crear_pieza":
             from .creacion import resolver, crear_documento
             ident=a["pieza_id"]
@@ -232,12 +259,12 @@ class Adaptador:
             return base
         v=json.loads(h.ContratoCotas);revision=int(h.RevisionCotas)
         if n not in ("simular_cambio","describir_parametros") and modelo.valores_actuales(doc,"placa")!=v:
-            raise ErrorOrden("datos_incoherentes","Las cotas nativas han cambiado fuera del contrato. Recupera las cotas compartidas antes de continuar.")
+            raise ErrorOrden("datos_incoherentes","Las cotas nativas han cambiado fuera del contrato. Usa Adoptar cambios de la hoja en FreeCAD.")
         base={"pieza_id":ident,"revision":revision}
         pila=json.loads(h.DeshacerCotas)
         if n=="describir_parametros":
             return {**base,"parametros":{k:{**LIMITES[key],"unidad":"unidad" if k in ("filas","columnas") else "mm"} for k,key in CAMPOS.items()},
-                    "reglas":["taladro_mm ≤ avellanado_mm < paso_mm","(avellanado_mm − taladro_mm) / 2 < altura_mm","Un único paso para X e Y."]}
+                    **ficha("placa")}
         if n=="simular_cambio":
             cambios=a["cambios"];sup=a.get("supuestos",{})
             if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica al menos una cota y su valor.")

@@ -34,7 +34,7 @@ function tab(name){currentPage=name;
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
 document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+(analyticsOn?" · Estadísticas anónimas":" · Estadísticas anónimas desactivadas");
-$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Cotas3D 1.3.6</h2><p>Diseño móvil, exportación desde Diseño y creación de placas desde la IA. <a href="./intercambio/cierre-1.3.0.html">Guía de la versión registrada 1.3.0</a>. Edición de placas desde la IA con simulación, medida del sólido, deshacer por pieza y guardado nativo. <a href="./docs/manual.html#crear">Ayuda del Taller</a> · <a href="./CHANGELOG.md">Historial completo</a></p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
+$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Cotas3D 1.3.7</h2><p>Diseño móvil, exportación desde Diseño y creación de placas desde la IA. <a href="./intercambio/cierre-1.3.0.html">Guía de la versión registrada 1.3.0</a>. Edición de placas desde la IA con simulación, medida del sólido, deshacer por pieza y guardado nativo. <a href="./docs/manual.html#crear">Ayuda del Taller</a> · <a href="./CHANGELOG.md">Historial completo</a></p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
 $("about").querySelector("p").textContent=P.author+" · "+P.email;
 $("about").lastChild.textContent=(P.safeCreative?"Registro Safe Creative: "+P.safeCreative:"Registro Safe Creative pendiente.")+" "+(analyticsOn?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.");
 const aboutBrand=el("img");aboutBrand.src="./icons/logo.svg";aboutBrand.alt=P.name;aboutBrand.width=170;$("about").prepend(aboutBrand);
@@ -164,7 +164,7 @@ function buttons(){
  $("recuperarCAD").disabled=blocked||exporting;
  for(const id of ["makeShare","ficha","ar","enviarFreeCAD"])$(id).disabled=blocked;
  $("enviarFreeCAD").disabled=blocked||$("enviarFreeCAD").dataset.enviando==="si";
- $("compatibilidadCad").textContent=state.id==="placa"?"Esta placa admite envío a FreeCAD.":(["termica","arandela","casquillo","hex","viga","puente","abrazadera","organizador","escuadra","carril","bisagra","corredera","caja","engranaje","garita","carcasa","llavero","calibre"].includes(state.id)&&!state.values.mark?"Con el banco 1.3.6 se comparte el modelo paramétrico con la IA.":"Envía todos los cuerpos como STEP. Las cotas se editan en Taller.");
+ $("compatibilidadCad").textContent="El banco indica si puede recibir esta pieza con sus cotas. Si requiere STEP, podrás cancelar antes del envío.";
  for(const b of $("exports").querySelectorAll("[data-format]"))
    b.disabled=blocked||exporting||(["3MF","ZIP"].includes(b.dataset.format)&&!lastFit);
 }
@@ -270,7 +270,7 @@ iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera
    if(!mismo(state.values,antes))return false;
    const v=datos.parametros;
    const valores=datos.valores_taller??{cols:v.columnas,rows:v.filas,pitch:v.paso_mm,bore:v.taladro_mm,sink:v.avellanado_mm,height:v.altura_mm};
-   if(!mismo(state.values,valores)&&!forzar&&(!mismo(state.values,state.cotas_cad)||document.activeElement?.matches("input,select,textarea")))return false;
+   if(!mismo(state.values,valores)&&!forzar&&!mismo(state.values,state.cotas_cad))return false;
    const nuevo={...state,values:valores,revision_cad:datos.revision,cotas_cad:{...valores}};
    if(!mismo(state.values,valores))return commit(nuevo);
    state=nuevo;guardarVinculo();return true;

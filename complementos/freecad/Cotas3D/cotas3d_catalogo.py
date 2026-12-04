@@ -1,5 +1,8 @@
 """Contrato común del puente local. Los adaptadores reciben las mismas órdenes."""
 import uuid
+import json
+from functools import lru_cache
+from pathlib import Path
 
 PROTOCOLO = "1.0"
 CAMPOS = {"columnas":"cols", "filas":"rows", "paso_mm":"pitch", "taladro_mm":"bore",
@@ -123,7 +126,7 @@ PLANTILLAS_EDITABLES.update(REGENERABLES)
 TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {
     "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",
-    "crear_pieza":"Crea una placa nativa. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, también largo_mm y ancho_mm. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
+    "crear_pieza":"Crea una de las 19 plantillas paramétricas. Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
     "estado_conexion":"Consulta la disponibilidad del adaptador y el modo aula.",
     "listar_piezas":"Enumera las piezas compartidas abiertas y sus UUID.",
     "estado_pieza":"Lee el contrato de la pieza por su UUID y su revisión.",
@@ -138,6 +141,40 @@ DESCUBRIR = {"estado_conexion","listar_piezas","listar_plantillas"}
 
 SOBRE_PIEZA = set(DESCRIPCIONES) - DESCUBRIR - {"crear_pieza"}
 
+@lru_cache(maxsize=1)
+def disenos():
+    archivo=Path(__file__).parent/"cotas3d_fc"/"design-1.schema.json"
+    return json.loads(archivo.read_text(encoding="utf-8"))
+
+def campos_creacion(tipo):
+    rama=next(r["properties"] for r in disenos()["oneOf"] if r["properties"]["id"]["const"]==tipo)
+    props=rama["values"]["properties"]
+    campos={k:dict(props[alias]) for k,alias in PLANTILLAS_EDITABLES[tipo].items()}
+    for k,campo in campos.items():
+        unidad=campo.get("description","").partition("Unidad: ")[2]
+        if unidad in ("mm","deg","1"):campo["unidad"]={"1":"unidad","deg":"grados"}.get(unidad,unidad)
+    if tipo=="placa":
+        campos.update({k:{"type":"number","exclusiveMinimum":0} for k in ("largo_mm","ancho_mm")})
+    if tipo=="termica":
+        campos["grabado"]["enum"]=[""]
+    if tipo=="carcasa":
+        campos["componentes"]={**rama["placements"],"items":disenos()["$defs"]["placement"]}
+    return campos
+
+@lru_cache(maxsize=1)
+def argumentos_creacion():
+    # El cliente recibe un objeto convencional. El detalle de cada plantilla
+    # se devuelve en listar_plantillas y se valida al resolver la orden.
+    resultado={}
+    for tipo in PLANTILLAS_EDITABLES:
+        for nombre,regla in campos_creacion(tipo).items():
+            clase=regla.get("type","string")
+            prop=regla if nombre=="componentes" else {"type":clase}
+            if nombre in resultado and resultado[nombre]!=prop:
+                if {resultado[nombre].get("type"),clase}=={"integer","number"}:prop={"type":"number"}
+            resultado[nombre]=prop
+    return resultado
+
 def esquema(nombre, admitir_activa=False):
     props = {"cad":{"type":"string","enum":["freecad"]}}
     obligatorios = ["cad"]
@@ -148,11 +185,9 @@ def esquema(nombre, admitir_activa=False):
         else:
             obligatorios.append("pieza_id")
     if nombre == "crear_pieza":
-        props["plantilla"]={"type":"string","enum":["placa"]}
-        props["parametros"]={"type":"object","additionalProperties":False,"properties":{
-            k:{"type":"number"} for k in (*CAMPOS,"largo_mm","ancho_mm")}}
-        props["supuestos"]={"type":"object","additionalProperties":False,"properties":{
-            k:{"type":"string","minLength":1} for k in (*CAMPOS,"largo_mm","ancho_mm")}}
+        props["plantilla"]={"type":"string","enum":list(PLANTILLAS_EDITABLES)}
+        props["parametros"]={"type":"object","additionalProperties":False,"properties":argumentos_creacion()}
+        props["supuestos"]={"type":"object","additionalProperties":{"type":"string","minLength":1}}
         obligatorios.extend(["plantilla","parametros"])
     if nombre == "simular_cambio":
         props["cambios"] = {"type":"object","minProperties":1,"additionalProperties":False,
@@ -166,7 +201,8 @@ def esquema(nombre, admitir_activa=False):
     if nombre == "deshacer":
         props["revision"] = {"type":"integer","minimum":0}
         obligatorios.append("revision")
-    return {"type":"object","properties":props,"required":obligatorios,"additionalProperties":False}
+    s={"type":"object","properties":props,"required":obligatorios,"additionalProperties":False}
+    return s
 
 def herramientas():
     return [{"name":n,"description":d+(" Para «esta pieza» omite pieza_id en cada llamada, incluso al cambiar de pestaña. Evita reutilizar el UUID anterior o pedírselo al usuario." if n in SOBRE_PIEZA else ""),"inputSchema":esquema(n,admitir_activa=True),"annotations":{

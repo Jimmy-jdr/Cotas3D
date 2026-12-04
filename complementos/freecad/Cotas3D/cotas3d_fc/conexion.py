@@ -1,6 +1,5 @@
 """La cola se atiende en el hilo de la interfaz de FreeCAD."""
-import os
-import secrets
+from .medicion import envolvente
 import json
 import queue
 import tempfile
@@ -9,6 +8,7 @@ from pathlib import Path
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
+from . import preferencias
 from . import modelo
 from .contrato import leer
 from .servidor import Local
@@ -50,14 +50,8 @@ class Sesion:
 
     @staticmethod
     def crear_clave(archivo):
-        archivo.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-        clave=secrets.token_urlsafe(32)
-        with tempfile.NamedTemporaryFile(mode="w",dir=archivo.parent,delete=False) as salida:
-            nombre=salida.name
-            salida.write(clave)
-        try:os.replace(nombre,archivo)
-        finally:Path(nombre).unlink(missing_ok=True)
-        return clave
+        from .claves import crear
+        return crear(archivo)
 
     def activar_lectura(self):
         self.servidor.lectura=self.crear_clave(self.archivo)
@@ -75,7 +69,7 @@ class Sesion:
         forma = self.doc.Cuerpo.Shape
         if forma.isNull():
             raise ValueError("La placa carece de sólido.")
-        caja = forma.BoundBox
+        caja = envolvente(forma)
         return {"programa":"FreeCAD", "documento":self.doc.Label,
                 "parametros":{"columnas":int(hoja.Columnas), "filas":int(hoja.Filas),
                               **{k:getattr(hoja,k).getValueAs("mm").Value for k in
@@ -93,6 +87,18 @@ class Sesion:
                 if not tarea.permiso or tarea.permiso!=self.servidor.edicion:
                     tarea.resultado=(403,{"error":"sin_conexion","mensaje":"Se ha revocado la edición IA."})
                 else:tarea.resultado=(200,self.adaptador.ejecutar(tarea.datos))
+            elif tarea.ruta!="/consulta" and not (tarea.permiso==self.servidor.clave or preferencias.recordado(tarea.permiso or "")):
+                tarea.resultado=(401,{"error":"Se ha revocado el acceso del Taller."})
+            elif tarea.ruta=="/emparejar":
+                nombre=tarea.datos.get("nombre")
+                if not isinstance(nombre,str) or not 1<=len(nombre)<=60 or any(not(c.isalnum() or c in " ._-") for c in nombre):
+                    raise ValueError("Nombre de perfil no válido.")
+                aceptar=QtWidgets.QMessageBox.question(Gui.getMainWindow(),"Recordar Taller",
+                    "¿Autorizar a este perfil para reconectar en próximas sesiones? "+nombre,
+                    QtWidgets.QMessageBox.Yes|QtWidgets.QMessageBox.No,QtWidgets.QMessageBox.No)
+                if aceptar==QtWidgets.QMessageBox.Yes and self.servidor.activo.is_set() and tarea.permiso==self.servidor.clave:
+                    tarea.resultado=(200,{"credencial":preferencias.emparejar(nombre)})
+                else:tarea.resultado=(403,{"error":"Emparejamiento cancelado."})
             elif tarea.ruta=="/solido":
                 tarea.resultado=(200,self.importar_solido(tarea.datos))
             elif tarea.ruta=="/contrato":
@@ -206,12 +212,13 @@ class Sesion:
                     self.doc.recompute()
                     raise
         forma = self.doc.Cuerpo.Shape
-        b = forma.BoundBox
+        b = envolvente(forma)
         return {"documento":self.doc.Label,"dimensiones":[b.XLength,b.YLength,b.ZLength],
                 "volumen":forma.Volume,"paso":modelo.valores_actuales(self.doc,tipo)["pitch"]}
 
 class Conectar:
     sesion = None
+    ajustes = None
 
     def GetResources(self):
         return {"MenuText":"Conectar o desconectar Taller","ToolTip":"Compartir una placa con Cotas3D en este ordenador"}
@@ -221,13 +228,29 @@ class Conectar:
         if self.sesion is not None:
             self.sesion.cerrar()
             self.sesion = None
+            if self.ajustes:self.ajustes.actualizar()
             QtWidgets.QMessageBox.information(ventana,"Cotas3D","Conexión finalizada. El documento sigue abierto.")
             return
+        self.abrir(mostrar_codigo=True)
+
+    def abrir(self,mostrar_codigo=True):
+        ventana=Gui.getMainWindow()
         try:
             self.sesion = Sesion()
         except OSError as exc:
             QtWidgets.QMessageBox.warning(ventana,"Cotas3D","No se pudo abrir la conexión local. "+str(exc))
             return
+        try:
+            modo=preferencias.leer().get("modo_ia")
+            if modo in ("preguntar","proponer"):
+                self.sesion.autorizar_edicion(modo)
+        except (ValueError,OSError) as exc:
+            QtWidgets.QMessageBox.warning(ventana,"Permisos de inicio",str(exc))
+        if self.ajustes:self.ajustes.actualizar()
+        if mostrar_codigo:self.mostrar_codigo()
+
+    def mostrar_codigo(self):
+        ventana=Gui.getMainWindow()
         texto = QtWidgets.QMessageBox(ventana)
         texto.setWindowTitle("Conectar Taller")
         texto.setText("Introduce este código en Taller → Diseño. Para desconectar, vuelve a pulsar el mismo comando.")
@@ -313,5 +336,14 @@ class EdicionIA:
         modo,ok=QtWidgets.QInputDialog.getItem(ventana,"Edición IA","Permiso del docente para las piezas compartidas",
             ["Desactivada","preguntar","proponer"],0,False)
         if ok:
-            if modo=="Desactivada":sesion.revocar_edicion()
-            else:sesion.autorizar_edicion(modo)
+            if modo=="Desactivada":
+                sesion.revocar_edicion()
+                try:preferencias.modificar(lambda c:c.pop("modo_ia",None))
+                except (ValueError,OSError) as exc:QtWidgets.QMessageBox.warning(ventana,"No se pudo olvidar el modo",str(exc))
+            else:
+                try:
+                    sesion.autorizar_edicion(modo)
+                except OSError as exc:
+                    QtWidgets.QMessageBox.warning(ventana,"Edición IA desactivada",str(exc))
+
+        if self.conectar.ajustes:self.conectar.ajustes.actualizar()

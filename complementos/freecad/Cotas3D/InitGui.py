@@ -25,8 +25,15 @@ class Cotas3DWorkbench(Gui.Workbench):
         Gui.addCommand("Cotas3D_ConsultaIA", ConsultasIA(conectar))
         Gui.addCommand("Cotas3D_EdicionIA", EdicionIA(conectar))
         Gui.addCommand("Cotas3D_CompartirSolidos", CompartirSolidos())
+        Gui.addCommand("Cotas3D_ComprobarNode", interfaz.ComprobarNode())
+        from cotas3d_fc.ajustes_gui import Ajustes
+        conectar.ajustes=Ajustes(conectar)
+        Gui.addCommand("Cotas3D_Ajustes",conectar.ajustes)
+        Gui.addCommand("Cotas3D_AdoptarHoja",interfaz.AdoptarHoja())
         self.appendToolbar("Cotas3D", ["Cotas3D_Importar"])
-        self.appendMenu("Cotas3D", ["Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar", "Cotas3D_ConsultaIA","Cotas3D_EdicionIA","Cotas3D_CompartirSolidos"])
+        from cotas3d_fc.prueba19 import Probar19
+        Gui.addCommand("Cotas3D_Probar19", Probar19())
+        self.appendMenu("Cotas3D", ["Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar", "Cotas3D_ConsultaIA","Cotas3D_EdicionIA","Cotas3D_CompartirSolidos","Cotas3D_ComprobarNode","Cotas3D_Ajustes","Cotas3D_AdoptarHoja", "Cotas3D_Probar19"])
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"

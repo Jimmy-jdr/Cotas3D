@@ -12,19 +12,19 @@
  const claves=()=>caches.keys();
  const a=frame(),b=frame();
  await abrir(a);const oldSW=a.contentWindow.navigator.serviceWorker;await oldSW.ready;await until(()=>oldSW.controller,'primer controlador');
- const origen=id(a,'example').ownerDocument.querySelector('footer').textContent.match(/v((?:1\.2\.[1-5]|1\.3\.[0-5]))\b/)[1];
+ const origen=id(a,'example').ownerDocument.querySelector('footer').textContent.match(/v((?:1\.2\.[1-5]|1\.3\.[0-6]))\b/)[1];
  id(a,'example').click();
  if(origen!=='1.2.1')await medida(a,'45 × 30 × 4 mm');else await until(()=>id(a,'dims')?.textContent.includes('45.00'),'placa inicial');
  editar(a,'pitch','18');
  if(origen!=='1.2.1')await medida(a,'54 × 36 × 4 mm');else await until(()=>id(a,'dims').textContent.includes('54.00'),'placa editada');
  await fetch('/mode/actual');await abrir(a);
- await until(async()=>{const ks=await claves();return ks.some(k=>k.includes('1.3.6-'))&&!ks.some(k=>k.includes(origen+'-'))},'activación de 1.3.6');
- await abrir(a);id(a,'tabDiseño').click();await medida(a,'54 × 36 × 4 mm');check(!id(a,'update'),'queda un botón');await log(origen+' → 1.3.6, activación sin botón y diseño conservado al reabrir.');
+ await until(async()=>{const ks=await claves();return ks.some(k=>k.includes('1.3.7-'))&&!ks.some(k=>k.includes(origen+'-'))},'activación de 1.3.7');
+ await abrir(a);id(a,'tabDiseño').click();await medida(a,'54 × 36 × 4 mm');check(!id(a,'update'),'queda un botón');await log(origen+' → 1.3.7, activación sin botón y diseño conservado al reabrir.');
  await abrir(b);id(b,'example').click();await medida(b,'45 × 30 × 4 mm');
  editar(b,'sink','3');id(b,'f-sink').blur();const origenB=b.contentDocument,origenA=a.contentDocument;
  await fetch('/mode/rota');
  await a.contentWindow.navigator.serviceWorker.getRegistration().then(r=>r.update());await pausa(1800);
- check(id(b,'f-sink').value==='3','se perdió el borrador');check((await claves()).some(k=>k.includes('1.3.6-')&&!k.includes('siguiente')),'se perdió caché válida');
+ check(id(b,'f-sink').value==='3','se perdió el borrador');check((await claves()).some(k=>k.includes('1.3.7-')&&!k.includes('siguiente')),'se perdió caché válida');
  await log('Descarga interrumpida: versión anterior disponible.');
  await fetch('/mode/siguiente');
  // El evento online activa el mismo mecanismo que usa una vuelta a la aplicación.

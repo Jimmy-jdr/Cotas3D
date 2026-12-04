@@ -24,6 +24,7 @@ console.log("Envío identificado y recepción de la revisión del adaptador corr
 s={id:"termica",values:{}};
 await nodos.enviarFreeCAD.onclick();
 assert.match(nodos.resultadoFreeCAD.textContent,/Instala el banco/);
+globalThis.window={confirm:texto=>{assert.match(texto,/STEP/);return true;}};
 let envios=0;
 globalThis.fetch=async (url,opt)=>{
  if(url.endsWith("/estado"))return {ok:true,json:async()=>({version:"1.3.2",envio_solidos:true})};

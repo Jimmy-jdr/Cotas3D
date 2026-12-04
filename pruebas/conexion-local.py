@@ -26,6 +26,8 @@ class Placa:
         self.Cuerpo=SimpleNamespace(Shape=SimpleNamespace(Volume=volumen("placa",v),BoundBox=SimpleNamespace(
             XLength=v["cols"]*v["pitch"],YLength=v["rows"]*v["pitch"],ZLength=v["height"])))
 
+        self.Cuerpo.Shape.optimalBoundingBox=lambda triangular:self.Cuerpo.Shape.BoundBox
+
 docs={}
 def importar(path):
     assert not docs

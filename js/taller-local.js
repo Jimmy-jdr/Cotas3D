@@ -1,3 +1,20 @@
+export function esMovilCAD(equipo) {
+  return /Android|iPhone|iPad|iPod/i.test(equipo.userAgent || "") ||
+    (equipo.platform === "MacIntel" && equipo.maxTouchPoints > 1);
+}
+function permisoNavegador(agente){
+  if(/Firefox/i.test(agente))return "En Firefox, permite el acceso a las aplicaciones y servicios del dispositivo junto a la barra de direcciones.";
+  if(/Edg\//.test(agente))return "En Edge, abre los permisos del sitio y permite el acceso local si se solicita.";
+  if(/Chrome\//.test(agente))return "En Chrome, permite el acceso a la red local en los permisos del sitio.";
+  if(/Safari\//.test(agente))return "En Safari, comprueba el banco en el mismo Mac y acepta la solicitud de acceso local si aparece.";
+  return "Revisa los permisos del sitio en el navegador.";
+}
+function compararVersion(a,b) {
+  const partes=v=>String(v||"0").split(".").map(x=>parseInt(x,10)||0);
+  const x=partes(a), y=partes(b);
+  for(let i=0;i<3;i++) if((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0);
+  return 0;
+}
 export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   const boton = document.getElementById("enviarFreeCAD");
   const codigo = document.getElementById("codigoFreeCAD");
@@ -5,10 +22,44 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   const panel = document.getElementById("conexionCad");
   const indicador = document.getElementById("estadoFreeCAD");
   const cabecera = document.getElementById("conexionCabecera");
-  function conectado(activo){cabecera.textContent=activo?"FreeCAD · Conectado":"FreeCAD · Sin conexión";cabecera.dataset.estado=activo?"activa":"inactiva";}
+  const porId=id=>document.getElementById(id);
+  const movil=esMovilCAD(globalThis.navigator||{});
+  function vistaMovil(activa){
+    if(!movil || !porId("accionesMovilCAD"))return;
+    porId("accionesMovilCAD").hidden=!activa;
+    porId("accionesLocalCAD").hidden=activa;
+    porId("guiaIAEquipo").hidden=activa;
+    porId("movilIAEquipo").hidden=!activa;
+    porId("irFreeCAD").textContent=activa?"Continuar en el ordenador":"Enviar a FreeCAD";
+    panel.querySelector("summary").textContent=activa?"Continuar en el ordenador":"Enviar a FreeCAD";
+    if(activa)cabecera.textContent="Abrir en el ordenador";
+  }
+  if(movil && porId("accionesMovilCAD")){
+    const compartir=copiar=>{
+      const generar=porId("makeShare");
+      if(generar.disabled)return;
+      generar.closest("details").open=true;
+      generar.click();
+      if(!porId("shareBox").hidden){
+        if(copiar)porId("copyShare").click();
+        porId("shareBox").scrollIntoView({block:"center"});
+      }
+    };
+    porId("copiarMovilCAD").onclick=()=>compartir(true);
+    porId("qrMovilCAD").onclick=()=>compartir(false);
+    porId("jsonMovilCAD").onclick=()=>document.querySelector('[data-format="JSON"]').click();
+    porId("movilIAEquipo").onclick=()=>cabecera.click();
+    vistaMovil(true);
+  }
+  function conectado(activo){cabecera.textContent=activo?"FreeCAD · Conectado":"FreeCAD · Sin conexión";cabecera.dataset.estado=activo?"activa":"inactiva";vistaMovil(!activo);}
   const llave = "cotas3d-freecad-sesion";
   let pendiente, reloj, versionBanco, admiteSolidos=false, parametricas=[];
-  function capacidades(datos){versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;}
+  let requierenNode=[], nodeOK;
+  function capacidades(datos){
+    requierenNode=datos.requieren_node||[];nodeOK=datos.node_ok;
+    const aviso=porId("actualizarBancoCAD");
+    if(aviso)aviso.hidden=compararVersion(datos.version,"1.3.7")>=0&&datos.emparejamiento===true;
+    versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;}
   const recuperar=document.getElementById("recuperarCAD");
   async function contrato(accion,id,extra,signal){
     const r=await fetch("http://127.0.0.1:49321/contrato",{
@@ -21,16 +72,68 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
       throw Error(data.mensaje||"Revisa el banco FreeCAD 1.2.4 y la pieza abierta.");
     return data;
   }
+  const conflicto=porId("conflictoCAD");
+  let comparacion=null;
+  function cerrarComparacion(){
+    comparacion=null;
+    if(conflicto)conflicto.hidden=true;
+  }
+  function mostrarComparacion(id,datos,antes){
+    if(!conflicto)return;
+    const p=datos.parametros||{};
+    const cad=datos.valores_taller??{cols:p.columnas,rows:p.filas,pitch:p.paso_mm,bore:p.taladro_mm,sink:p.avellanado_mm,height:p.altura_mm};
+    const filas=[];
+    for(const [k,v] of Object.entries(antes)){
+      if(v===cad[k])continue;
+      const fila=document.createElement("tr");
+      const etiqueta=porId("f-"+k)?.closest?.("label")?.firstChild?.textContent?.trim()||k;
+      for(const x of [etiqueta,v,cad[k]]){
+        const td=document.createElement("td");td.textContent=String(x??"");fila.append(td);
+      }
+      filas.push(fila);
+    }
+    if(!filas.length){cerrarComparacion();return;}
+    porId("diferenciasCAD").replaceChildren(...filas);
+    comparacion={id,datos,antes,plantilla:taller.actual().id};
+    conflicto.hidden=false;
+  }
+  async function resolverComparacion(enviar){
+    const c=comparacion;
+    if(!c||boton.dataset.enviando)return;
+    boton.dataset.enviando="si";
+    try{
+      const diseno=JSON.parse(disenoActual());
+      if(diseno.pieza_id!==c.id||diseno.id!==c.plantilla||Object.keys(c.antes).some(k=>diseno.values[k]!==c.antes[k]))
+        throw Error("El diseño ha cambiado. Revisa la comparación actualizada.");
+      const datos=await contrato(enviar?"enviar":"leer",c.id,enviar?{revision:c.datos.revision,diseno}:{});
+      if(!enviar&&datos.revision!==c.datos.revision)throw Error("FreeCAD tiene otra revisión. Revisa las nuevas cotas.");
+      if(!taller.aceptar(c.id,datos,c.antes,true))throw Error("Taller ha cambiado. Se conservan tus cotas locales.");
+      salida.textContent="Cotas sincronizadas · Revisión "+datos.revision;
+    }catch(e){salida.textContent=e.message;}
+    finally{cerrarComparacion();delete boton.dataset.enviando;programar();}
+  }
+  if(conflicto){
+    conflicto.hidden=true;
+    const local=porId("conservarTaller"),cad=porId("usarFreeCAD");
+    if(local)local.onclick=()=>resolverComparacion(true);
+    if(cad)cad.onclick=()=>resolverComparacion(false);
+  }
   async function leer(forzar,signal){
     const s=taller.actual();
-    if(!s.pieza_id||(s.id!=="placa"&&!parametricas.includes(s.id))||boton.dataset.enviando)return;
+    if(boton.dataset.enviando)return;
+    if(!s.pieza_id||(s.id!=="placa"&&!parametricas.includes(s.id))){cerrarComparacion();return;}
     const id=s.pieza_id,antes={...s.values};
     const datos=await contrato("leer",id,{},signal);
-    if(!forzar&&datos.revision===s.revision_cad)return;
-    if(taller.aceptar(id,datos,antes,forzar))
+    const ahora=taller.actual();
+    if(ahora.pieza_id!==id||boton.dataset.enviando||datos.revision<(ahora.revision_cad??-1))return;
+    if(!forzar&&datos.revision===ahora.revision_cad){cerrarComparacion();return;}
+    if(taller.aceptar(id,datos,antes,forzar)){
+      cerrarComparacion();
       salida.textContent="Cotas sincronizadas · Revisión "+datos.revision;
-    else if(taller.actual().pieza_id===id)
-      salida.textContent="Hay una revisión en FreeCAD. Conserva tu edición o pulsa Recuperar cotas de FreeCAD.";
+    }else if(taller.actual().pieza_id===id){
+      mostrarComparacion(id,datos,antes);
+      salida.textContent="Hay una revisión en FreeCAD. Compara las cotas antes de elegir.";
+    }
   }
   if(recuperar)recuperar.onclick=async()=>{
     if(!window.confirm("¿Cargar las cotas de esta pieza desde FreeCAD y sustituir las que ves en Taller?"))return;
@@ -42,7 +145,37 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
       else sessionStorage.removeItem(llave);
     } catch { /* El navegador puede impedir el almacenamiento. */ }
   }
-  try { codigo.value = sessionStorage.getItem(llave) || ""; } catch {}
+  const perfil="cotas3d-taller-recordado-v1";
+  const alta=porId("recordarTaller"),baja=porId("olvidarTaller");
+  let credencial="";
+  try{credencial=localStorage.getItem(perfil)||"";}catch{}
+  try{codigo.value=sessionStorage.getItem(llave)||credencial;}catch{codigo.value=credencial;}
+  function botonesPerfil(disponible){
+    if(alta)alta.hidden=!disponible||!codigo.value.trim()||codigo.value.startsWith("p1_");
+    if(baja)baja.hidden=!credencial;
+  }
+  botonesPerfil(false);
+  if(alta)alta.onclick=async()=>{
+    const nombre=window.prompt("Nombre para identificar este navegador en FreeCAD","Mi Taller");
+    if(!nombre)return;
+    alta.disabled=true;
+    const antes=codigo.value.trim();
+    try{
+      salida.textContent="Confirma el emparejamiento en FreeCAD.";
+      const r=await fetch("http://127.0.0.1:49321/emparejar",{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",headers:{Authorization:"Bearer "+antes,"Content-Type":"application/json"},body:JSON.stringify({nombre})});
+      const datos=await r.json();
+      if(!r.ok||!/^p1_[A-Za-z0-9_-]{43}$/.test(datos.credencial||""))throw Error(datos.error||"No se pudo emparejar.");
+      if(codigo.value.trim()!==antes)throw Error("El código cambió. Revoca el perfil recién autorizado desde FreeCAD.");
+      try{localStorage.setItem(perfil,datos.credencial);}catch{throw Error("El navegador impide recordar la credencial. Puedes revocar este perfil en FreeCAD.");}
+      credencial=datos.credencial;codigo.value=credencial;recordar("");botonesPerfil(true);
+      salida.textContent="Este Taller está emparejado.";programar();
+    }catch(e){salida.textContent=e.message;}finally{alta.disabled=false;}
+  };
+  if(baja)baja.onclick=()=>{
+    try{localStorage.removeItem(perfil);}catch{salida.textContent="No se pudo borrar el perfil en el navegador.";return;}
+    credencial="";codigo.value="";recordar("");versionBanco=null;cerrarComparacion();botonesPerfil(false);
+    salida.textContent="Perfil olvidado. En FreeCAD puedes revocar su autorización.";programar();
+  };
   async function comprobar() {
     clearTimeout(reloj);
     pendiente?.abort();
@@ -71,17 +204,23 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
       if (r.ok) {
         indicador.dataset.estado = "activa";
         indicador.textContent = "FreeCAD conectado";
-        recordar(clave);
+        if(clave!==credencial)recordar(clave);
         if(taller){
-          capacidades(await r.json());
-          if((versionBanco==="1.2.4"||(versionBanco==="1.2.5"||["1.3.1","1.3.2","1.3.3","1.3.4","1.3.5","1.3.6"].includes(versionBanco)))){
+          const estado=await r.json();capacidades(estado);botonesPerfil(estado.emparejamiento===true);
+          if(compararVersion(versionBanco,"1.2.4")>=0){
             try{await leer(false,solicitud.signal);}catch(e){if(!solicitud.signal.aborted)salida.textContent=e.message;}
           }
         }
       } else {
         indicador.dataset.estado = "error";
         indicador.textContent = r.status === 401 ? "Código caducado o incorrecto. Pega el de la sesión actual." : "Revisa la versión del complemento FreeCAD.";
-        if (r.status === 401) recordar("");
+        if (r.status === 401){
+          recordar("");botonesPerfil(false);
+          if(clave===credencial&&credencial){
+            try{localStorage.removeItem(perfil);}catch{}
+            credencial="";codigo.value="";botonesPerfil(false);
+          }
+        }
       }
     } catch {
       if (pendiente !== solicitud) return;
@@ -94,9 +233,10 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         } catch { /* Algunos navegadores no exponen este permiso. */ }
       }
       if (pendiente !== solicitud) return;
+      const ayuda=permisoNavegador(globalThis.navigator?.userAgent||"");
       indicador.textContent = denegado
-        ? "Permiso de acceso local denegado. Permítelo para Cotas3D en los ajustes de este navegador."
-        : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD y que la aplicación tiene permiso de acceso local. Reintentando…";
+        ? "Permiso de acceso local denegado. "+ayuda
+        : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD en este ordenador. "+ayuda+" Reintentando…";
     } finally {
       clearTimeout(plazo);
       if (pendiente === solicitud && !document.hidden) reloj = setTimeout(comprobar, 10000);
@@ -109,7 +249,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
     reloj = setTimeout(comprobar, 350);
   }
   panel.addEventListener("toggle", programar);
-  codigo.addEventListener("input", () => { versionBanco=null; conectado(false); recordar(""); programar(); });
+  codigo.addEventListener("input", () => { versionBanco=null; cerrarComparacion(); botonesPerfil(false); conectado(false); recordar(""); programar(); });
   document.addEventListener("visibilitychange", programar);
   programar();
   boton.onclick = async () => {
@@ -133,8 +273,19 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         const grabado=actual.id==="termica"&&actual.values.mark?.trim();
         if(grabado&&actual.pieza_id&&parametricas.includes(actual.id))
           throw Error("El banco paramétrico admite el grabado vacío. Conserva el texto en tu JSON o exporta el STEP desde Diseño.");
-        if(actual.id!=="placa"&&(!parametricas.includes(actual.id)||grabado)){
-          if(!admiteSolidos) throw Error("Instala el banco FreeCAD 1.3.1 para recibir todas las plantillas.");
+        const faltaNode=nodeOK===false && requierenNode.includes(actual.id);
+        if(actual.id!=="placa"&&(!parametricas.includes(actual.id)||grabado||faltaNode)){
+          const motivo=grabado?"El grabado impide editar esta caja en FreeCAD. Vacía el campo Grabado para enviar sus cotas.":
+            faltaNode?"Esta plantilla requiere Node.js 22 o superior. Configúralo y pulsa Comprobar Node.js en FreeCAD.":
+            "El banco conectado no anuncia esta plantilla. Actualiza el banco de FreeCAD para enviar sus cotas.";
+          if(actual.pieza_id)throw Error(motivo+" Se conserva el vínculo con tu pieza.");
+
+          if(!admiteSolidos) throw Error("Instala el banco actualizado desde Aula y descargas para recibir esta plantilla.");
+          const pregunta=motivo+" Si continúas, se enviará solo la geometría STEP. Las cotas seguirán disponibles en Taller. ¿Enviar STEP?";
+          if(!window.confirm(pregunta)){
+            salida.textContent="Envío cancelado. "+motivo;
+            return;
+          }
           const cuerpo=await taller.step();
           if(disenoActual()!==texto) throw Error("Las cotas han cambiado. Repite el envío.");
           const r=await fetch("http://127.0.0.1:49321/solido",{
@@ -143,7 +294,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           });
           const datos=await r.json();
           if(!r.ok) throw Error(datos.error||"FreeCAD rechazó el sólido.");
-          salida.textContent="Documento "+datos.documento+" · Sólidos recibidos: "+datos.solidos+(datos.pieza_id?" · UUID: "+datos.pieza_id:" · Para compartir con IA, actualiza el banco a 1.3.2.");
+          salida.textContent="Documento "+datos.documento+" · STEP sin parámetros · Sólidos recibidos: "+datos.solidos+(datos.pieza_id?" · UUID: "+datos.pieza_id:" · Para compartir con IA, actualiza el banco a 1.3.2.");
           return;
         }
         if(taller&&versionBanco!=="1.2.1"&&versionBanco!=="1.2.0"){
@@ -179,7 +330,7 @@ export function iniciarActualizacion(version, prepararRecarga) {
   const clave = "Cotas3D-version-vista";
   try {
     if (localStorage.getItem(clave) !== version) {
-      aviso.textContent = "Cotas3D · Novedades de la versión " + version + ".";
+      aviso.textContent = "Cotas3D · Novedades de la versión " + version + ". En Descargas tienes el actualizador de FreeCAD y Claude Desktop.";
       localStorage.setItem(clave, version);
     }
   } catch {}

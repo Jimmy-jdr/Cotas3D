@@ -1,0 +1,2 @@
+from cotas3d_fc.prueba19 import Probar19
+Probar19().Activated()

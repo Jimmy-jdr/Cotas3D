@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "units": "mm",
+  "templateRevision": 1,
+  "id": "viga",
+  "values": {
+    "length": 120,
+    "width": 20,
+    "height": 10
+  },
+  "plate": "X1 / P1",
+  "bed": [
+    256,
+    256,
+    256
+  ],
+  "rotation": 0,
+  "tolerance": 0.2,
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "material": "PLA"
+}

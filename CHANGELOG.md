@@ -1,3 +1,15 @@
+# Cotas3D 1.3.7 · FreeCAD y actualización de escritorio
+
+Integra los cambios A y B, el ensayo de las 19 plantillas, el actualizador de FreeCAD y Claude, el manual y la guía de publicación única. Los resultados y ensayos presenciales pendientes figuran en informe-1.3.7.md.
+
+# 1.3.7-B · Copia acumulativa de pruebas
+
+Emparejamiento opcional por navegador con aprobación y revocación en FreeCAD, conexión al cargar el banco y restauración opcional del modo IA. Compara cotas en caso de conflicto. Adopta cambios manuales de una hoja como revisión. El catálogo del MCP ofrece 19 plantillas con enlace al Taller, límites y recomendaciones FDM.
+
+# 1.3.7-A · Pruebas de FreeCAD
+
+Medidas independientes de la triangulación, comprobación de Node, consentimiento antes del envío STEP, verificación de recursos compartidos y continuación desde móvil. Protección de las claves y alternativa de instalación en Windows. Validación nativa pendiente.
+
 # Historial de Cotas3D
 
 ## 1.3.6 · Edición de las 19 plantillas en FreeCAD

@@ -72,3 +72,33 @@ class ProbarPlaca:
                 QtWidgets.QMessageBox.information(Gui.getMainWindow(), "Prueba de placa", f"{estado}\nInforme: {ruta}")
             except Exception as exc:
                 QtWidgets.QMessageBox.warning(Gui.getMainWindow(), "Ensayo interrumpido", str(exc))
+
+
+class ComprobarNode:
+    def GetResources(self):
+        return {"MenuText":"Comprobar Node.js","ToolTip":"Volver a buscar Node y mostrar ruta y versión"}
+
+    def Activated(self):
+        from .node import detectar
+        detectar.cache_clear()
+        estado = detectar()
+        mostrar = QtWidgets.QMessageBox.information if estado["ok"] else QtWidgets.QMessageBox.warning
+        mostrar(Gui.getMainWindow(),"Node.js · Cotas3D",estado["detalle"])
+
+
+class AdoptarHoja:
+    def GetResources(self):
+        return {"MenuText":"Adoptar cambios de la hoja","ToolTip":"Validar las cotas manuales y registrar una revisión"}
+
+    def IsActive(self):
+        return hasattr(getattr(App.ActiveDocument,"Parametros",None),"ContratoCotas")
+
+    def Activated(self):
+        from .adaptador import adoptar_hoja
+        try:
+            doc=App.ActiveDocument
+            cambio=adoptar_hoja(doc)
+            mensaje="Revisión "+str(doc.Parametros.RevisionCotas)+" registrada." if cambio else "Las cotas coinciden con la revisión actual."
+            QtWidgets.QMessageBox.information(Gui.getMainWindow(),"Cotas3D",mensaje)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(Gui.getMainWindow(),"Revisa los cambios de la hoja",str(exc))

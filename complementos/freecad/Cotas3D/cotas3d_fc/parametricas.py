@@ -1,4 +1,5 @@
 """Contrato editable de arandela y caja térmica. El simulador es independiente del CAD."""
+from .medicion import envolvente
 import json
 import math
 import uuid
@@ -73,7 +74,7 @@ def medir(doc,tipo,v):
     partes=[];cajas=[]
     for body in doc.findObjects("PartDesign::Body"):
         forma=body.Shape
-        b=forma.BoundBox
+        b=envolvente(forma)
         cajas.append(([b.XMin,b.YMin,b.ZMin],[b.XMax,b.YMax,b.ZMax]))
         partes.append({"nombre":body.Label,"envolvente_mm":[b.XLength,b.YLength,b.ZLength],"volumen_mm3":forma.Volume})
     esperado=previsto(tipo,v)
@@ -123,7 +124,7 @@ def aplicar(doc,tipo,v,historial,pila,orden):
                 for nombre in reversed(borrar):doc.removeObject(nombre)
         antes=json.loads(h.ContratoCotas)
         for k,x in v.items():
-            if x==antes[k]:continue
+            if x==antes[k] or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
             unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k=="angle" else " mm")
             h.set(h.getCellFromAlias(alias),("'"+x) if isinstance(x,str) else str(x)+unidad)
@@ -144,6 +145,7 @@ def aplicar(doc,tipo,v,historial,pila,orden):
         h.RevisionCotas=str(int(h.RevisionCotas)+1)
         h.DeshacerCotas=json.dumps(pila)
         historial.append({"peticion":orden,"antes":antes,"aplicado":v,"medidas":medidas,"revision":int(h.RevisionCotas)})
+        if "origen" in orden:historial[-1]["origen"]=orden["origen"]
         h.HistorialCotas=json.dumps(historial,ensure_ascii=False)
         doc.recompute()
         doc.commitTransaction()
@@ -160,17 +162,9 @@ def ejecutar(motor,n,a,doc,tipo):
     campos=PLANTILLAS_EDITABLES[tipo]
     base={"pieza_id":ident,"revision":revision,"plantilla":tipo,"modo_aula":motor.modo}
     if n=="describir_parametros":
-        reglas_tipo={"caja":["Los postes deben caber dentro de la caja y dejar espacio sobre el fondo. La ventana debe conservar las paredes."],
-                     "engranaje":["El mínimo de dientes depende del ángulo de presión. El eje y su alojamiento deben caber dentro del círculo de pie."],
-                     "garita":["El paso vertical debe superar el espesor de plato más el desnivel más 0,8 mm."],
-                     "llavero":["Inscripción de 1 a 12 letras, cifras, espacios o guiones con algún carácter visible. El grabado debe ser menos profundo que el espesor."],
-                     "carcasa":["Se conserva la disposición original de los componentes al editar las cotas."],
-                     "arandela":["Taladro menor que diámetro exterior."],"casquillo":["Taladro menor que diámetro exterior."],
-                     "hex":["Taladro menor que la distancia entre caras."],"organizador":["Filas y columnas enteras."],
-                     "puente":["Ángulo entero en grados desde la vertical."],
-                     "termica":["La ventana USB debe dejar al menos 0,8 mm sobre el fondo.","Usa grabado vacío para la reconstrucción nativa."]}
-        return {**base,"parametros":describir(tipo),"reglas":reglas_tipo.get(tipo,[])}
-    if n!="simular_cambio" and modelo.valores_actuales(doc,tipo)!=v:raise ErrorOrden("datos_incoherentes","La hoja ha cambiado fuera del contrato.")
+        from .orientaciones import ficha
+        return {**base,"parametros":describir(tipo),**ficha(tipo)}
+    if n!="simular_cambio" and modelo.valores_actuales(doc,tipo)!=v:raise ErrorOrden("datos_incoherentes","La hoja ha cambiado fuera del contrato. Usa Adoptar cambios de la hoja en FreeCAD.")
     if n=="simular_cambio":
         cambios=a["cambios"];sup=a.get("supuestos",{})
         if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica qué cota quieres cambiar.")

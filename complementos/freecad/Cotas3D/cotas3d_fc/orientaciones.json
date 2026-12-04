@@ -1,0 +1,125 @@
+{
+  "fdm": {
+    "criterio": "Valores iniciales orientativos. Ajustar al material, perfil del laminador y ensayo dimensional.",
+    "pared": "Una línea requiere aproximadamente su ancho de extrusión. Para dos perímetros usa la pared recomendada por el laminador. Con boquilla de 0,4 mm y línea de 0,45 mm, el orden de magnitud es 0,9 mm para dos líneas.",
+    "holgura": "Para piezas móviles, ensaya una separación inicial de 0,3 mm entre superficies enfrentadas y ajústala con la galga. Distingue holgura por lado de holgura diametral.",
+    "voladizo": "Ensaya inicialmente 45° desde la vertical; comprueba el perfil concreto y distingue el voladizo de un puente entre dos apoyos.",
+    "fuente": "https://help.prusa3d.com/es/article/modelado-con-impresion-3d-en-mente_164135"
+  },
+  "plantillas": {
+    "placa": {
+      "reglas": [
+        "Largo = columnas × paso; ancho = filas × paso. Taladro ≤ avellanado < paso. La profundidad del avellanado debe ser menor que la altura."
+      ],
+      "orientacion": "Apoya la cara plana y orienta el avellanado hacia arriba."
+    },
+    "arandela": {
+      "reglas": [
+        "El diámetro exterior debe superar al del taladro."
+      ],
+      "orientacion": "Apoya una cara anular y comprueba el diámetro interior tras imprimir."
+    },
+    "casquillo": {
+      "reglas": [
+        "El taladro debe ser menor que el diámetro exterior."
+      ],
+      "orientacion": "Coloca el eje vertical y comprueba el ajuste con el eje real."
+    },
+    "hex": {
+      "reglas": [
+        "El taladro debe ser menor que la distancia entre caras."
+      ],
+      "orientacion": "Apoya una cara hexagonal plana para mantener el eje vertical."
+    },
+    "viga": {
+      "reglas": [
+        "El volumen nominal es largo × ancho × altura."
+      ],
+      "orientacion": "Para comparar probetas conserva la orientación de capas y el relleno."
+    },
+    "puente": {
+      "reglas": [
+        "La envolvente longitudinal depende de la luz, la altura y la tangente del ángulo medido desde la vertical."
+      ],
+      "orientacion": "Para el ensayo de puente deja libre el vano y registra refrigeración y velocidad."
+    },
+    "abrazadera": {
+      "reglas": [
+        "El radio interior suma la mitad del diámetro del tubo y la holgura radial; la pared determina el radio exterior."
+      ],
+      "orientacion": "Apoya la cara anular abierta y prueba el encaje con el tubo."
+    },
+    "organizador": {
+      "reglas": [
+        "Filas y columnas son enteras. Fondo y divisores consumen espacio útil."
+      ],
+      "orientacion": "Apoya el fondo y comprueba en el laminador que se imprimen los divisores."
+    },
+    "escuadra": {
+      "reglas": [
+        "La pared define el espesor de las alas y el ancho del coliso dimensiona la fijación."
+      ],
+      "orientacion": "Revisa el nervio y la orientación de las capas respecto a la carga."
+    },
+    "carril": {
+      "reglas": [
+        "Ala, holgura y solape determinan el ajuste del clip al carril."
+      ],
+      "orientacion": "Ensaya el clip con una muestra corta antes de imprimir la pieza completa."
+    },
+    "bisagra": {
+      "reglas": [
+        "La holgura separa el eje y el casquillo para que la articulación se libere."
+      ],
+      "orientacion": "Revisa en la vista por capas que los soportes no unan la articulación."
+    },
+    "corredera": {
+      "reglas": [
+        "La holgura se aplica por lado a las guías de la tapa."
+      ],
+      "orientacion": "Imprime una muestra de guía y prueba el deslizamiento."
+    },
+    "caja": {
+      "reglas": [
+        "Los cuatro postes deben caber dentro de las paredes. La ventana debe conservar pared y fondo."
+      ],
+      "orientacion": "Apoya por separado base y tapa y comprueba el cierre."
+    },
+    "engranaje": {
+      "reglas": [
+        "La menor rueda debe cumplir el mínimo de dientes para su ángulo de presión; eje y chavetero deben caber en el círculo de pie."
+      ],
+      "orientacion": "Imprime las ruedas planas y prueba juego entre flancos antes del montaje."
+    },
+    "garita": {
+      "reglas": [
+        "Paso vertical > espesor de plato + desnivel + 0,8 mm."
+      ],
+      "orientacion": "Comprueba pendientes y orificios para las varillas en cada plato."
+    },
+    "termica": {
+      "reglas": [
+        "El borde inferior de la ventana USB debe quedar al menos 0,8 mm sobre el fondo. El modelo paramétrico requiere grabado vacío."
+      ],
+      "orientacion": "Separa los tres cuerpos y comprueba la ventana USB y el alojamiento del sensor."
+    },
+    "carcasa": {
+      "reglas": [
+        "La distribución de componentes determina la envolvente y la posición de las ventanas; al editar cotas se conserva la distribución."
+      ],
+      "orientacion": "Comprueba los huecos de conectores y las torretas con los módulos reales."
+    },
+    "llavero": {
+      "reglas": [
+        "La inscripción admite de 1 a 12 caracteres válidos, con alguno visible. La profundidad de grabado debe ser menor que la altura."
+      ],
+      "orientacion": "Orienta el texto hacia arriba y comprueba los trazos más finos en el laminador."
+    },
+    "calibre": {
+      "reglas": [
+        "La altura de la galga se edita; el patrón de ajuste pertenece a la plantilla."
+      ],
+      "orientacion": "Imprime la galga con el mismo material, boquilla y perfil que la pieza final."
+    }
+  }
+}
