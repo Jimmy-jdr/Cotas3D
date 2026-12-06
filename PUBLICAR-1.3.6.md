@@ -1,9 +1,0 @@
-# Cotas3D 1.3.6 · Instalación y publicación
-
-El ZIP es acumulativo. Puedes probar esta versión en FreeCAD y guardar el paquete hasta que quieras publicar.
-
-1. Instala Node.js 22 o superior desde https://nodejs.org en el ordenador con FreeCAD. Comprueba en Terminal que node --version devuelve la versión. Los alumnos que solo usan la web pueden seguir utilizando el navegador. Guarda los documentos y cierra FreeCAD y Claude Desktop con ⌘Q. Descomprime descargas/Cotas3D-FreeCAD-1.3.6.zip. En Finder pulsa ⌘⇧G, abre ~/Library/Application Support/FreeCAD/v1-1/Mod/ y sustituye la carpeta Cotas3D. Debe quedar Mod/Cotas3D/InitGui.py.
-2. Si Claude apunta al servidor de esa carpeta, vuelve a abrirlo para cargar el catálogo nuevo. Si apunta a otra carpeta, descomprime el ZIP MCP 1.3.6 en esa instalación. Conserva el nombre y la ruta que ya utilizabas.
-3. Sigue la [prueba ilustrada de la placa identificativa y la galga](intercambio/edicion-1.3.6.html). Puedes utilizar directamente los JSON de ejemplos/intercambio sin publicar la web. Si aparece el selector de importación, elige Para edición con IA. El UUID se registra automáticamente al usar Compartir documento de sólidos con IA sobre el modelo nativo.
-4. Cuando quieras publicar, selecciona el repositorio y la rama de Pages en GitHub Desktop. Abre Repository → Show in Finder. Descomprime el ZIP completo en otra carpeta y copia el contenido que está junto a index.html sobre el sitio existente. Combina carpetas y conserva los archivos del repositorio. Revisa Changes y pulsa Commit y Push origin.
-5. Tras el despliegue, comprueba v1.3.6 en el pie. Activa la conexión con FreeCAD, abre el organizador en Diseño y pulsa Enviar a FreeCAD. Pide en Claude cambiar a cuatro columnas y comprueba la sincronización en Taller. Mantén archivada la edición 1.3.0 registrada.
