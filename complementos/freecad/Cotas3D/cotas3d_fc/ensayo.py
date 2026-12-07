@@ -89,7 +89,7 @@ def probar_placa(destino):
     """Prueba breve en documentos nuevos; conserva el informe incluso al fallar."""
     carpeta = Path(tempfile.mkdtemp(prefix="Cotas3D-placa-", dir=destino))
     archivo = Path(__file__).resolve().parents[1] / "ejemplos" / "placa.json"
-    informe = {"FreeCAD": App.Version(), "complemento": "1.1.1", "etapas": []}
+    informe = {"FreeCAD": App.Version(), "complemento": "1.4.0", "etapas": []}
     ruta = carpeta / "resultados.json"
     doc = None
     etapa = "Importar"
@@ -114,11 +114,18 @@ def probar_placa(destino):
         editar(doc, valores, "pitch", 20)
         medir(etapa, 20)
         etapa = "Guardar y reabrir"
+        from .aula import reconocer
+        ident = reconocer(doc)
+        if not ident or valores["cols"] * valores["rows"] != 6:
+            raise ValueError("Revisa la identificación y los seis taladros de la placa.")
         nativo = carpeta / "Placa-paso-20.FCStd"
         doc.saveAs(str(nativo))
         App.closeDocument(doc.Name)
         doc = None
         doc = App.openDocument(str(nativo))
+        if doc.Parametros.PiezaId != ident:
+            raise ValueError("El identificador cambió al reabrir el FCStd.")
+        informe.update(pieza_id=ident,taladros=6)
         medir(etapa, 20)
         etapa = "Editar después de reabrir"
         editar(doc, valores, "pitch", 15)

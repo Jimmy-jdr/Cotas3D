@@ -55,10 +55,12 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   const llave = "cotas3d-freecad-sesion";
   let pendiente, reloj, versionBanco, admiteSolidos=false, parametricas=[];
   let requierenNode=[], nodeOK;
+  const esperas=[2000,5000,10000,20000,30000];
+  let fallos=0;
   function capacidades(datos){
     requierenNode=datos.requieren_node||[];nodeOK=datos.node_ok;
     const aviso=porId("actualizarBancoCAD");
-    if(aviso)aviso.hidden=compararVersion(datos.version,"1.3.7")>=0&&datos.emparejamiento===true;
+    if(aviso)aviso.hidden=compararVersion(datos.version,"1.4.0")>=0&&datos.emparejamiento===true;
     versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;}
   const recuperar=document.getElementById("recuperarCAD");
   async function contrato(accion,id,extra,signal){
@@ -202,6 +204,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
       if (pendiente !== solicitud) return;
       conectado(r.ok);
       if (r.ok) {
+        fallos=0;
         indicador.dataset.estado = "activa";
         indicador.textContent = "FreeCAD conectado";
         if(clave!==credencial)recordar(clave);
@@ -212,18 +215,19 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           }
         }
       } else {
+        fallos++;
         indicador.dataset.estado = "error";
         indicador.textContent = r.status === 401 ? "Código caducado o incorrecto. Pega el de la sesión actual." : "Revisa la versión del complemento FreeCAD.";
         if (r.status === 401){
           recordar("");botonesPerfil(false);
-          if(clave===credencial&&credencial){
-            try{localStorage.removeItem(perfil);}catch{}
-            credencial="";codigo.value="";botonesPerfil(false);
-          }
+          if(credencial && clave!==credencial && codigo.value.trim()===clave)codigo.value=credencial;
+          if(clave===credencial&&credencial)
+            indicador.textContent="FreeCAD no reconoce este perfil. Comprueba el perfil de FreeCAD o vuelve a emparejar el Taller.";
         }
       }
     } catch {
       if (pendiente !== solicitud) return;
+      fallos++;
       indicador.dataset.estado = "error";
       conectado(false);
       let denegado = false;
@@ -239,7 +243,8 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD en este ordenador. "+ayuda+" Reintentando…";
     } finally {
       clearTimeout(plazo);
-      if (pendiente === solicitud && !document.hidden) reloj = setTimeout(comprobar, 10000);
+      if (pendiente === solicitud && !document.hidden)
+        reloj = setTimeout(comprobar, fallos ? esperas[Math.min(fallos-1,esperas.length-1)] : 10000);
     }
   }
   function programar() {

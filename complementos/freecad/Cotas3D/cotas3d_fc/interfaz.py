@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtWidgets
@@ -8,21 +9,17 @@ RAIZ=Path(__file__).resolve().parents[1]
 ICONO=str(RAIZ/"logo.svg")
 
 class Importar:
+    def __init__(self, modo=lambda: "preguntar"):
+        self.modo = modo
+
     def GetResources(self):
-        return {"Pixmap":ICONO,"MenuText":"Importar diseño Cotas3D","ToolTip":"Crear una pieza a partir de un archivo JSON local"}
+        return {"Pixmap":ICONO,"MenuText":"Abrir pieza de Cotas3D…","ToolTip":"Abrir un diseño JSON en un documento nuevo de FreeCAD"}
 
     def Activated(self):
-        ruta,_=QtWidgets.QFileDialog.getOpenFileName(Gui.getMainWindow(),"Importar diseño Cotas3D","","Diseños Cotas3D (*.json)")
+        ruta,_=QtWidgets.QFileDialog.getOpenFileName(Gui.getMainWindow(),"Abrir pieza de Cotas3D","","Diseños Cotas3D (*.json)")
         if ruta:
             try:
-                from cotas3d_catalogo import REGENERABLES
-                from .contrato import leer
-                compartida=False
-                if leer(ruta)[0] in REGENERABLES:
-                    eleccion,ok=QtWidgets.QInputDialog.getItem(Gui.getMainWindow(),"Importar diseño","Tipo de modelo",["Para edición con IA","Importación clásica"],0,False)
-                    if not ok:return
-                    compartida=eleccion=="Para edición con IA"
-                modelo.importar(ruta,compartida=compartida)
+                modelo.importar(ruta,compartida=self.modo()!="Desactivada")
                 Gui.activeDocument().activeView().viewAxonometric()
                 Gui.activeDocument().activeView().fitAll()
             except Exception as exc:
@@ -30,7 +27,7 @@ class Importar:
 
 class Verificar:
     def GetResources(self):
-        return {"MenuText":"Comprobar pieza actual","ToolTip":"Revisar las cotas, los croquis y el sólido después de editar"}
+        return {"Pixmap":str(RAIZ/"comprobar.svg"),"MenuText":"Comprobar pieza","ToolTip":"Validar la geometría y revisar los cambios manuales de cotas"}
 
     def IsActive(self):
         return bool(App.ActiveDocument and hasattr(App.ActiveDocument.getObject("Cuerpo"),"PlantillaCotas3D"))
@@ -40,8 +37,21 @@ class Verificar:
             doc=App.ActiveDocument
             pieza=doc.Cuerpo.PlantillaCotas3D
             v=modelo.valores_actuales(doc,pieza)
+            if hasattr(doc.Parametros,"ContratoCotas"):
+                from .uso import diferencias
+                from .adaptador import adoptar_hoja
+                from .contrato import PARAM
+                cambios=diferencias(json.loads(doc.Parametros.ContratoCotas),v)
+                if cambios:
+                    texto="\n".join(f"{PARAM.get(k,k)}: {a} → {b}" for k,a,b in cambios)
+                    respuesta=QtWidgets.QMessageBox.question(Gui.getMainWindow(),"Comprobar pieza",
+                        texto+"\n\n¿Adoptar estos cambios de la hoja?",QtWidgets.QMessageBox.Yes|QtWidgets.QMessageBox.Cancel,
+                        QtWidgets.QMessageBox.Cancel)
+                    if respuesta!=QtWidgets.QMessageBox.Yes:
+                        return
+                    adoptar_hoja(doc)
             vol=modelo.verificar(doc,pieza,v)
-            QtWidgets.QMessageBox.information(Gui.getMainWindow(),"Cotas3D",f"Pieza válida. Volumen {vol:.3f} mm³.")
+            Gui.getMainWindow().statusBar().showMessage(f"Pieza válida. Volumen {vol:.3f} mm³.",5000)
         except Exception as exc:
             QtWidgets.QMessageBox.warning(Gui.getMainWindow(),"Revisa los parámetros",str(exc))
 

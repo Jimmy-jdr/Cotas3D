@@ -9,7 +9,7 @@ const homeURL="https://jimmy-jdr.github.io/Cotas3D/";
 const meta='<title>'+PROJECT.name+'</title><meta property="og:title" content="'+PROJECT.name+'"><meta property="og:site_name" content="'+PROJECT.name+'"><meta property="og:type" content="website"><meta property="og:url" content="'+homeURL+'"><meta property="og:image" content="'+homeURL+'icons/icon-512.png"><meta property="og:description" content="Diseña, imprime y comprueba piezas paramétricas."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+PROJECT.name+'"><meta name="application-name" content="'+PROJECT.name+'"><meta name="apple-mobile-web-app-title" content="'+PROJECT.name+'">';
 writeFileSync('index.html',readFileSync('index.html','utf8').replace(/<!-- identidad -->[\s\S]*?<!-- \/identidad -->/,'<!-- identidad -->'+meta+'<!-- /identidad -->'));
 const icons=[['icon-192.png',192,'any'],['icon-512.png',512,'any'],['icon-maskable-512.png',512,'maskable']];
-writeFileSync('manifest.json',JSON.stringify({id:'./',name:PROJECT.name,short_name:PROJECT.name,lang:'es',start_url:'./',scope:'./',display:'standalone',theme_color:'#122c32',background_color:'#122c32',icons:icons.map(([name,size,purpose])=>({src:'./icons/'+name,sizes:size+'x'+size,type:'image/png',purpose}))},null,2));
+writeFileSync('manifest.json',JSON.stringify({id:'/Cotas3D/',name:PROJECT.name,short_name:PROJECT.name,lang:'es',start_url:'./',scope:'./',display:'standalone',theme_color:'#122c32',background_color:'#122c32',icons:icons.map(([name,size,purpose])=>({src:'./icons/'+name,sizes:size+'x'+size,type:'image/png',purpose}))},null,2));
 await import('./scripts/sincronizar-motor.mjs');
 await import('./scripts/contract.mjs');
 await import('./scripts/guide.mjs');

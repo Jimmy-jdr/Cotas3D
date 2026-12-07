@@ -131,6 +131,10 @@ def instalar(mod, blob, manifiesto, claude):
         if destino.exists(): destino.rename(copia)
         try:
             nuevo.rename(destino)
+            if (destino/"cotas3d_fc/uso.py").is_file():
+                subprocess.run([sys.executable,"-B","-c",
+                    "from cotas3d_fc.preferencias import migrar; import sys; migrar(sys.argv[1]=='anterior')",
+                    "anterior" if copia.exists() else "nuevo"],cwd=destino,check=True)
             configurar(claude,destino)
         except BaseException:
             if destino.exists(): destino.rename(Path(tmp)/"fallido")

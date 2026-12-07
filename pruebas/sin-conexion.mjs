@@ -42,7 +42,7 @@ async function get(path,navigation=false){
 }
 const before=networkReads;
 for(const url of cachesByName.get(key).keys())await get(url);
-const page=await (await get("./",true)).text();assert.match(page,/Intercambio CAD/);
+const page=await (await get("./",true)).text();assert.match(page,/Para usuarios avanzados/);
 const schema=await (await get("intercambio/design-1.schema.json")).json();assert.equal(schema.oneOf.length,19);
-for(const file of ["vendor/replicad_single.wasm","docs/manual.pdf","descargas/Cotas3D-FreeCAD-1.2.1.zip","descargas/Cotas3D-FreeCAD-1.2.5.zip","descargas/Cotas3D-MCP-1.2.5.zip","docs/freecad.html","descargas/Cotas3D-SOLIDWORKS-1.1.1.zip","docs/solidworks.html","ejemplos/intercambio/placa.json"])assert.ok((await (await get(file)).arrayBuffer()).byteLength>0);
+for(const file of ["vendor/replicad_single.wasm","docs/manual.pdf","descargas/Cotas3D-Actualizador-escritorio.zip","descargas/Cotas3D-FreeCAD-1.4.0.zip","descargas/Cotas3D-MCP-1.4.0.zip","docs/freecad.html","descargas/Cotas3D-SOLIDWORKS-1.1.1.zip","docs/solidworks.html","ejemplos/intercambio/placa.json"])assert.ok((await (await get(file)).arrayBuffer()).byteLength>0);
 assert.equal(before,networkReads);console.log(cachesByName.get(key).size+" recursos accesibles sin red en la simulación; actualización y aislamiento de caché correctos.");

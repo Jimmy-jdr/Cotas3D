@@ -9,20 +9,37 @@ _ACL = r"""
 $ErrorActionPreference = 'Stop'
 $p = $env:COTAS3D_ACL_PATH
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
-$flags = if (Test-Path -LiteralPath $p -PathType Container) { 'OICI' } else { '' }
+$directorio = [IO.Directory]::Exists($p)
+$tipo = if ($directorio) { [IO.Directory] } else { [IO.File] }
+$herencia = if ($directorio) {
+    [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+} else { [Security.AccessControl.InheritanceFlags]::None }
 $section = [Security.AccessControl.AccessControlSections]::Access
-$acl = Get-Acl -LiteralPath $p
-if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) {
+$registro = $tipo::GetAccessControl($p, ($section -bor [Security.AccessControl.AccessControlSections]::Owner))
+if ($registro.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) {
     throw 'El usuario actual debe ser propietario del archivo.'
 }
-$acl.SetSecurityDescriptorSddlForm(('D:P(A;' + $flags + ';FA;;;' + $sid.Value + ')'),$section)
-Set-Acl -LiteralPath $p -AclObject $acl
-$actual = Get-Acl -LiteralPath $p
-$rules = @($actual.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
-if (!$actual.AreAccessRulesProtected -or $rules.Count -ne 1 -or
-    $rules[0].IdentityReference.Value -ne $sid.Value -or
-    $rules[0].AccessControlType -ne 'Allow' -or
-    $rules[0].FileSystemRights -ne 'FullControl') { throw 'ACL no verificada' }
+function EsPrivado($actual) {
+    $rules = @($actual.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
+    return ($actual.AreAccessRulesProtected -and $rules.Count -eq 1 -and
+        !$rules[0].IsInherited -and $rules[0].IdentityReference.Value -eq $sid.Value -and
+        $rules[0].AccessControlType -eq 'Allow' -and $rules[0].FileSystemRights -eq 'FullControl' -and
+        $rules[0].InheritanceFlags -eq $herencia -and $rules[0].PropagationFlags -eq 'None')
+}
+if (EsPrivado $registro) { exit 0 }
+# Un descriptor nuevo modifica únicamente la DACL. No lee ni escribe la auditoría (SACL).
+$privado = if ($directorio) {
+    [Security.AccessControl.DirectorySecurity]::new()
+} else { [Security.AccessControl.FileSecurity]::new() }
+$privado.SetAccessRuleProtection($true, $false)
+$permiso = [Security.AccessControl.FileSystemAccessRule]::new(
+    $sid, [Security.AccessControl.FileSystemRights]::FullControl, $herencia,
+    [Security.AccessControl.PropagationFlags]::None, [Security.AccessControl.AccessControlType]::Allow)
+$privado.AddAccessRule($permiso)
+$tipo::SetAccessControl($p, $privado)
+if (!(EsPrivado ($tipo::GetAccessControl($p,$section)))) {
+    throw 'Windows no ha confirmado la protección del archivo.'
+}
 """
 
 def proteger(ruta):

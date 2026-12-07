@@ -7,6 +7,8 @@ import json
 import queue
 import secrets
 import threading
+import time
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PUERTO = 49321
@@ -28,6 +30,7 @@ class Local(ThreadingHTTPServer):
         self.cola = queue.Queue(maxsize=1)
         self.activo = threading.Event()
         self.activo.set()
+        self.ultimo_contacto = (0.0, None)
         super().__init__(("127.0.0.1", puerto), Peticion)
 
 class Peticion(BaseHTTPRequestHandler):
@@ -73,8 +76,11 @@ class Peticion(BaseHTTPRequestHandler):
         if not self.taller_autorizado():
             return self.responder(401, {"error":"Introduce el código de la sesión actual."})
         estado = detectar()
+        token = self.credencial()
+        perfil = hashlib.sha256(token.encode("ascii")).hexdigest() if token.startswith("p1_") else None
+        self.server.ultimo_contacto = (time.monotonic(), perfil)
         disponibles = [p for p in PLANTILLAS_EDITABLES if estado["ok"] or p not in REGENERABLES]
-        self.responder(200, {"conexion":"activa","version":"1.3.7","parametricas":disponibles,
+        self.responder(200, {"conexion":"activa","version":"1.4.0","parametricas":disponibles,
                              "requieren_node":list(REGENERABLES),"node_ok":estado["ok"],
                              "node_version":estado["version"],"envio_solidos":True,"emparejamiento":True})
 

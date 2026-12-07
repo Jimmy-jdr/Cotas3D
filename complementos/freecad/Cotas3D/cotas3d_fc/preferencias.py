@@ -83,3 +83,30 @@ def recordado(token):
 
 def revocar(huella):
     modificar(lambda d:d.get("talleres",{}).pop(huella,None))
+
+
+MODOS = ("Desactivada", "preguntar", "proponer")
+
+
+def migrar(actualizacion=False):
+    existente = archivo().is_file()
+    if leer().get("version_preferencias", 0) >= 2:
+        return leer()
+    def convertir(datos):
+        if datos.get("version_preferencias", 0) >= 2:
+            return
+        anterior = datos.get("modo_ia")
+        ambiguo = (existente or actualizacion or bool(datos)) and anterior not in MODOS[1:]
+        datos["modo_ia"] = anterior if anterior in MODOS[1:] else ("Desactivada" if ambiguo else "preguntar")
+        datos["confirmar_modo_ia"] = bool(ambiguo)
+        datos["origen_modo_ia"] = "pendiente" if ambiguo else ("migrado" if anterior else "inicial")
+        datos.setdefault("autoconectar", True)
+        datos["version_preferencias"] = 2
+    modificar(convertir)
+    return leer()
+
+
+def elegir_modo(modo):
+    if modo not in MODOS:
+        raise ValueError("Selecciona un modo de IA de la lista.")
+    modificar(lambda d: d.update(modo_ia=modo, confirmar_modo_ia=False, origen_modo_ia="elegido"))

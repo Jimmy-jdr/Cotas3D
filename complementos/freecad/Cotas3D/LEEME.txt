@@ -1,17 +1,2 @@
-1.3.6 · Instala Node.js 22 o superior para las diez nuevas plantillas. Para editar la pieza activa, abre Guia-IA.html.
-
-Versión 1.3.3. Para editar la caja ESP32 sin grabado y la arandela, instala el banco y el servidor MCP de esta edición. Consulta Guia-IA.html.
-
-Cotas3D 1.2.5 · FreeCAD 1.2.5
-Abre compatibilidad.html para consultar plantillas, limitaciones y ensayos.
-Cotas3D para FreeCAD | 1.2.5 | PWA 1.2.5
-Abre Guia.html en tu navegador para ver la instalación ilustrada paso a paso.
-La carpeta que debes copiar a Mod se llama Cotas3D y contiene InitGui.py.
-Ejemplo inicial: ejemplos/placa.json. Dentro de FreeCAD usa el banco Cotas3D.
-Para comprobar la instalación: menú Cotas3D → Probar los diseños de ejemplo.
-Consulta INFORME.md para conocer las pruebas realizadas y las pendientes.
-© 2026 Jaime Díaz Rodríguez (Jimmy-jdr). CC BY-NC-ND 4.0.
-
-Para editar placas con IA, abre Guia-IA.html. El permiso de edición y el modo aula se fijan en FreeCAD.
-
-El catálogo 10.3B crea placas con crear_pieza. Sigue Guia-IA.html para las pruebas 9 y 10.
+Cotas3D 1.4.0 · FreeCAD
+Abre Guia.html para instalar y usar el banco. Guia-IA.html explica el trabajo con Claude. Node.js 22 o posterior permite regenerar las plantillas que requieren el motor.

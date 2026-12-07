@@ -1,3 +1,11 @@
+# 1.4.0 · FreeCAD en el aula
+
+Nuevo menú, indicador de conexión, modos de IA, reconexión automática y asistente de inicio.
+
+## 1.3.8 · Descargas del Taller
+
+El manual PDF, el actualizador del ordenador y el ejemplo JSON están a la vista. Los complementos y las pruebas se despliegan en Para usuarios avanzados. El banco y el servidor de escritorio corresponden a la edición 1.3.7.
+
 # Cotas3D 1.3.7 · FreeCAD y actualización de escritorio
 
 Integra los cambios A y B, el ensayo de las 19 plantillas, el actualizador de FreeCAD y Claude, el manual y la guía de publicación única. Los resultados y ensayos presenciales pendientes figuran en informe-1.3.7.md.

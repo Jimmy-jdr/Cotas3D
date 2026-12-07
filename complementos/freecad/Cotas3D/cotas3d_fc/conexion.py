@@ -63,14 +63,17 @@ class Sesion:
     def consultar(self):
         if not self.servidor.lectura:
             raise ValueError("La autorización de lectura ha terminado.")
-        if self.doc is None or self.doc not in App.listDocuments().values():
+        doc = App.ActiveDocument if getattr(self,"seguir_activa",False) else self.doc
+        if doc is None or doc not in App.listDocuments().values():
             raise ValueError("Envía una placa desde Taller y mantén abierto ese documento.")
-        hoja = self.doc.Parametros
-        forma = self.doc.Cuerpo.Shape
+        hoja = getattr(doc,"Parametros",None)
+        if not hasattr(hoja,"Columnas") or not hasattr(hoja,"DiametroTaladro"):
+            raise ValueError("Activa la placa que quieres consultar o utiliza medir para otra plantilla.")
+        forma = doc.Cuerpo.Shape
         if forma.isNull():
             raise ValueError("La placa carece de sólido.")
         caja = envolvente(forma)
-        return {"programa":"FreeCAD", "documento":self.doc.Label,
+        return {"programa":"FreeCAD", "documento":doc.Label,
                 "parametros":{"columnas":int(hoja.Columnas), "filas":int(hoja.Filas),
                               **{k:getattr(hoja,k).getValueAs("mm").Value for k in
                                  ("Paso","DiametroTaladro","DiametroAvellanado","Altura")}},

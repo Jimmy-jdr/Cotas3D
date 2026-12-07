@@ -15,25 +15,35 @@ class Cotas3DWorkbench(Gui.Workbench):
         import FreeCADGui as Gui
         from cotas3d_fc import interfaz
 
-        Gui.addCommand("Cotas3D_Importar", interfaz.Importar())
+        from cotas3d_fc.aula import Aula, Orden, IA, MODOS
+        self.aula = Aula()
+        Gui.addCommand("Cotas3D_Importar", interfaz.Importar(self.aula.modo))
         Gui.addCommand("Cotas3D_Verificar", interfaz.Verificar())
         Gui.addCommand("Cotas3D_Ensayar", interfaz.Ensayar())
         Gui.addCommand("Cotas3D_ProbarPlaca", interfaz.ProbarPlaca())
-        from cotas3d_fc.conexion import Conectar, ConsultasIA, EdicionIA, CompartirSolidos
-        conectar = Conectar()
-        Gui.addCommand("Cotas3D_Conectar", conectar)
-        Gui.addCommand("Cotas3D_ConsultaIA", ConsultasIA(conectar))
-        Gui.addCommand("Cotas3D_EdicionIA", EdicionIA(conectar))
-        Gui.addCommand("Cotas3D_CompartirSolidos", CompartirSolidos())
+        Gui.addCommand("Cotas3D_Conectar", Orden("Conectar con Taller (○ desconectado)",self.aula.conectar,
+                                                "Cambiar la conexión con el Taller", "conexion.svg"))
+        for identificador, modo in zip(IA, MODOS):
+            Gui.addCommand(identificador, Orden(modo.capitalize(),lambda m=modo:self.aula.aplicar_modo(m)))
+        Gui.addCommand("Cotas3D_CompartirSolidos", Orden("Compartir la pieza activa con la IA",self.aula.compartir))
         Gui.addCommand("Cotas3D_ComprobarNode", interfaz.ComprobarNode())
-        from cotas3d_fc.ajustes_gui import Ajustes
-        conectar.ajustes=Ajustes(conectar)
-        Gui.addCommand("Cotas3D_Ajustes",conectar.ajustes)
+        Gui.addCommand("Cotas3D_Ajustes",Orden("Preferencias…",self.aula.preferencias))
         Gui.addCommand("Cotas3D_AdoptarHoja",interfaz.AdoptarHoja())
-        self.appendToolbar("Cotas3D", ["Cotas3D_Importar"])
+        diario = ["Cotas3D_Importar","Cotas3D_Verificar","Cotas3D_Conectar"]
+        self.appendToolbar("Cotas3D", diario)
         from cotas3d_fc.prueba19 import Probar19
         Gui.addCommand("Cotas3D_Probar19", Probar19())
-        self.appendMenu("Cotas3D", ["Cotas3D_Importar", "Cotas3D_Verificar", "Cotas3D_Ensayar", "Cotas3D_ProbarPlaca", "Cotas3D_Conectar", "Cotas3D_ConsultaIA","Cotas3D_EdicionIA","Cotas3D_CompartirSolidos","Cotas3D_ComprobarNode","Cotas3D_Ajustes","Cotas3D_AdoptarHoja", "Cotas3D_Probar19"])
+        self.appendMenu("Cotas3D", diario)
+        self.appendMenu(["Cotas3D","IA: Preguntar"], list(IA))
+        self.appendMenu("Cotas3D", ["Cotas3D_Ajustes"])
+        self.appendMenu(["Cotas3D","Herramientas de prueba"], ["Cotas3D_Probar19","Cotas3D_ProbarPlaca",
+                        "Cotas3D_Ensayar","Cotas3D_ComprobarNode","Cotas3D_CompartirSolidos"])
+
+    def Activated(self):
+        self.aula.iniciar()
+
+    def Deactivated(self):
+        self.aula.salir()
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"
