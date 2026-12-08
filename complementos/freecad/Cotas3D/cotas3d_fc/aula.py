@@ -7,7 +7,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-from . import preferencias
+from . import modelo, preferencias
 from .conexion import Sesion
 from .uso import ESPERAS, ESTADOS, MODOS, estado, mostrar_guia
 
@@ -35,7 +35,7 @@ class Orden:
 def reconocer(doc):
     from cotas3d_catalogo import PLANTILLAS_EDITABLES
     from . import adaptador, modelo, parametricas
-    if doc is None or not doc.Objects:
+    if doc is None or doc.Name in modelo.documentos_en_construccion or not doc.Objects:
         return None
     hoja = doc.getObject("Parametros")
     if getattr(hoja, "PiezaId", None):
@@ -213,7 +213,7 @@ class Aula:
         if self.sesion and self.sesion.servidor.edicion:
             doc = App.ActiveDocument
             firma = (doc,len(doc.Objects)) if doc else None
-            if firma != self.documento:
+            if firma != self.documento and (doc is None or doc.Name not in modelo.documentos_en_construccion):
                 self.documento = firma
                 self.compartir(False)
         if self.nodo is not None and not self.nodo["ok"] and not self.nodo_avisado:

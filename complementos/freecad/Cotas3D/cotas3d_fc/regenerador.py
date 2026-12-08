@@ -1,5 +1,6 @@
 """Regeneración por contrato con el motor publicado del Taller, sin macros."""
 from .medicion import envolvente
+import os
 import json
 import hashlib
 from .node import detectar
@@ -25,7 +26,7 @@ def generar(tipo, contenido):
     if tipo=="carcasa":diseno["placements"]=json.loads(valores.pop("Distribucion"))
     with tempfile.TemporaryDirectory() as carpeta:
         ruta=Path(carpeta)
-        proceso=subprocess.run([node,str(MOTOR)],input=json.dumps(diseno),encoding="utf-8",cwd=ruta,capture_output=True,timeout=140)
+        proceso=subprocess.run([node,str(MOTOR)],input=json.dumps(diseno),encoding="utf-8",cwd=ruta,capture_output=True,timeout=140,creationflags=subprocess.CREATE_NO_WINDOW if os.name=="nt" else 0)
         if proceso.returncode:
             detalle=proceso.stderr.strip().splitlines()
             raise ErrorOrden("regla_incumplida",detalle[-1] if detalle else "El motor no pudo construir la pieza.")
@@ -56,6 +57,8 @@ def huella(v):
     return hashlib.sha256(json.dumps(v,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
 def construir(doc,tipo):
+    from .modelo import valores_actuales
+    calcular(tipo,valores_actuales(doc,tipo,recalcular=False))
     obj=doc.addObject("Part::FeaturePython","Cuerpo")
     obj.addProperty("App::PropertyString","PlantillaCotas3D")
     obj.PlantillaCotas3D=tipo

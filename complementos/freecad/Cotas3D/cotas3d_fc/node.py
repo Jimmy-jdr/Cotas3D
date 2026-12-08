@@ -33,7 +33,7 @@ def candidatos(config, home):
             yield from sorted(base.glob("node-versions/*/installation/bin/node"),reverse=True)
 
 @lru_cache(maxsize=1)
-def detectar():
+def _detectar():
     home = Path.home()
     archivo = home / ".cotas3d/config.json"
     intentos = []
@@ -52,8 +52,13 @@ def detectar():
             continue
         try:
             proceso = subprocess.run([str(ruta),"--version"],capture_output=True,encoding="utf-8",
-                                     errors="replace",timeout=4)
-        except (OSError,subprocess.TimeoutExpired) as exc:
+                                     errors="replace",timeout=20,stdin=subprocess.DEVNULL,
+                                     cwd=str(ruta.parent),
+                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name=="nt" else 0)
+        except subprocess.TimeoutExpired:
+            intentos[-1] += " (no respondió en 20 segundos)"
+            continue
+        except OSError as exc:
             intentos[-1] += " ("+str(exc)+")"
             continue
         version = proceso.stdout.strip()
@@ -65,3 +70,13 @@ def detectar():
                ". Indica la ruta absoluta del ejecutable en la clave node de "+str(archivo)+
                " y pulsa Comprobar Node.js.")
     return dict(ok=False,ruta=None,version=None,detalle=detalle)
+
+
+def detectar():
+    estado = _detectar()
+    if not estado["ok"]:
+        _detectar.cache_clear()
+    return estado
+
+
+detectar.cache_clear = _detectar.cache_clear

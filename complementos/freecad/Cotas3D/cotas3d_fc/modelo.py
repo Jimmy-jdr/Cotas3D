@@ -191,11 +191,16 @@ def vaciar_organizador(doc,body,v,base):
             doc.recompute()
     return tip
 
+# FreeCAD puede procesar temporizadores de Qt mientras recalcula la geometría.
+documentos_en_construccion = set()
+
 def importar(path,compartida=False):
     from cotas3d_catalogo import REGENERABLES
     from . import regenerador
     pieza,v=leer(path)
     doc=App.newDocument("Cotas3D")
+    nombre = doc.Name
+    documentos_en_construccion.add(nombre)
     try:
         doc.Label=NOMBRES[pieza]
         hoja=doc.addObject("Spreadsheet::Sheet","Parametros")
@@ -258,6 +263,8 @@ def importar(path,compartida=False):
     except Exception:
         App.closeDocument(doc.Name)
         raise
+    finally:
+        documentos_en_construccion.discard(nombre)
 
 def valores_actuales(doc,pieza,recalcular=True):
     from .contrato import SCHEMA
