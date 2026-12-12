@@ -1,0 +1,538 @@
+{
+  "entorno": {
+    "fecha": "2026-12-12T12:21:38.709Z",
+    "sistema": "linux",
+    "arquitectura": "x64",
+    "node": "v22.23.5",
+    "python": "3.13.18",
+    "freecad": "1.1.3",
+    "commit": "ea1cc6a70539cbfd2d1ac3e92009645716edd50d",
+    "repositorio_sin_cambios": true
+  },
+  "resumen": {
+    "CORRECTA": 68,
+    "FALLO": 0,
+    "OMITIDA": 2,
+    "MANUAL": 4
+  },
+  "resultados": [
+    {
+      "archivo": "pruebas/intercambio.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "19 idas y vueltas, dos diseños 1.0.8, retos, 444 entradas numéricas inválidas y relaciones geométricas verificados."
+    },
+    {
+      "archivo": "pruebas/geometria.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 40,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/conjunto.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 47,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/cotas-1.2.2.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Límites de las 19 plantillas y relaciones geométricas correctos."
+    },
+    {
+      "archivo": "pruebas/solidos-envio.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 14,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/parametricas-133.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 7,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/seis-plantillas-135.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/creacion-taller.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/fase-b-enlaces.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "19 altas por el adaptador simulado, 19 enlaces abiertos por Taller, UUID, revisión y componentes conservados."
+    },
+    {
+      "archivo": "pruebas/sin-conexion.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "151 recursos accesibles sin red en la simulación; actualización y aislamiento de caché correctos."
+    },
+    {
+      "archivo": "pruebas/taller-actualizacion.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Inicio, red, retorno, espera de edición y una sola recarga por versión."
+    },
+    {
+      "archivo": "pruebas/descargas.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "21 enlaces únicos con destino, tres accesos principales en orden, controles de escritorio y móvil e identidad PWA correctos."
+    },
+    {
+      "archivo": "test-phase2.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Verificados momento, tensión, flecha, anisotropía, sección parcial, dominio y masa."
+    },
+    {
+      "archivo": "test-phase4.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Desviación, extremos inclusivos, zona indeterminada y entradas inválidas verificados."
+    },
+    {
+      "archivo": "test-phase6.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 8,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "test-phase7.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Datos CAD, cuestionarios, variantes, empates y fronteras comprobados."
+    },
+    {
+      "archivo": "pruebas/conectividad.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Correcto: diagnóstico, restauración de pestaña, caducidad y recuperación sin reenvíos."
+    },
+    {
+      "archivo": "pruebas/reconexion-140.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Perfil recuperado tras expirar el código. Reconexión con espera creciente correcta."
+    },
+    {
+      "archivo": "pruebas/fase-b-taller.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Conflicto en la revisión, dos elecciones, retorno a la pestaña, emparejar, reiniciar y olvidar el perfil."
+    },
+    {
+      "archivo": "pruebas/taller-contrato.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Envío identificado y recepción de la revisión del adaptador correctos."
+    },
+    {
+      "archivo": "pruebas/fase-a-envio.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "STEP requiere consentimiento; cancelar conserva el diseño. UUID aceptado por el motor."
+    },
+    {
+      "archivo": "pruebas/fase-a-movil.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Panel móvil: oculta controles locales y activa enlace, QR y exportación JSON."
+    },
+    {
+      "archivo": "pruebas/freecad.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 3,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/fase-a-motor.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Coinciden los SHA-256 de los recursos compartidos de Taller y FreeCAD."
+    },
+    {
+      "archivo": "pruebas/solidworks.mjs",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 2,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/conexion-http.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Las autorizaciones de navegador se mantienen separadas del alta de perfiles."
+    },
+    {
+      "archivo": "pruebas/conexion-local.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Loopback real: importación, edición del mismo documento simulado, medición, reversión y segundo envío correctos."
+    },
+    {
+      "archivo": "pruebas/configurar-cliente.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Configuración temporal de Claude: rutas, copia, conservación y repetición correctas."
+    },
+    {
+      "archivo": "pruebas/documento-activo.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "19 destinos activos, destino explícito, cambio entre simulación y aplicación, duplicado, documento privado y cierre verificados."
+    },
+    {
+      "archivo": "pruebas/estabilizacion.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Cotas3DFusion 38 referencias y 152 rechazos correctos"
+    },
+    {
+      "archivo": "pruebas/fase-a-claves.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Clave privada y rechazo antes de guardar una credencial si falla la protección."
+    },
+    {
+      "archivo": "pruebas/fase-a-node.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Rutas de gestores verificadas en la plataforma de ejecución."
+    },
+    {
+      "archivo": "pruebas/node-arranque-140.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Tiempo de espera transitorio, reintento sin reiniciar, caché de éxito y proceso sin consola: correctos."
+    },
+    {
+      "archivo": "pruebas/fase-a-verificar.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Font \"default\": skipping contextual composition rules unsupported by opentype.js 2.0 (GSUB type 6, formats 1/2). Some combining marks may render differently."
+    },
+    {
+      "archivo": "pruebas/fase-b-adopcion-deshacer.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Hoja de placa: adopción en revisión 1, historial con origen, deshacer en revisión 2 y UUID intacto."
+    },
+    {
+      "archivo": "pruebas/fase-b-arranque.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Inicio desactivado por defecto, restauración opcional, rotación de clave, indicador y retirada."
+    },
+    {
+      "archivo": "pruebas/fase-b-catalogo.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "19 contratos MCP, límites, relaciones, FDM, supuestos y valores nominales verificados."
+    },
+    {
+      "archivo": "pruebas/fase-b-cola.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Alta denegada o aprobada por el docente; un trabajo con perfil revocado se rechaza antes de modificar el CAD."
+    },
+    {
+      "archivo": "pruebas/fase-b-hoja.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Adopción explícita, validación previa, origen y estado para deshacer."
+    },
+    {
+      "archivo": "pruebas/fase-b-mcp-zip.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Servidor MCP extraído por separado: initialize, tools/list, 11 herramientas y 19 plantillas."
+    },
+    {
+      "archivo": "pruebas/fase-b-preferencias.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Persistencia, huellas, revocación por perfil y conservación de la configuración de Node."
+    },
+    {
+      "archivo": "pruebas/flujo-103b.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Despacho, historial, UUID, reintento, propuestas y reversión con adaptador simulado correctos."
+    },
+    {
+      "archivo": "pruebas/mcp.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Correcto: MCP por stdio, puerto local, lectura actual, permisos separados y revocación."
+    },
+    {
+      "archivo": "pruebas/step-compartido.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Registro explícito, UUID estable, aislamiento, consulta y bloqueo de edición correctos."
+    },
+    {
+      "archivo": "pruebas/actualizador-140.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Instalación, segunda ejecución, migración y copias de seguridad correctas. (se ocultó el proceso «claude» de esta sesión)"
+    },
+    {
+      "archivo": "complementos/freecad/Cotas3D/pruebas/comprobar.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "27 diseños, versiones antiguas, volúmenes y cuatro rechazos verificados."
+    },
+    {
+      "archivo": "complementos/freecad/Cotas3D/pruebas/inicializacion.py",
+      "categoria": "base",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Orden del menú y barra de herramientas verificados."
+    },
+    {
+      "archivo": "pruebas/ejecutar-recetas.mjs",
+      "categoria": "dependencias",
+      "estado": "CORRECTA",
+      "segundos": 18,
+      "detalle": "termica maximo 3"
+    },
+    {
+      "archivo": "pruebas/esquema.cjs",
+      "categoria": "dependencias",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "Metasquema y validación independiente Draft 2020-12 correctos."
+    },
+    {
+      "archivo": "pruebas/legado.mjs (1.0.8)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "El lector original 1.0.8 acepta los 19 archivos emitidos por 1.1.0."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.1.0)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.1.0 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.1.4)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.1.4 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.2.1)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.2.1 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.2.4)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.2.4 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.3.1)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.3.1 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.3.6)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.3.6 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/disenos-anteriores.mjs (1.3.7)",
+      "categoria": "historial",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "1.3.7 → 1.4.0: 19 archivos JSON, 19 enlaces y 19 matrices QR verificados."
+    },
+    {
+      "archivo": "pruebas/fase-a-freecad.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 80,
+      "detalle": "FreeCAD ['1', '1', '3'] · 19 /19. Fallos: []"
+    },
+    {
+      "archivo": "pruebas/freecad-103a.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 2,
+      "detalle": "FreeCAD ['1', '1', '3'] · casos 1–8, rollback, topología, UUID, revisión y modos correctos."
+    },
+    {
+      "archivo": "pruebas/freecad-103b.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Conformidad 10.3B nativa correcta."
+    },
+    {
+      "archivo": "pruebas/freecad-136.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 121,
+      "detalle": "calibre OK 2"
+    },
+    {
+      "archivo": "pruebas/freecad-parametricas-133.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 169,
+      "detalle": "termica · simulación, reversión, medida, UUID, reapertura y deshacer correctos."
+    },
+    {
+      "archivo": "pruebas/freecad-parametricas-135.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 172,
+      "detalle": "organizador · simulación, reversión, medida, UUID, reapertura y deshacer correctos."
+    },
+    {
+      "archivo": "pruebas/freecad-step-compartido.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 0,
+      "detalle": "UUID conservado, dos sólidos, 14 × 3 × 2 mm y 48 mm³."
+    },
+    {
+      "archivo": "pruebas/mcp-nativo-103a.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 2,
+      "detalle": "MCP stdio, nueve herramientas, autorización separada, sincronización y aislamiento de dos documentos nativos correctos."
+    },
+    {
+      "archivo": "pruebas/envio-activo-136.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 8,
+      "detalle": "Envío de dos contratos, destino activo sin UUID, aislamiento y aplicación correctos."
+    },
+    {
+      "archivo": "pruebas/aula-140.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 1,
+      "detalle": "Modos y migración, tres estados, corte y recuperación, menú dinámico y asistente correctos."
+    },
+    {
+      "archivo": "pruebas/reconocimiento-140.py",
+      "categoria": "freecad",
+      "estado": "CORRECTA",
+      "segundos": 266,
+      "detalle": "19/19. Identidad conservada tras guardar, cerrar y reabrir."
+    },
+    {
+      "archivo": "pruebas/fase-a-configurar-windows.py",
+      "categoria": "windows",
+      "estado": "OMITIDA",
+      "segundos": 0,
+      "detalle": "Solo en Windows."
+    },
+    {
+      "archivo": "pruebas/permisos-windows-140.py",
+      "categoria": "windows",
+      "estado": "OMITIDA",
+      "segundos": 0,
+      "detalle": "Solo en Windows."
+    },
+    {
+      "archivo": "pruebas/taller.html",
+      "categoria": "manual",
+      "estado": "MANUAL",
+      "segundos": 0,
+      "detalle": "Abrir en una ventana privada del navegador."
+    },
+    {
+      "archivo": "pruebas/actualizacion-real.py",
+      "categoria": "manual",
+      "estado": "MANUAL",
+      "segundos": 0,
+      "detalle": "python3 pruebas/actualizacion-real.py CARPETA_EDICION_ANTERIOR y abrir la dirección que muestra."
+    },
+    {
+      "archivo": "pruebas/actualizacion-real.html",
+      "categoria": "manual",
+      "estado": "MANUAL",
+      "segundos": 0,
+      "detalle": "No se abre sola."
+    },
+    {
+      "archivo": "Claude Desktop real",
+      "categoria": "manual",
+      "estado": "MANUAL",
+      "segundos": 0,
+      "detalle": "Lo ejecuta Jaime en Windows y en macOS."
+    }
+  ]
+}

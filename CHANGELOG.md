@@ -1,3 +1,7 @@
+# Sin publicar · Fase 0 del plan «solo FreeCAD» (herramientas internas)
+
+No cambia la app, el banco ni el MCP. Añade la batería única de pruebas (`pruebas/bateria.mjs`, con los lanzadores `bateria.sh` y `bateria.cmd`), el inventario de las pruebas (`pruebas/INVENTARIO.md`), la línea base de la 1.4.0 (`VERIFICACION/`) y la descripción del procedimiento vigente de publicación (`PUBLICAR.md`).
+
 # 1.4.0 · FreeCAD en el aula
 
 Nuevo menú, indicador de conexión, modos de IA, reconexión automática y asistente de inicio.

@@ -1,0 +1,325 @@
+// Batería única de pruebas de Cotas3D.
+//
+// Uso, desde la carpeta del repositorio (la que contiene index.html):
+//   node pruebas/bateria.mjs                      todo lo que se pueda ejecutar en este equipo
+//   node pruebas/bateria.mjs --freecad RUTA       además, las pruebas con FreeCAD real
+//                                                 (RUTA = el python que trae FreeCAD)
+//   node pruebas/bateria.mjs --salida CARPETA     guarda informes y registros en CARPETA
+//   node pruebas/bateria.mjs --inventario         escribe el inventario en Markdown y termina
+//
+// Los lanzadores pruebas/bateria.sh (Linux y macOS) y pruebas/bateria.cmd (Windows)
+// llaman a este mismo archivo. La batería no modifica archivos del repositorio y lo
+// comprueba al final con git.
+import {spawnSync, execFileSync} from "node:child_process";
+import {mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join, dirname, delimiter, resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const windows = process.platform === "win32";
+
+// Categorías. «base» se ejecuta en cualquier equipo con Node.js 22+ y Python 3.9+.
+const CATEGORIAS = {
+  base: "Cualquier equipo con Node.js 22+ y Python 3.9+",
+  dependencias: "Necesita las bibliotecas de desarrollo (npm ci)",
+  historial: "Necesita el historial de Git (ediciones anteriores)",
+  freecad: "Necesita FreeCAD (se indica con --freecad)",
+  windows: "Solo en Windows",
+  manual: "Manual, en navegador o en un equipo concreto (no automatizada)",
+  auxiliar: "No es una prueba: la usa otra prueba de la lista",
+};
+
+// Inventario. Cada entrada: archivo, categoría, qué comprueba y, si procede, nota.
+// «fase1» marca las pruebas que dependen de Fusion o SOLIDWORKS y habrá que adaptar.
+const PRUEBAS = [
+  // --- Taller (web): datos, enlaces, geometría ---
+  ["pruebas/intercambio.mjs", "base", "Lectura y escritura de los 19 JSON, límites de cada cota, retos y archivos inválidos."],
+  ["pruebas/geometria.mjs", "base", "Sólidos de las 19 plantillas con el motor del Taller frente a las referencias, 38 extremos y STEP."],
+  ["pruebas/conjunto.mjs", "base", "54 casos por cuerpo (nominal, edición, mínimo, máximo) frente a intercambio/ensayos-1.1.4.json."],
+  ["pruebas/cotas-1.2.2.mjs", "base", "Rechazo de cotas fuera de intervalo y de relaciones geométricas incoherentes."],
+  ["pruebas/solidos-envio.mjs", "base", "Exportación STEP de las 19 plantillas (cabecera, cierre y tamaño)."],
+  ["pruebas/parametricas-133.mjs", "base", "Previsiones del banco (arandela, térmica) frente al B-rep del Taller."],
+  ["pruebas/seis-plantillas-135.mjs", "base", "Previsiones del banco (6 plantillas) frente al B-rep del Taller."],
+  ["pruebas/creacion-taller.mjs", "base", "Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm."],
+  ["pruebas/fase-b-enlaces.mjs", "base", "19 altas simuladas en el banco abren en el Taller con UUID y revisión."],
+  ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red.", "fase1"],
+  ["pruebas/taller-actualizacion.mjs", "base", "Aviso y recarga única de la PWA al publicar una versión."],
+  ["pruebas/descargas.py", "base", "Enlaces del panel de descargas e identidad de la PWA."],
+  ["test-phase2.mjs", "base", "Cálculo de viga: momento, tensión, flecha y masa."],
+  ["test-phase4.mjs", "base", "Metrología: desviación, tolerancias y zona indeterminada."],
+  ["test-phase6.mjs", "base", "Térmica, garita y carril: sólidos válidos e interferencias.", "Fija la huella del motor publicado: falla tras npm run build."],
+  ["test-phase7.mjs", "base", "Lecciones, cuestionarios y retos."],
+  // --- Conexión Taller ↔ FreeCAD (lado web, simulado) ---
+  ["pruebas/conectividad.mjs", "base", "Diagnóstico de conexión, caducidad del código y recuperación."],
+  ["pruebas/reconexion-140.mjs", "base", "Credencial recordada tras caducar el código y reintentos crecientes."],
+  ["pruebas/fase-b-taller.mjs", "base", "Conflicto de revisión, emparejar, reiniciar y olvidar el perfil."],
+  ["pruebas/taller-contrato.mjs", "base", "Envío identificado, recepción de revisiones y envío STEP."],
+  ["pruebas/fase-a-envio.mjs", "base", "Consentimiento antes de enviar STEP cuando falta Node o el banco es antiguo."],
+  ["pruebas/fase-a-movil.mjs", "base", "Detección de móvil y panel alternativo (enlace, QR, JSON)."],
+  // --- Banco de FreeCAD con dobles (sin FreeCAD) ---
+  ["pruebas/freecad.mjs", "base", "Ejemplos y extremos del banco frente al motor del Taller y medidas-pwa.json."],
+  ["pruebas/fase-a-motor.mjs", "base", "El motor copiado en el banco coincide (SHA-256) con el del Taller."],
+  ["pruebas/solidworks.mjs", "base", "Ejemplos y extremos del complemento SOLIDWORKS frente al motor del Taller.", "fase1"],
+  ["pruebas/conexion-http.py", "base", "Servidor local: origen, Host, clave, rutas, tamaño y estado de Node."],
+  ["pruebas/conexion-local.py", "base", "Loopback real con documento simulado: edición, reversión y segundo envío."],
+  ["pruebas/configurar-cliente.py", "base", "Configurador de Claude Desktop: conserva otros servidores y hace copia."],
+  ["pruebas/documento-activo.py", "base", "MCP sobre la pieza activa en las 19 plantillas y aislamiento."],
+  ["pruebas/estabilizacion.py", "base", "Referencias de ensayos y rechazo de medidas corruptas (FreeCAD y Fusion).", "fase1"],
+  ["pruebas/fase-a-claves.py", "base", "Clave privada con permisos 600/700 y rechazo si falla la protección."],
+  ["pruebas/fase-a-node.py", "base", "Detección de Node: ruta configurada, versión mínima y gestores."],
+  ["pruebas/node-arranque-140.py", "base", "Detección de Node con tiempo de espera transitorio y reintento."],
+  ["pruebas/fase-a-verificar.py", "base", "Verificador del banco con medidas OCCT tras triangular.", "Usa el motor publicado: falla tras npm run build."],
+  ["pruebas/fase-b-adopcion-deshacer.py", "base", "Adopción de una hoja editada a mano y deshacer."],
+  ["pruebas/fase-b-arranque.py", "base", "Arranque del banco: conexión automática, modo IA y rotación de clave."],
+  ["pruebas/fase-b-catalogo.py", "base", "19 contratos MCP, supuestos y valores nominales."],
+  ["pruebas/fase-b-cola.py", "base", "Aprobación del emparejamiento en FreeCAD y revocación."],
+  ["pruebas/fase-b-hoja.py", "base", "Adopción explícita de cotas manuales con validación."],
+  ["pruebas/fase-b-mcp-zip.py", "base", "Servidor MCP extraído de su ZIP: 11 herramientas y 19 plantillas."],
+  ["pruebas/fase-b-preferencias.py", "base", "Preferencias en ~/.cotas3d, huellas de credenciales y revocación."],
+  ["pruebas/flujo-103b.py", "base", "Creación de una placa por MCP con adaptador simulado."],
+  ["pruebas/mcp.py", "base", "Cliente MCP 1.2.1 por stdio y permisos de solo lectura."],
+  ["pruebas/step-compartido.py", "base", "Registro de un documento STEP y bloqueo de su edición."],
+  ["pruebas/actualizador-140.py", "base", "Actualizador: instalación, repetición, migración y copias de seguridad.", "Se niega a actuar si hay abierto un programa llamado claude o freecad."],
+  ["complementos/freecad/Cotas3D/pruebas/comprobar.py", "base", "Diseños del banco, formatos antiguos, volúmenes y rechazos."],
+  ["complementos/freecad/Cotas3D/pruebas/inicializacion.py", "base", "Orden del menú y de la barra de herramientas del banco."],
+  // --- Necesitan bibliotecas de desarrollo ---
+  ["pruebas/ejecutar-recetas.mjs", "dependencias", "Recetas Part Design de las 10 plantillas regenerables frente al Taller.", "Usa node_modules/replicad y el plan de pruebas/plan-cad.py."],
+  ["pruebas/esquema.cjs", "dependencias", "Validación independiente con el esquema JSON (Draft 2020-12).", "Necesita ajv 8, que no figura en package.json."],
+  // --- Necesitan ediciones anteriores ---
+  ["pruebas/legado.mjs", "historial", "El lector original de la 1.0.8 acepta los 19 JSON actuales."],
+  ["pruebas/disenos-anteriores.mjs", "historial", "JSON, enlaces y QR de 7 ediciones anteriores (1.1.0 a 1.3.7) se abren igual."],
+  // --- Necesitan FreeCAD ---
+  ["pruebas/fase-a-freecad.py", "freecad", "Las 19 plantillas se importan, verifican y miden en FreeCAD."],
+  ["pruebas/freecad-103a.py", "freecad", "Placa nativa: simular, aplicar, deshacer, guardar y reabrir."],
+  ["pruebas/freecad-103b.py", "freecad", "Creación de una placa por MCP con FreeCAD real."],
+  ["pruebas/freecad-136.py", "freecad", "10 plantillas regenerables: edición, reversión, guardar, reabrir y deshacer."],
+  ["pruebas/freecad-parametricas-133.py", "freecad", "Arandela y térmica nativas: edición y persistencia."],
+  ["pruebas/freecad-parametricas-135.py", "freecad", "8 plantillas nativas: edición y persistencia."],
+  ["pruebas/freecad-step-compartido.py", "freecad", "Documento STEP registrado: UUID tras guardar y reabrir."],
+  ["pruebas/mcp-nativo-103a.py", "freecad", "Cliente MCP real → servidor local → documento FreeCAD."],
+  ["pruebas/envio-activo-136.py", "freecad", "Envío desde el Taller y destino por pieza activa."],
+  ["pruebas/aula-140.py", "freecad", "Controlador del aula con Qt: estados, menú y asistente."],
+  ["pruebas/reconocimiento-140.py", "freecad", "«Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir."],
+  // --- Solo Windows ---
+  ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],
+  ["pruebas/permisos-windows-140.py", "windows", "Permisos (DACL) privados de las carpetas y claves en disco."],
+  // --- Manuales ---
+  ["pruebas/taller.html", "manual", "Taller en el navegador: formulario, visor, cinco archivos y enlace.", "Abrir en una ventana privada del navegador."],
+  ["pruebas/actualizacion-real.py", "manual", "Relevo real de caché entre una edición anterior y la actual.", "python3 pruebas/actualizacion-real.py CARPETA_EDICION_ANTERIOR y abrir la dirección que muestra."],
+  ["pruebas/actualizacion-real.html", "manual", "Página que usa actualizacion-real.py.", "No se abre sola."],
+  ["Claude Desktop real", "manual", "Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota.", "Lo ejecuta Jaime en Windows y en macOS."],
+  // --- Auxiliares ---
+  ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
+  ["pruebas/fase-a-extremos.mjs", "auxiliar", "Medidas OCCT que consume fase-a-verificar.py."],
+  ["pruebas/plan-cad.py", "auxiliar", "Plan geométrico que consume ejecutar-recetas.mjs."],
+  ["pruebas/creacion-103b.py", "auxiliar", "Datos para creacion-taller.mjs."],
+  ["pruebas/fase-b-creacion.py", "auxiliar", "Enlaces para fase-b-enlaces.mjs."],
+  ["pruebas/parametricas-133.py", "auxiliar", "Datos para parametricas-133.mjs."],
+  ["pruebas/seis-plantillas-135.py", "auxiliar", "Datos para seis-plantillas-135.mjs."],
+].map(([archivo, categoria, descripcion, nota]) => ({archivo, categoria, descripcion, nota}));
+
+// Ediciones anteriores, tomadas del historial de Git (commit más reciente de cada versión).
+const EDICIONES = {
+  "1.0.8": "6b4be90f4b0e7ede57d4ca2e6f175dd6fea16ba3",
+  "1.1.0": "7eb7765f5e4e3836ee0e16aa8085ec7a4e31a347",
+  "1.1.4": "63ef86fd5b04b82c9dadeff42ffe4d0628034e76",
+  "1.2.1": "0596aa603d26acaaee6cbacc136ef1aff7403b3c",
+  "1.2.4": "ae6471234e6627fd49494dcfaba1120a311e0cee",
+  "1.3.1": "fc0f4ede0c622a395638094adc5e44bf6758734e",
+  "1.3.6": "de58a2c1b1cf768223f138d3f189b0efa39029c7",
+  "1.3.7": "893d0d42bb82ce1a9d49083466f86929ad2082b7",
+};
+
+function opcion(nombre) {
+  const i = process.argv.indexOf(nombre);
+  return i > 0 ? process.argv[i + 1] : undefined;
+}
+
+if (process.argv.includes("--inventario")) {
+  const filas = ["# Inventario de pruebas de Cotas3D", "",
+    "Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas/bateria.sh` (Linux y macOS) o `pruebas\\bateria.cmd` (Windows).", "",
+    "«Fase 1» indica las pruebas que dependen de Fusion o SOLIDWORKS y habrá que adaptar al archivarlos.", ""];
+  for (const [clave, titulo] of Object.entries(CATEGORIAS)) {
+    const grupo = PRUEBAS.filter(p => p.categoria === clave);
+    filas.push(`## ${titulo} (${grupo.length})`, "", "| Archivo | Qué comprueba | Nota |", "|---|---|---|");
+    for (const p of grupo) {
+      const nota = p.nota === "fase1" ? "Fase 1: depende de Fusion o SOLIDWORKS." : (p.nota ?? "");
+      filas.push(`| \`${p.archivo}\` | ${p.descripcion} | ${nota} |`);
+    }
+    filas.push("");
+  }
+  process.stdout.write(filas.join("\n"));
+  process.exit(0);
+}
+
+// --- Preparación ---
+const sello = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+const salida = resolve(opcion("--salida") ?? join(tmpdir(), "cotas3d-bateria-" + sello));
+const registros = join(salida, "registros");
+mkdirSync(registros, {recursive: true});
+const temporal = mkdtempSync(join(tmpdir(), "cotas3d-bateria-"));
+
+function ejecutable(cmd, args) {
+  try { return execFileSync(cmd, args, {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}).trim(); }
+  catch { return null; }
+}
+
+// Python: en Windows se prefiere el lanzador «py -3». Se pasa la ruta real a las pruebas
+// de Node que llaman a Python, porque en Windows «python3» puede ser el acceso de la Tienda.
+const python = (windows && ejecutable("py", ["-3", "-c", "import sys;print(sys.executable)"]))
+  || ejecutable(windows ? "python" : "python3", ["-c", "import sys;print(sys.executable)"]);
+if (!python) {
+  console.error("No encuentro Python 3. Instálalo (3.9 o posterior) y vuelve a ejecutar la batería.");
+  process.exit(2);
+}
+const versionPython = ejecutable(python, ["-c", "import sys;print('%d.%d.%d'%sys.version_info[:3])"]);
+const entornoBase = {...process.env, PYTHON: python, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8"};
+
+const git = ejecutable("git", ["-C", raiz, "rev-parse", "HEAD"]);
+const estadoGit = () => git ? ejecutable("git", ["-C", raiz, "status", "--porcelain", "--untracked-files=all"]) : null;
+const estadoInicial = estadoGit();
+
+const freecadPython = opcion("--freecad") ?? process.env.COTAS3D_FREECAD_PYTHON;
+let entornoFreeCAD = null, versionFreeCAD = null, motivoFreeCAD = "Indica el python de FreeCAD con --freecad RUTA.";
+if (freecadPython) {
+  const bin = dirname(resolve(freecadPython));
+  const rutas = [bin, join(bin, "..", "lib"), process.env.PYTHONPATH].filter(Boolean).join(delimiter);
+  entornoFreeCAD = {...entornoBase, PYTHONPATH: rutas, QT_QPA_PLATFORM: process.env.QT_QPA_PLATFORM ?? "offscreen"};
+  const r = spawnSync(freecadPython, ["-c", "import FreeCAD;print('.'.join(FreeCAD.Version()[:3]))"], {env: entornoFreeCAD, encoding: "utf8"});
+  if (r.status === 0) versionFreeCAD = r.stdout.trim();
+  else { entornoFreeCAD = null; motivoFreeCAD = "No se pudo importar FreeCAD con " + freecadPython + "."; }
+}
+
+// El actualizador se niega a actuar si ve un proceso llamado claude o freecad. Esta batería
+// suele ejecutarse desde Claude Code (proceso «claude»). En Linux y macOS se oculta solo ese
+// nombre a la prueba; FreeCAD abierto sigue impidiéndola. En Windows se omite la prueba.
+function procesosAbiertos() {
+  const texto = windows ? ejecutable("tasklist", ["/FO", "CSV", "/NH"]) : ejecutable("ps", ["-A", "-o", "comm="]);
+  if (!texto) return [];
+  const nombres = texto.split(/\r?\n/).map(l => (windows ? l.split('","')[0].replace(/^"/, "") : l.trim().split("/").pop()).toLowerCase());
+  return [...new Set(nombres.filter(n => ["freecad", "freecad.exe", "freecadcmd", "freecadcmd.exe", "claude", "claude.exe"].includes(n)))];
+}
+
+// --- Ejecución ---
+const resultados = [];
+function correr(p, programa, args, {env = entornoBase, timeout = 15 * 60 * 1000, nombre = p.archivo} = {}) {
+  const inicio = Date.now();
+  const r = spawnSync(programa, args, {cwd: raiz, env, encoding: "utf8", timeout, maxBuffer: 256 * 1024 * 1024});
+  const segundos = Math.round((Date.now() - inicio) / 1000);
+  const texto = (r.stdout ?? "") + (r.stderr ?? "") + (r.error ? "\n" + r.error.message : "");
+  const log = join(registros, nombre.replace(/[\\/: ]/g, "_") + ".log");
+  writeFileSync(log, texto);
+  const ok = r.status === 0;
+  const ultima = texto.trim().split(/\r?\n/).filter(Boolean).pop() ?? "";
+  const resultado = {archivo: nombre, categoria: p.categoria, estado: ok ? "CORRECTA" : "FALLO", segundos,
+    detalle: ok ? ultima.slice(0, 160) : (r.error?.code === "ETIMEDOUT" ? "Tiempo agotado. " : "") + ultima.slice(0, 300)};
+  resultados.push(resultado);
+  console.log(`${resultado.estado.padEnd(8)} ${String(segundos).padStart(4)} s  ${nombre}`);
+  if (!ok) console.log("         " + resultado.detalle);
+}
+function omitir(p, motivo, estado = "OMITIDA") {
+  resultados.push({archivo: p.archivo, categoria: p.categoria, estado, segundos: 0, detalle: motivo});
+  console.log(`${estado.padEnd(8)}         ${p.archivo} · ${motivo}`);
+}
+
+console.log(`Cotas3D · batería de pruebas · ${new Date().toLocaleString("es-ES")}`);
+console.log(`Node ${process.version} · Python ${versionPython} · FreeCAD ${versionFreeCAD ?? "no indicado"} · ${process.platform}`);
+console.log(`Informes en ${salida}\n`);
+
+for (const p of PRUEBAS) {
+  const ruta = join(raiz, p.archivo);
+  if (p.categoria === "auxiliar") continue;
+  if (p.categoria === "manual") { omitir(p, p.nota ?? "Manual.", "MANUAL"); continue; }
+  if (!existsSync(ruta)) { omitir(p, "No existe el archivo.", "FALLO"); continue; }
+
+  if (p.categoria === "windows") {
+    if (!windows) omitir(p, "Solo en Windows.");
+    else correr(p, python, ["-B", ruta]);
+    continue;
+  }
+  if (p.categoria === "freecad") {
+    if (!entornoFreeCAD) { omitir(p, motivoFreeCAD); continue; }
+    const args = ["-B", ruta];
+    if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
+    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: 45 * 60 * 1000});
+    continue;
+  }
+  if (p.categoria === "historial") {
+    if (!git) { omitir(p, "No hay repositorio Git."); continue; }
+    const ediciones = p.archivo.endsWith("legado.mjs") ? ["1.0.8"] : Object.keys(EDICIONES).filter(v => v !== "1.0.8");
+    for (const v of ediciones) {
+      const carpeta = join(temporal, v);
+      const nombre = p.archivo + " (" + v + ")";
+      try {
+        mkdirSync(carpeta, {recursive: true});
+        const tar = join(temporal, v + ".tar");
+        writeFileSync(tar, execFileSync("git", ["-C", raiz, "archive", "--format=tar", EDICIONES[v], "js", "package.json", "ejemplos"], {maxBuffer: 256 * 1024 * 1024}));
+        execFileSync("tar", ["-xf", tar, "-C", carpeta]);
+      } catch {
+        omitir({...p, archivo: nombre}, "No se encuentra la edición " + v + " en el historial (¿clon parcial?).");
+        continue;
+      }
+      correr(p, process.execPath, [ruta, carpeta], {nombre});
+    }
+    continue;
+  }
+  if (p.categoria === "dependencias") {
+    if (p.archivo.endsWith("esquema.cjs")) {
+      const ajv = join(raiz, "node_modules", "ajv", "dist", "2020.js");
+      if (!existsSync(ajv)) { omitir(p, "Falta ajv 8 en node_modules (no figura en package.json)."); continue; }
+      correr(p, process.execPath, [ruta, ajv]);
+    } else {
+      if (!existsSync(join(raiz, "node_modules", "replicad"))) { omitir(p, "Falta node_modules (ejecuta npm ci)."); continue; }
+      const plan = join(temporal, "plan.json");
+      const r = spawnSync(python, ["-B", join(raiz, "pruebas/plan-cad.py")], {cwd: raiz, env: entornoBase, encoding: "utf8", maxBuffer: 256 * 1024 * 1024});
+      if (r.status !== 0) { omitir(p, "plan-cad.py: " + (r.stderr || "").trim().split("\n").pop(), "FALLO"); continue; }
+      writeFileSync(plan, r.stdout);
+      correr(p, process.execPath, [ruta, plan]);
+    }
+    continue;
+  }
+  // Categoría base.
+  if (p.archivo.endsWith("actualizador-140.py")) {
+    const abiertos = procesosAbiertos();
+    const soloClaude = abiertos.length && abiertos.every(n => n.startsWith("claude"));
+    if (abiertos.length && (windows || !soloClaude)) { omitir(p, "Cierra " + abiertos.join(", ") + " y repite: el actualizador no actúa con ellos abiertos."); continue; }
+    if (soloClaude) {
+      const oculto = join(temporal, "ps-sin-claude");
+      mkdirSync(oculto, {recursive: true});
+      const ps = ejecutable("sh", ["-c", "command -v ps"]) ?? "/bin/ps";
+      writeFileSync(join(oculto, "ps"), `#!/bin/sh\n"${ps}" "$@" | grep -v -i -x -E '(.*/)?claude'\n`, {mode: 0o755});
+      correr(p, python, ["-B", ruta], {env: {...entornoBase, PATH: oculto + delimiter + process.env.PATH}});
+      resultados.at(-1).detalle += " (se ocultó el proceso «claude» de esta sesión)";
+      continue;
+    }
+  }
+  correr(p, p.archivo.endsWith(".py") ? python : process.execPath, p.archivo.endsWith(".py") ? ["-B", ruta] : [ruta]);
+}
+
+rmSync(temporal, {recursive: true, force: true});
+
+// --- Comprobación de que el repositorio no ha cambiado ---
+const estadoFinal = estadoGit();
+const cambios = estadoInicial !== null && estadoFinal !== estadoInicial;
+
+// --- Informe ---
+const cuenta = e => resultados.filter(r => r.estado === e).length;
+const resumen = {CORRECTA: cuenta("CORRECTA"), FALLO: cuenta("FALLO"), OMITIDA: cuenta("OMITIDA"), MANUAL: cuenta("MANUAL")};
+const entorno = {fecha: new Date().toISOString(), sistema: process.platform, arquitectura: process.arch, node: process.version,
+  python: versionPython, freecad: versionFreeCAD, commit: git, repositorio_sin_cambios: !cambios};
+writeFileSync(join(salida, "resultados.json"), JSON.stringify({entorno, resumen, resultados}, null, 2) + "\n");
+const md = ["# Batería de pruebas de Cotas3D", "",
+  `- Fecha: ${entorno.fecha}`, `- Sistema: ${entorno.sistema} (${entorno.arquitectura})`,
+  `- Node ${entorno.node} · Python ${entorno.python} · FreeCAD ${entorno.freecad ?? "no indicado"}`,
+  `- Commit: ${entorno.commit ?? "sin Git"}`,
+  `- Resultado: ${resumen.CORRECTA} correctas, ${resumen.FALLO} con fallo, ${resumen.OMITIDA} omitidas, ${resumen.MANUAL} manuales`,
+  `- Repositorio sin cambios tras la batería: ${cambios ? "NO, revisa git status" : estadoInicial === null ? "no comprobado (sin Git)" : "sí"}`, "",
+  "| Estado | Prueba | s | Detalle |", "|---|---|---|---|",
+  ...resultados.map(r => `| ${r.estado} | \`${r.archivo}\` | ${r.segundos} | ${r.detalle.replace(/\|/g, "\\|")} |`), ""];
+writeFileSync(join(salida, "resumen.md"), md.join("\n"));
+
+console.log(`\nResultado: ${resumen.CORRECTA} correctas, ${resumen.FALLO} con fallo, ${resumen.OMITIDA} omitidas, ${resumen.MANUAL} manuales.`);
+if (cambios) console.log("ATENCIÓN: el repositorio ha cambiado durante la batería. Revisa los cambios en GitHub Desktop.");
+console.log("Informe: " + join(salida, "resumen.md"));
+process.exit(resumen.FALLO || cambios ? 1 : 0);

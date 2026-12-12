@@ -1,0 +1,115 @@
+# Inventario de pruebas de Cotas3D
+
+Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas/bateria.sh` (Linux y macOS) o `pruebas\bateria.cmd` (Windows).
+
+«Fase 1» indica las pruebas que dependen de Fusion o SOLIDWORKS y habrá que adaptar al archivarlos.
+
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (47)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/intercambio.mjs` | Lectura y escritura de los 19 JSON, límites de cada cota, retos y archivos inválidos. |  |
+| `pruebas/geometria.mjs` | Sólidos de las 19 plantillas con el motor del Taller frente a las referencias, 38 extremos y STEP. |  |
+| `pruebas/conjunto.mjs` | 54 casos por cuerpo (nominal, edición, mínimo, máximo) frente a intercambio/ensayos-1.1.4.json. |  |
+| `pruebas/cotas-1.2.2.mjs` | Rechazo de cotas fuera de intervalo y de relaciones geométricas incoherentes. |  |
+| `pruebas/solidos-envio.mjs` | Exportación STEP de las 19 plantillas (cabecera, cierre y tamaño). |  |
+| `pruebas/parametricas-133.mjs` | Previsiones del banco (arandela, térmica) frente al B-rep del Taller. |  |
+| `pruebas/seis-plantillas-135.mjs` | Previsiones del banco (6 plantillas) frente al B-rep del Taller. |  |
+| `pruebas/creacion-taller.mjs` | Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm. |  |
+| `pruebas/fase-b-enlaces.mjs` | 19 altas simuladas en el banco abren en el Taller con UUID y revisión. |  |
+| `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red. | Fase 1: depende de Fusion o SOLIDWORKS. |
+| `pruebas/taller-actualizacion.mjs` | Aviso y recarga única de la PWA al publicar una versión. |  |
+| `pruebas/descargas.py` | Enlaces del panel de descargas e identidad de la PWA. |  |
+| `test-phase2.mjs` | Cálculo de viga: momento, tensión, flecha y masa. |  |
+| `test-phase4.mjs` | Metrología: desviación, tolerancias y zona indeterminada. |  |
+| `test-phase6.mjs` | Térmica, garita y carril: sólidos válidos e interferencias. | Fija la huella del motor publicado: falla tras npm run build. |
+| `test-phase7.mjs` | Lecciones, cuestionarios y retos. |  |
+| `pruebas/conectividad.mjs` | Diagnóstico de conexión, caducidad del código y recuperación. |  |
+| `pruebas/reconexion-140.mjs` | Credencial recordada tras caducar el código y reintentos crecientes. |  |
+| `pruebas/fase-b-taller.mjs` | Conflicto de revisión, emparejar, reiniciar y olvidar el perfil. |  |
+| `pruebas/taller-contrato.mjs` | Envío identificado, recepción de revisiones y envío STEP. |  |
+| `pruebas/fase-a-envio.mjs` | Consentimiento antes de enviar STEP cuando falta Node o el banco es antiguo. |  |
+| `pruebas/fase-a-movil.mjs` | Detección de móvil y panel alternativo (enlace, QR, JSON). |  |
+| `pruebas/freecad.mjs` | Ejemplos y extremos del banco frente al motor del Taller y medidas-pwa.json. |  |
+| `pruebas/fase-a-motor.mjs` | El motor copiado en el banco coincide (SHA-256) con el del Taller. |  |
+| `pruebas/solidworks.mjs` | Ejemplos y extremos del complemento SOLIDWORKS frente al motor del Taller. | Fase 1: depende de Fusion o SOLIDWORKS. |
+| `pruebas/conexion-http.py` | Servidor local: origen, Host, clave, rutas, tamaño y estado de Node. |  |
+| `pruebas/conexion-local.py` | Loopback real con documento simulado: edición, reversión y segundo envío. |  |
+| `pruebas/configurar-cliente.py` | Configurador de Claude Desktop: conserva otros servidores y hace copia. |  |
+| `pruebas/documento-activo.py` | MCP sobre la pieza activa en las 19 plantillas y aislamiento. |  |
+| `pruebas/estabilizacion.py` | Referencias de ensayos y rechazo de medidas corruptas (FreeCAD y Fusion). | Fase 1: depende de Fusion o SOLIDWORKS. |
+| `pruebas/fase-a-claves.py` | Clave privada con permisos 600/700 y rechazo si falla la protección. |  |
+| `pruebas/fase-a-node.py` | Detección de Node: ruta configurada, versión mínima y gestores. |  |
+| `pruebas/node-arranque-140.py` | Detección de Node con tiempo de espera transitorio y reintento. |  |
+| `pruebas/fase-a-verificar.py` | Verificador del banco con medidas OCCT tras triangular. | Usa el motor publicado: falla tras npm run build. |
+| `pruebas/fase-b-adopcion-deshacer.py` | Adopción de una hoja editada a mano y deshacer. |  |
+| `pruebas/fase-b-arranque.py` | Arranque del banco: conexión automática, modo IA y rotación de clave. |  |
+| `pruebas/fase-b-catalogo.py` | 19 contratos MCP, supuestos y valores nominales. |  |
+| `pruebas/fase-b-cola.py` | Aprobación del emparejamiento en FreeCAD y revocación. |  |
+| `pruebas/fase-b-hoja.py` | Adopción explícita de cotas manuales con validación. |  |
+| `pruebas/fase-b-mcp-zip.py` | Servidor MCP extraído de su ZIP: 11 herramientas y 19 plantillas. |  |
+| `pruebas/fase-b-preferencias.py` | Preferencias en ~/.cotas3d, huellas de credenciales y revocación. |  |
+| `pruebas/flujo-103b.py` | Creación de una placa por MCP con adaptador simulado. |  |
+| `pruebas/mcp.py` | Cliente MCP 1.2.1 por stdio y permisos de solo lectura. |  |
+| `pruebas/step-compartido.py` | Registro de un documento STEP y bloqueo de su edición. |  |
+| `pruebas/actualizador-140.py` | Actualizador: instalación, repetición, migración y copias de seguridad. | Se niega a actuar si hay abierto un programa llamado claude o freecad. |
+| `complementos/freecad/Cotas3D/pruebas/comprobar.py` | Diseños del banco, formatos antiguos, volúmenes y rechazos. |  |
+| `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
+
+## Necesita las bibliotecas de desarrollo (npm ci) (2)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las 10 plantillas regenerables frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
+| `pruebas/esquema.cjs` | Validación independiente con el esquema JSON (Draft 2020-12). | Necesita ajv 8, que no figura en package.json. |
+
+## Necesita el historial de Git (ediciones anteriores) (2)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/legado.mjs` | El lector original de la 1.0.8 acepta los 19 JSON actuales. |  |
+| `pruebas/disenos-anteriores.mjs` | JSON, enlaces y QR de 7 ediciones anteriores (1.1.0 a 1.3.7) se abren igual. |  |
+
+## Necesita FreeCAD (se indica con --freecad) (11)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/fase-a-freecad.py` | Las 19 plantillas se importan, verifican y miden en FreeCAD. |  |
+| `pruebas/freecad-103a.py` | Placa nativa: simular, aplicar, deshacer, guardar y reabrir. |  |
+| `pruebas/freecad-103b.py` | Creación de una placa por MCP con FreeCAD real. |  |
+| `pruebas/freecad-136.py` | 10 plantillas regenerables: edición, reversión, guardar, reabrir y deshacer. |  |
+| `pruebas/freecad-parametricas-133.py` | Arandela y térmica nativas: edición y persistencia. |  |
+| `pruebas/freecad-parametricas-135.py` | 8 plantillas nativas: edición y persistencia. |  |
+| `pruebas/freecad-step-compartido.py` | Documento STEP registrado: UUID tras guardar y reabrir. |  |
+| `pruebas/mcp-nativo-103a.py` | Cliente MCP real → servidor local → documento FreeCAD. |  |
+| `pruebas/envio-activo-136.py` | Envío desde el Taller y destino por pieza activa. |  |
+| `pruebas/aula-140.py` | Controlador del aula con Qt: estados, menú y asistente. |  |
+| `pruebas/reconocimiento-140.py` | «Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir. |  |
+
+## Solo en Windows (2)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/fase-a-configurar-windows.py` | Lanzador Configurar-Claude-Windows.cmd con py y con python. | Necesita py y python en carpetas distintas. |
+| `pruebas/permisos-windows-140.py` | Permisos (DACL) privados de las carpetas y claves en disco. |  |
+
+## Manual, en navegador o en un equipo concreto (no automatizada) (4)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/taller.html` | Taller en el navegador: formulario, visor, cinco archivos y enlace. | Abrir en una ventana privada del navegador. |
+| `pruebas/actualizacion-real.py` | Relevo real de caché entre una edición anterior y la actual. | python3 pruebas/actualizacion-real.py CARPETA_EDICION_ANTERIOR y abrir la dirección que muestra. |
+| `pruebas/actualizacion-real.html` | Página que usa actualizacion-real.py. | No se abre sola. |
+| `Claude Desktop real` | Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota. | Lo ejecuta Jaime en Windows y en macOS. |
+
+## No es una prueba: la usa otra prueba de la lista (7)
+
+| Archivo | Qué comprueba | Nota |
+|---|---|---|
+| `pruebas/motor-publicado.mjs` | Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs. | Fija la huella SHA-256 de js/engine.js. |
+| `pruebas/fase-a-extremos.mjs` | Medidas OCCT que consume fase-a-verificar.py. |  |
+| `pruebas/plan-cad.py` | Plan geométrico que consume ejecutar-recetas.mjs. |  |
+| `pruebas/creacion-103b.py` | Datos para creacion-taller.mjs. |  |
+| `pruebas/fase-b-creacion.py` | Enlaces para fase-b-enlaces.mjs. |  |
+| `pruebas/parametricas-133.py` | Datos para parametricas-133.mjs. |  |
+| `pruebas/seis-plantillas-135.py` | Datos para seis-plantillas-135.mjs. |  |
