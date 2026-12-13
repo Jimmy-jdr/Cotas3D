@@ -1,10 +1,11 @@
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {PROJECT} from './js/config.js';
-await build({entryPoints:['js/ui.js'],bundle:true,format:'esm',minify:true,outfile:'app.js',external:['./config.js']});
+// taller-local.js se sirve aparte: el navegador ejecuta el mismo archivo que comprueban las pruebas.
+await build({entryPoints:['js/ui.js'],bundle:true,format:'esm',minify:true,outfile:'app.js',external:['./config.js','./taller-local.js']});
 await build({entryPoints:['js/worker.js'],bundle:true,format:'esm',minify:true,outfile:'js/engine.js',external:['node:module']});
 // The application bundle lives one directory above its editable sources.
-writeFileSync('app.js',readFileSync('app.js','utf8').replaceAll('from"./config.js"','from"./js/config.js"'));
+writeFileSync('app.js',readFileSync('app.js','utf8').replaceAll('from"./config.js"','from"./js/config.js"').replaceAll('from"./taller-local.js"','from"./js/taller-local.js"'));
 const homeURL="https://jimmy-jdr.github.io/Cotas3D/";
 const meta='<title>'+PROJECT.name+'</title><meta property="og:title" content="'+PROJECT.name+'"><meta property="og:site_name" content="'+PROJECT.name+'"><meta property="og:type" content="website"><meta property="og:url" content="'+homeURL+'"><meta property="og:image" content="'+homeURL+'icons/icon-512.png"><meta property="og:description" content="Diseña, imprime y comprueba piezas paramétricas."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+PROJECT.name+'"><meta name="application-name" content="'+PROJECT.name+'"><meta name="apple-mobile-web-app-title" content="'+PROJECT.name+'">';
 writeFileSync('index.html',readFileSync('index.html','utf8').replace(/<!-- identidad -->[\s\S]*?<!-- \/identidad -->/,'<!-- identidad -->'+meta+'<!-- /identidad -->'));
