@@ -31,7 +31,6 @@ const CATEGORIAS = {
 };
 
 // Inventario. Cada entrada: archivo, categoría, qué comprueba y, si procede, nota.
-// «fase1» marca las pruebas que dependen de Fusion o SOLIDWORKS y habrá que adaptar.
 const PRUEBAS = [
   // --- Taller (web): datos, enlaces, geometría ---
   ["pruebas/intercambio.mjs", "base", "Lectura y escritura de los 19 JSON, límites de cada cota, retos y archivos inválidos."],
@@ -43,7 +42,7 @@ const PRUEBAS = [
   ["pruebas/seis-plantillas-135.mjs", "base", "Previsiones del banco (6 plantillas) frente al B-rep del Taller."],
   ["pruebas/creacion-taller.mjs", "base", "Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm."],
   ["pruebas/fase-b-enlaces.mjs", "base", "19 altas simuladas en el banco abren en el Taller con UUID y revisión."],
-  ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red.", "fase1"],
+  ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché."],
   ["pruebas/taller-actualizacion.mjs", "base", "Aviso y recarga única de la PWA al publicar una versión."],
   ["pruebas/descargas.py", "base", "Enlaces del panel de descargas e identidad de la PWA."],
   ["test-phase2.mjs", "base", "Cálculo de viga: momento, tensión, flecha y masa."],
@@ -60,12 +59,11 @@ const PRUEBAS = [
   // --- Banco de FreeCAD con dobles (sin FreeCAD) ---
   ["pruebas/freecad.mjs", "base", "Ejemplos y extremos del banco frente al motor del Taller y medidas-pwa.json."],
   ["pruebas/fase-a-motor.mjs", "base", "El motor copiado en el banco coincide (SHA-256) con el del Taller."],
-  ["pruebas/solidworks.mjs", "base", "Ejemplos y extremos del complemento SOLIDWORKS frente al motor del Taller.", "fase1"],
   ["pruebas/conexion-http.py", "base", "Servidor local: origen, Host, clave, rutas, tamaño y estado de Node."],
   ["pruebas/conexion-local.py", "base", "Loopback real con documento simulado: edición, reversión y segundo envío."],
   ["pruebas/configurar-cliente.py", "base", "Configurador de Claude Desktop: conserva otros servidores y hace copia."],
   ["pruebas/documento-activo.py", "base", "MCP sobre la pieza activa en las 19 plantillas y aislamiento."],
-  ["pruebas/estabilizacion.py", "base", "Referencias de ensayos y rechazo de medidas corruptas (FreeCAD y Fusion).", "fase1"],
+  ["pruebas/estabilizacion.py", "base", "Referencias de ensayos y rechazo de medidas corruptas en el adaptador de FreeCAD."],
   ["pruebas/fase-a-claves.py", "base", "Clave privada con permisos 600/700 y rechazo si falla la protección."],
   ["pruebas/fase-a-node.py", "base", "Detección de Node: ruta configurada, versión mínima y gestores."],
   ["pruebas/node-arranque-140.py", "base", "Detección de Node con tiempo de espera transitorio y reintento."],
@@ -139,12 +137,12 @@ function opcion(nombre) {
 if (process.argv.includes("--inventario")) {
   const filas = ["# Inventario de pruebas de Cotas3D", "",
     "Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas/bateria.sh` (Linux y macOS) o `pruebas\\bateria.cmd` (Windows).", "",
-    "«Fase 1» indica las pruebas que dependen de Fusion o SOLIDWORKS y habrá que adaptar al archivarlos.", ""];
+    "Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.", ""];
   for (const [clave, titulo] of Object.entries(CATEGORIAS)) {
     const grupo = PRUEBAS.filter(p => p.categoria === clave);
     filas.push(`## ${titulo} (${grupo.length})`, "", "| Archivo | Qué comprueba | Nota |", "|---|---|---|");
     for (const p of grupo) {
-      const nota = p.nota === "fase1" ? "Fase 1: depende de Fusion o SOLIDWORKS." : (p.nota ?? "");
+      const nota = p.nota ?? "";
       filas.push(`| \`${p.archivo}\` | ${p.descripcion} | ${nota} |`);
     }
     filas.push("");

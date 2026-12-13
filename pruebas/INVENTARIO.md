@@ -2,9 +2,9 @@
 
 Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas/bateria.sh` (Linux y macOS) o `pruebas\bateria.cmd` (Windows).
 
-«Fase 1» indica las pruebas que dependen de Fusion o SOLIDWORKS y habrá que adaptar al archivarlos.
+Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (47)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (46)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -17,7 +17,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 | `pruebas/seis-plantillas-135.mjs` | Previsiones del banco (6 plantillas) frente al B-rep del Taller. |  |
 | `pruebas/creacion-taller.mjs` | Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm. |  |
 | `pruebas/fase-b-enlaces.mjs` | 19 altas simuladas en el banco abren en el Taller con UUID y revisión. |  |
-| `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red. | Fase 1: depende de Fusion o SOLIDWORKS. |
+| `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché. |  |
 | `pruebas/taller-actualizacion.mjs` | Aviso y recarga única de la PWA al publicar una versión. |  |
 | `pruebas/descargas.py` | Enlaces del panel de descargas e identidad de la PWA. |  |
 | `test-phase2.mjs` | Cálculo de viga: momento, tensión, flecha y masa. |  |
@@ -32,12 +32,11 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 | `pruebas/fase-a-movil.mjs` | Detección de móvil y panel alternativo (enlace, QR, JSON). |  |
 | `pruebas/freecad.mjs` | Ejemplos y extremos del banco frente al motor del Taller y medidas-pwa.json. |  |
 | `pruebas/fase-a-motor.mjs` | El motor copiado en el banco coincide (SHA-256) con el del Taller. |  |
-| `pruebas/solidworks.mjs` | Ejemplos y extremos del complemento SOLIDWORKS frente al motor del Taller. | Fase 1: depende de Fusion o SOLIDWORKS. |
 | `pruebas/conexion-http.py` | Servidor local: origen, Host, clave, rutas, tamaño y estado de Node. |  |
 | `pruebas/conexion-local.py` | Loopback real con documento simulado: edición, reversión y segundo envío. |  |
 | `pruebas/configurar-cliente.py` | Configurador de Claude Desktop: conserva otros servidores y hace copia. |  |
 | `pruebas/documento-activo.py` | MCP sobre la pieza activa en las 19 plantillas y aislamiento. |  |
-| `pruebas/estabilizacion.py` | Referencias de ensayos y rechazo de medidas corruptas (FreeCAD y Fusion). | Fase 1: depende de Fusion o SOLIDWORKS. |
+| `pruebas/estabilizacion.py` | Referencias de ensayos y rechazo de medidas corruptas en el adaptador de FreeCAD. |  |
 | `pruebas/fase-a-claves.py` | Clave privada con permisos 600/700 y rechazo si falla la protección. |  |
 | `pruebas/fase-a-node.py` | Detección de Node: ruta configurada, versión mínima y gestores. |  |
 | `pruebas/node-arranque-140.py` | Detección de Node con tiempo de espera transitorio y reintento. |  |

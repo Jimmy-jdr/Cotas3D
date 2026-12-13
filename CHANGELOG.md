@@ -1,3 +1,13 @@
+# Sin publicar · Fase 1 · Solo FreeCAD: Fusion y SOLIDWORKS archivados
+
+Los complementos de Fusion y SOLIDWORKS dejan de mostrarse y de descargarse desde la app. No se borra nada: sus carpetas, guías, ZIP, prueba y script pasan a `archivo/fusion-solidworks/`, con un `LEEME.md` que explica cómo retomarlos. El estado anterior completo es el commit `ea1cc6a` (etiqueta `archivo-fusion-solidworks-1.4.0`).
+
+- Retirados de Aula y descargas, del manual (HTML y PDF, que pasa de 27 a 25 páginas), de la guía de intercambio, de la matriz de compatibilidad, de la prueba de instalación y del contrato de intercambio.
+- La caché sin conexión deja de guardar sus páginas y ZIP. Al actualizarse, la PWA borra la caché anterior y conserva los borradores.
+- Los diseños JSON, enlaces y QR existentes se abren igual: ninguno guarda datos de Fusion ni de SOLIDWORKS.
+- Las entradas anteriores de este historial se conservan tal cual. Sus enlaces a `complementos/fusion`, `complementos/solidworks`, `docs/fusion.html`, `docs/solidworks.html` y los ZIP de Fusion y SOLIDWORKS apuntan ahora a `archivo/fusion-solidworks/`.
+- Sin cambios en el banco de FreeCAD ni en el MCP (siguen en 1.4.0).
+
 # Sin publicar · Fase 0 del plan «solo FreeCAD» (herramientas internas)
 
 No cambia la app, el banco ni el MCP. Añade la batería única de pruebas (`pruebas/bateria.mjs`, con los lanzadores `bateria.sh` y `bateria.cmd`), el inventario de las pruebas (`pruebas/INVENTARIO.md`), la línea base de la 1.4.0 (`VERIFICACION/`) y la descripción del procedimiento vigente de publicación (`PUBLICAR.md`).
