@@ -4,7 +4,7 @@ import json
 import math
 import uuid
 from cotas3d_catalogo import ErrorOrden, PLANTILLAS_EDITABLES
-from cotas3d_catalogo import REGENERABLES
+from cotas3d_catalogo import REGENERABLES, NATIVAS
 from . import regenerador
 from .contrato import SCHEMA, PARAM, validar_cotas, volumen, intervalos
 
@@ -35,6 +35,9 @@ def comprobar(tipo,v):
     except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
 
 def previsto(tipo,v):
+    if tipo in NATIVAS:
+        from .operaciones import prevision
+        return prevision(tipo,v)
     if tipo in REGENERABLES:return regenerador.prevision(tipo,v)
     if tipo!="termica":
         if tipo in ("arandela","casquillo"):
@@ -65,7 +68,8 @@ def previsto(tipo,v):
 
 def medir(doc,tipo,v):
     from . import modelo
-    if tipo in REGENERABLES:
+    # Los documentos de escuadra, carril y corredera creados con el banco 1.4.0 siguen regenerándose con Node.js.
+    if tipo in REGENERABLES and (tipo not in NATIVAS or hasattr(doc.Cuerpo,"Hoja")):
         if not hasattr(doc.Cuerpo,"Hoja"):raise ErrorOrden("datos_incoherentes","Envía el diseño desde Taller o ábrelo con Importar diseño para edición IA.")
         if "Invalid" in doc.Cuerpo.State or doc.Cuerpo.HuellaContrato!=regenerador.huella(modelo.valores_actuales(doc,tipo)):
             raise ErrorOrden("regeneracion_fallida","La última regeneración no corresponde a las cotas actuales.")
@@ -83,6 +87,9 @@ def medir(doc,tipo,v):
     for real,pred in zip([total]+[p["envolvente_mm"] for p in partes],[esperado["envolvente_mm"]]+esperado["cuerpos_mm"]):
         if any(abs(a-b)>.01 for a,b in zip(real,pred)):
             raise ErrorOrden("regeneracion_fallida",f"El B-rep mide {real} y se esperaba {pred} mm.")
+    volumen=sum(p["volumen_mm3"] for p in partes)
+    if tipo in NATIVAS and abs(volumen-esperado["volumen_mm3"])>max(.01,esperado["volumen_mm3"]*1e-5):
+        raise ErrorOrden("regeneracion_fallida",f"El B-rep tiene {volumen} mm³ y se esperaban {esperado['volumen_mm3']} mm³.")
     resultado={"envolvente_mm":total,"cuerpos":partes,"solidos":len(partes),"volumen_mm3":sum(p["volumen_mm3"] for p in partes)}
     if tipo=="organizador":
         bolsillos=[o for o in doc.Cuerpo.Group if o.TypeId=="PartDesign::Pocket"]

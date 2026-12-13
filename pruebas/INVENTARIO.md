@@ -69,7 +69,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/legado.mjs` | El lector original de la 1.0.8 acepta los 19 JSON actuales. |  |
 | `pruebas/disenos-anteriores.mjs` | JSON, enlaces y QR de 7 ediciones anteriores (1.1.0 a 1.3.7) se abren igual. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (11)
+## Necesita FreeCAD (se indica con --freecad) (12)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -84,6 +84,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/envio-activo-136.py` | Envío desde el Taller y destino por pieza activa. |  |
 | `pruebas/aula-140.py` | Controlador del aula con Qt: estados, menú y asistente. |  |
 | `pruebas/reconocimiento-140.py` | «Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir. |  |
+| `pruebas/fase2-piloto.py` | Fase 2 (piloto): escuadra, carril y corredera sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. |
 
 ## Solo en Windows (2)
 

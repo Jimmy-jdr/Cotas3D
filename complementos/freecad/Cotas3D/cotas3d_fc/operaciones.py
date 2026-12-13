@@ -1,5 +1,7 @@
 """Plan de operaciones en mm para piezas de varias secciones. Sólo expresiones del código."""
 import ast
+import json
+from functools import lru_cache
 import operator
 import math
 import re
@@ -308,6 +310,50 @@ def plan(pieza,v):
 
 PLANOS={'XY':((1,0,0),(0,1,0),(0,0,1)),'XZ':((1,0,0),(0,0,1),(0,-1,0)),'YZ':((0,1,0),(0,0,1),(1,0,0))}
 AMPLIADAS={'escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
+
+@lru_cache(maxsize=16)
+def _ejecutar(pieza,contenido):
+    import FreeCAD as App
+    import Part
+    from .medicion import envolvente
+    v=json.loads(contenido)
+    resultado=[]
+    for nombre,ops in plan(pieza,v):
+        forma=None
+        for titulo,cortar,plano,z,altura,contorno,radio in ops:
+            if plano=='REV':raise ValueError("La previsión nativa no admite revoluciones.")
+            def mm(x):return Cota(x,v,'').n
+            if radio is None:
+                puntos=[App.Vector(mm(x),mm(y),0) for x,y in contorno]
+                cara=Part.Face(Part.makePolygon(puntos+puntos[:1]))
+            else:
+                x,y=contorno[0]
+                cara=Part.Face(Part.Wire(Part.makeCircle(mm(radio),App.Vector(mm(x),mm(y),0))))
+            u,w,n=[App.Vector(*vec) for vec in PLANOS[plano]]
+            # Pad y Pocket invertido crecen en el sentido de la normal del croquis.
+            bloque=cara.extrude(App.Vector(0,0,mm(altura)))
+            bloque.transformShape(App.Placement(n*mm(z),App.Rotation(u,w,n,'ZXY')).toMatrix())
+            if forma is None:
+                if cortar:raise ValueError("La receta empieza con un corte en "+titulo)
+                forma=bloque
+            else:
+                forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
+        forma=forma.removeSplitter()
+        if forma.isNull() or not forma.isValid() or len(forma.Solids)!=1:
+            raise ValueError("Sólido de previsión incorrecto en "+nombre)
+        b=envolvente(forma)
+        resultado.append((nombre,forma.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
+    return tuple(resultado)
+
+def ejecutar_plan(pieza,v):
+    """Ejecuta la receta con sólidos de OpenCascade, sin croquis ni Node.js."""
+    return _ejecutar(pieza,json.dumps(v,sort_keys=True))
+
+def prevision(pieza,v):
+    partes=ejecutar_plan(pieza,v)
+    cajas=[caja for _,_,caja in partes]
+    return {"solidos":len(partes),"envolvente_mm":[max(c[i+3] for c in cajas)-min(c[i] for c in cajas) for i in range(3)],
+            "volumen_mm3":sum(vol for _,vol,_ in partes),"cuerpos_mm":[[c[i+3]-c[i] for i in range(3)] for c in cajas]}
 
 def contrastar(pieza,v,medidas):
     import json

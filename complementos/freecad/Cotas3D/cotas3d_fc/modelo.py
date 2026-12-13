@@ -133,6 +133,13 @@ def verificar(doc,pieza,v):
             b=envolvente(shape)
             medidas.append((shape.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
         contrastar(pieza,v,medidas)
+        from cotas3d_catalogo import NATIVAS
+        if pieza in NATIVAS:
+            # Sin Node.js, la referencia es la misma receta ejecutada con sólidos de OpenCascade.
+            from .operaciones import ejecutar_plan
+            for (vol,caja),(nombre,ref_vol,ref_caja) in zip(medidas,ejecutar_plan(pieza,v)):
+                if abs(vol-ref_vol)>max(.01,ref_vol*1e-5) or max(abs(x-y) for x,y in zip(caja,ref_caja))>.001:
+                    raise ValueError("Medidas fuera de tolerancia en "+nombre)
         return sum(m[0] for m in medidas)
     shape=doc.Cuerpo.Shape
     if shape.isNull() or len(shape.Solids)!=1 or not shape.isValid():
@@ -195,7 +202,7 @@ def vaciar_organizador(doc,body,v,base):
 documentos_en_construccion = set()
 
 def importar(path,compartida=False):
-    from cotas3d_catalogo import REGENERABLES
+    from cotas3d_catalogo import REGENERABLES, NATIVAS
     from . import regenerador
     pieza,v=leer(path)
     doc=App.newDocument("Cotas3D")
@@ -215,7 +222,7 @@ def importar(path,compartida=False):
             hoja.set(celda,str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave=="angle" else " mm")))
             hoja.setAlias(celda,PARAM[clave])
         doc.recompute()
-        if pieza in REGENERABLES and (compartida or pieza in ("llavero","calibre") or (pieza=="engranaje" and v["key"]=="Eje en D")):
+        if pieza in REGENERABLES and pieza not in NATIVAS and (compartida or pieza in ("llavero","calibre") or (pieza=="engranaje" and v["key"]=="Eje en D")):
             obj=regenerador.construir(doc,pieza)
             regenerador.verificar(obj.Shape,pieza,v)
             return doc

@@ -123,6 +123,9 @@ REGENERABLES = {
   }
 }
 PLANTILLAS_EDITABLES.update(REGENERABLES)
+# Plantillas del Taller que el banco construye con su receta nativa, sin Node.js.
+NATIVAS = {"escuadra", "carril", "corredera"}
+REQUIEREN_NODE = [p for p in REGENERABLES if p not in NATIVAS]
 TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {
     "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",

@@ -99,6 +99,7 @@ const PRUEBAS = [
   ["pruebas/envio-activo-136.py", "freecad", "Envío desde el Taller y destino por pieza activa."],
   ["pruebas/aula-140.py", "freecad", "Controlador del aula con Qt: estados, menú y asistente."],
   ["pruebas/reconocimiento-140.py", "freecad", "«Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir."],
+  ["pruebas/fase2-piloto.py", "freecad", "Fase 2 (piloto): escuadra, carril y corredera sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0.", "Necesita git y Node.js 22 para comparar con el Taller."],
   // --- Solo Windows ---
   ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],
   ["pruebas/permisos-windows-140.py", "windows", "Permisos (DACL) privados de las carpetas y claves en disco."],
@@ -240,6 +241,7 @@ for (const p of PRUEBAS) {
     if (!entornoFreeCAD) { omitir(p, motivoFreeCAD); continue; }
     const args = ["-B", ruta];
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
+    if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
     correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: 45 * 60 * 1000});
     continue;
   }

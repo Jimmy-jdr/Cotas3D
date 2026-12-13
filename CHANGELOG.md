@@ -1,3 +1,13 @@
+# Sin publicar · Fase 2 (piloto) · Escuadra, carril y corredera sin Node.js
+
+Solo cambia el banco de FreeCAD, en la rama de trabajo. El banco publicado (ZIP 1.4.0), la web y el MCP no cambian. Para publicarlo hará falta un banco 1.4.1 con su actualizador.
+
+- Las piezas de escuadra, carril y corredera enviadas desde el Taller se construyen con la receta nativa de Part Design del banco, sin Node.js. Su geometría coincide con la del Taller: el mismo volumen y la misma envolvente, en 36 combinaciones de medidas (mínimas, máximas y al azar) y al cambiar cotas sobre la pieza ya creada.
+- La previsión de «simular cambio» y la comprobación tras «aplicar cambio» de estas tres plantillas ya no usan Node. La pieza se compara con la misma receta ejecutada con sólidos de OpenCascade.
+- El banco avisa al Taller de que solo 7 plantillas requieren Node.js: bisagra, caja, calibre, carcasa, engranaje, garita y llavero. Sin Node, el Taller permite editar 12 de las 19 plantillas en lugar de 9.
+- Los documentos FCStd de escuadra, carril y corredera creados con el banco 1.4.0 se abren y conservan su forma. Para editar sus cotas siguen necesitando Node.js, como hasta ahora.
+- Guía del banco: indica qué siete plantillas requieren Node.js.
+
 # Sin publicar · Fase 1 · Solo FreeCAD: Fusion y SOLIDWORKS archivados
 
 Los complementos de Fusion y SOLIDWORKS dejan de mostrarse y de descargarse desde la app. No se borra nada: sus carpetas, guías, ZIP, prueba y script pasan a `archivo/fusion-solidworks/`, con un `LEEME.md` que explica cómo retomarlos. El estado anterior completo es el commit `ea1cc6a` (etiqueta `archivo-fusion-solidworks-1.4.0`).
