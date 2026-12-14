@@ -63,11 +63,22 @@ def elegir(titulo, carpeta=False):
     return Path(ruta).resolve()
 
 
-def perfil():
-    raiz=Path(os.environ["APPDATA"])/"FreeCAD" if os.name=="nt" else Path.home()/"Library/Application Support/FreeCAD"
-    validos=[d for d in (raiz,*raiz.glob("v*")) if (d/"Mod/Cotas3D/InitGui.py").is_file()]
-    if len(validos)==1: return validos[0]
-    return elegir("Perfil devuelto por App.getUserAppDataDir() en FreeCAD (carpeta que contiene Mod)",True)
+def raiz_freecad():
+    return Path(os.environ["APPDATA"])/"FreeCAD" if os.name=="nt" else Path.home()/"Library/Application Support/FreeCAD"
+
+
+def version_perfil(d):
+    m=re.fullmatch(r"v([0-9]+)-([0-9]+)",d.name)
+    return tuple(map(int,m.groups())) if m else (0,)
+
+
+def perfiles(raiz=None):
+    """Todos los perfiles de FreeCAD del equipo, del más antiguo al más reciente. Cada versión de FreeCAD
+    (1.1, 26.3…) usa su propia carpeta vX-Y; la raíz solo cuenta si es un perfil de FreeCAD 0.x."""
+    raiz=raiz_freecad() if raiz is None else raiz
+    if not raiz.is_dir(): return []
+    candidatos=[raiz,*(d for d in raiz.iterdir() if d.is_dir() and version_perfil(d)!=(0,))]
+    return sorted((d for d in candidatos if (d/"Mod").is_dir() or (d/"user.cfg").is_file()),key=version_perfil)
 
 
 FREECAD=("freecad","freecad.exe","freecadcmd","freecadcmd.exe")
@@ -275,35 +286,49 @@ def bloqueo():
 def ejecutar(args):
     with bloqueo():
         cfg=json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
-        directorio=Path(args.perfil or cfg.get("perfil") or perfil()).resolve()
-        if not ((directorio/"Mod").is_dir() or (directorio/"user.cfg").is_file()):
-            raise ValueError("Elige el perfil de FreeCAD, justo por encima de Mod")
-        mod=directorio/"Mod"
-        marca=mod/"Cotas3D/publicacion-cotas3d.json"
-        previo=json.loads(marca.read_text(encoding="utf-8")) if marca.exists() else {}
+        if args.perfil: directorios=[Path(args.perfil).resolve()]
+        else:
+            directorios=[d.resolve() for d in perfiles()]
+            recordado=Path(cfg["perfil"]).resolve() if cfg.get("perfil") else None
+            if recordado and recordado.is_dir() and recordado not in directorios: directorios.append(recordado)
+            if not directorios:
+                directorios=[Path(elegir("Perfil devuelto por App.getUserAppDataDir() en FreeCAD (carpeta que contiene Mod)",True)).resolve()]
+        for directorio in directorios:
+            if not ((directorio/"Mod").is_dir() or (directorio/"user.cfg").is_file()):
+                raise ValueError("Elige el perfil de FreeCAD, justo por encima de Mod")
         m=json.loads(descargar("cotas3d-estable.json",64_000,args.desde))
         v=m["version"]
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",v) or not re.fullmatch("[0-9a-f]{64}",m["sha256"]):
             raise ValueError("Manifiesto no válido")
-        if previo and tuple(map(int,v.split(".")))<tuple(map(int,previo["version"].split("."))):
-            raise ValueError("Ya existe una versión posterior")
         if args.claude: archivos=[args.claude]
         else:
             recordados=[Path(r) for r in cfg.get("claudes",[cfg["claude"]] if cfg.get("claude") else [])]
             archivos=unicos([*configs_claude(),*(r for r in recordados if r.is_file())])
         if any(a.name!="claude_desktop_config.json" for a in archivos): raise ValueError("Selecciona el JSON de Claude Desktop")
-        # Solo la versión y la huella del banco piden reinstalarlo; la huella del actualizador no.
-        if (m.get("version"),m.get("sha256"))!=(previo.get("version"),previo.get("sha256")) or args.reinstalar:
+        pendientes=[];usables=[]
+        for directorio in directorios:
+            marca=directorio/"Mod/Cotas3D/publicacion-cotas3d.json"
+            previo=json.loads(marca.read_text(encoding="utf-8")) if marca.exists() else {}
+            if previo and tuple(map(int,v.split(".")))<tuple(map(int,previo["version"].split("."))):
+                print("Se conserva una versión posterior del banco en",directorio);continue
+            usables.append(directorio)
+            # Solo la versión y la huella del banco piden reinstalarlo; la huella del actualizador no.
+            if (m.get("version"),m.get("sha256"))!=(previo.get("version"),previo.get("sha256")) or args.reinstalar:
+                pendientes.append(directorio)
+            else: print("El banco ya está actualizado a",v,"en",directorio)
+        if pendientes:
             abiertos=programas_abiertos()
             if abiertos: raise ValueError("Guarda las piezas, cierra FreeCAD y sal completamente de Claude Desktop. Repite el acceso. Siguen abiertos: "+", ".join(abiertos)+".")
-            instalar(mod,descargar("Cotas3D-FreeCAD-"+v+".zip",90_000_000,args.desde),m,archivos)
-        else:
-            print("El banco ya está actualizado a",v)
-            pendientes=[a for a in archivos if falta_cotas(a,mod/"Cotas3D")]
-            if pendientes and "Claude Desktop" in programas_abiertos():
-                print("Para conectar Cotas3D con Claude, sal completamente de Claude Desktop y repite el acceso.")
-            else: configurar(pendientes,mod/"Cotas3D")
-        cfg["perfil"]=str(directorio)
+            blob=descargar("Cotas3D-FreeCAD-"+v+".zip",90_000_000,args.desde)
+            for directorio in pendientes: instalar(directorio/"Mod",blob,m,[])
+        # Claude Desktop usa el banco del perfil más reciente.
+        reciente=max(usables or directorios,key=version_perfil)
+        banco=reciente/"Mod/Cotas3D"
+        sin_cotas=[a for a in archivos if falta_cotas(a,banco)] if (banco/"cotas3d_mcp.py").is_file() else []
+        if sin_cotas and "Claude Desktop" in programas_abiertos():
+            print("Para conectar Cotas3D con Claude, sal completamente de Claude Desktop y repite el acceso.")
+        else: configurar(sin_cotas,banco)
+        cfg["perfil"]=str(reciente)
         if archivos:
             cfg["claudes"]=[str(a) for a in archivos];cfg["claude"]=str(archivos[0])
         else: print("Claude no detectado. Si lo usas, ábrelo una vez y vuelve a ejecutar el actualizador con Claude cerrado.")
