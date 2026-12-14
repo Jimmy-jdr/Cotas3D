@@ -2,12 +2,20 @@
 
 ## Preparar el equipo
 
-1. Trabaja con una copia de prueba de Taller 1.3.7 y con FreeCAD 1.1.4. Para esta fase el ZIP del banco está en `descargas/Cotas3D-FreeCAD-1.3.7.zip` dentro de PUBLICAR en el acumulativo 1.3.7. Las dos máquinas deben usar el mismo banco.
-2. En FreeCAD, abre **Ver → Paneles → Consola de Python** y ejecuta `print(App.getUserAppDataDir())`. Cierra FreeCAD. Abre esa ruta con Finder en macOS o el Explorador en Windows y entra en `Mod`. Si ya tienes un banco `Cotas3D`, guarda su copia **fuera de Mod**. Descomprime el banco 1.3.7 y coloca allí la carpeta `Cotas3D`. Comprueba que queda `Mod/Cotas3D/InitGui.py`.
-3. Abre FreeCAD y elige el banco **Cotas3D**. En sus ajustes comprueba la detección de Node.js 22 o superior. Si falla, selecciona el ejecutable de Node instalado en ese equipo y repite la comprobación.
-4. En **Cotas3D → Probar las 19 plantillas**, elige **Generar y probar las 19 plantillas**. Selecciona una carpeta para los resultados. El programa crea una subcarpeta nueva en cada ejecución. El ensayo puede tardar varios minutos y la interfaz puede tardar en responder mientras se regenera una pieza.
+1. Trabaja con Taller 1.4.0 publicado y con FreeCAD 1.1.4. Instala el banco 1.4.0 con el actualizador de escritorio (**Descargas → Actualizador de FreeCAD y Claude Desktop**, con FreeCAD y Claude Desktop cerrados) o, sin red, a mano con `descargas/Cotas3D-FreeCAD-1.4.0.zip` como en el paso 2. Las dos máquinas deben usar el mismo banco: el actualizador lo comprueba con la huella `sha256` de `descargas/cotas3d-estable.json`.
+2. En FreeCAD, abre **Ver → Paneles → Consola de Python** y ejecuta `print(App.getUserAppDataDir())`. Cierra FreeCAD. Abre esa ruta con Finder en macOS o el Explorador en Windows y entra en `Mod`. Si ya tienes un banco `Cotas3D`, guarda su copia **fuera de Mod**. Si instalas a mano, descomprime el banco 1.4.0 y coloca allí la carpeta `Cotas3D`. Comprueba que queda `Mod/Cotas3D/InitGui.py`.
+3. Abre FreeCAD y elige el banco **Cotas3D**. En **Cotas3D → Herramientas de prueba → Comprobar Node.js** comprueba la detección de Node.js 22 o superior. Si falla, selecciona el ejecutable de Node instalado en ese equipo y repite la comprobación.
+4. En **Cotas3D → Herramientas de prueba → Probar las 19 plantillas**, elige **Generar y probar las 19 plantillas**. Selecciona una carpeta para los resultados. El programa crea una subcarpeta nueva en cada ejecución. El ensayo puede tardar varios minutos y la interfaz puede tardar en responder mientras se regenera una pieza.
 5. Abre `resumen.txt`. Cada plantilla tiene ocho pasos. `ERROR` incluye el motivo, y `OMITIDO` indica que un paso anterior impidió llegar a ese punto. En `resultados.json` figuran sistema, versión de FreeCAD, Node, medidas, cotas y revisiones. El documento guardado conserva la modificación para poder repetir el ensayo de reapertura. El deshacer se verifica en memoria.
 6. Repite en el otro ordenador. Como alternativa para abrir el mismo diálogo, usa **Macro → Macros → Ejecutar** con `Mod/Cotas3D/macros/Probar-19-plantillas.FCMacro`.
+
+### Llavero con acentos
+
+La 1.4.0 corrige los textos con u, ú, ü e í en el llavero y en el grabado de la caja térmica. Compruébalo en cada equipo:
+
+1. En Taller abre la plantilla **llavero** con el texto «Lucía». Debe construirse sin error y medir 33,54 × 12,51 × 3,6 mm. Repite con «Ñandú»: 38,59 × 13,48 × 3,6 mm.
+2. Con Taller conectado (ver más abajo), pulsa **Enviar a FreeCAD**. El documento recibido debe contener un sólido con esas mismas medidas.
+3. Añade a la nota de resultados el texto, las medidas y cualquier aviso.
 
 ## Intercambiar documentos entre Mac y Windows
 
@@ -21,16 +29,16 @@
 Haz la secuencia completa una vez en cada sistema. Usa primero la placa nominal de 3 columnas × 2 filas, paso de 15 mm y altura de 4 mm. Es fácil distinguir el diseño inicial (45 × 30 × 4 mm) del modificado.
 
 1. Desde el banco instalado configura Claude Desktop. En macOS usa `Configurar-Claude-macOS.command` dentro de `Mod/Cotas3D`. Si Finder no lo ejecuta, abre Terminal, escribe `python3 ` y arrastra `configurar_claude.py` a la ventana antes de pulsar Intro. En Windows abre `Configurar-Claude-Windows.cmd`. Cierra por completo Claude Desktop y vuelve a abrirlo.
-2. En FreeCAD activa **Cotas3D → Conectar o desconectar Taller**. En Taller, en ese mismo ordenador, abre el panel FreeCAD e introduce el código que muestra el banco. Para comprobar la persistencia, activa en los ajustes del banco las opciones de recordar este Taller, conectar al cargar el banco y recordar el modo de edición IA. En **Configurar edición IA**, selecciona **preguntar**.
+2. En FreeCAD pulsa **Cotas3D → Conectar con Taller**. En Taller, en ese mismo ordenador, abre **Diseño → Enviar a FreeCAD**, pega el código que muestra el banco y pulsa **Recordar Taller**. Para comprobar la persistencia, abre **Cotas3D → Preferencias…**, marca **Conectar Taller al cargar el banco**, elige **preguntar** en **Modo de edición IA al iniciar la conexión** y guarda. En el submenú **Cotas3D → IA**, elige **Preguntar**.
 3. En Taller selecciona la placa nominal y pulsa **Enviar a FreeCAD**. Comprueba que el documento contiene la hoja **Parámetros** y que Taller muestra la pieza compartida. En Claude escribe «Lee la pieza activa, dime su UUID, el paso, la envolvente y el número de taladros». Esperado: 15 mm, 45 × 30 × 4 mm y seis taladros.
 4. Escribe «Quiero cambiar el paso. Pregúntame el valor y espera antes de aplicar». Cuando Claude pregunte, contesta «Simula 20 mm y dime las medidas antes de aplicarlo». Comprueba que FreeCAD sigue a 15 mm. Después escribe «Aplica esa simulación a la misma pieza y mídela». Esperado: 60 × 40 × 4 mm, seis taladros y el mismo UUID.
 5. Vuelve a Taller sin editar el diseño ni pulsar recuperar. Comprueba que aparece el paso de 20 mm. Guarda el FCStd. Reinicia FreeCAD, abre ese archivo, vuelve al mismo Taller en el mismo navegador y comprueba la reconexión y los permisos recordados. Si pide otro código o volver a autorizar la edición, anota exactamente cuándo.
-6. En FreeCAD abre la hoja **Parámetros** y cambia la celda con alias **Paso** de 20 a **18 mm**. Confirma la celda, cierra la hoja y recalcula. Selecciona **Cotas3D → Adoptar cambios de la hoja**. Pide a Claude que lea de nuevo el contrato. Comprueba en Claude y Taller 18 mm, y al medir la pieza 54 × 36 × 4 mm. Registra el UUID y la revisión antes y después.
-7. Si trabajas con una edición local pendiente en Taller, comprueba también que puedas decidir cómo resolverla antes de perder tus cotas. Anota cualquier aviso literal y el valor que conservaste. Al terminar, puedes revocar el emparejamiento y la edición IA desde el banco.
+6. En FreeCAD abre la hoja **Parámetros** y cambia la celda con alias **Paso** de 20 a **18 mm**. Confirma la celda, cierra la hoja y recalcula. Ejecuta **Adoptar cambios de la hoja**: en el banco 1.4.0 esta orden no figura en el menú Cotas3D, así que abre **Ver → Paneles → Consola de Python** y ejecuta `Gui.runCommand("Cotas3D_AdoptarHoja")`. Pide a Claude que lea de nuevo el contrato. Comprueba en Claude y Taller 18 mm, y al medir la pieza 54 × 36 × 4 mm. Registra el UUID y la revisión antes y después.
+7. Si trabajas con una edición local pendiente en Taller, comprueba también que puedas decidir cómo resolverla antes de perder tus cotas. Anota cualquier aviso literal y el valor que conservaste. Al terminar, puedes revocar el emparejamiento y la edición IA en **Cotas3D → Preferencias…**, con **Revocar el perfil seleccionado** y **Desactivar y olvidar la edición IA**.
 
 ## Prueba móvil con la PWA instalada
 
-Usa el mismo despliegue 1.3.7 en los dispositivos y el escritorio. Para probar una PWA desde el móvil hace falta servirla por HTTPS accesible desde ese teléfono. Un enlace cuyo servidor es localhost en el ordenador apunta al propio teléfono si lo abres allí. Registra el número de versión visible en Taller para detectar una caché anterior.
+Usa el mismo despliegue 1.4.0 en los dispositivos y el escritorio. Para probar una PWA desde el móvil hace falta servirla por HTTPS accesible desde ese teléfono. Un enlace cuyo servidor es localhost en el ordenador apunta al propio teléfono si lo abres allí. Registra el número de versión visible en Taller para detectar una caché anterior.
 
 | Comprobación | iPhone 13 · Safari | Android · Chrome | Resultado esperado |
 |---|---|---|---|

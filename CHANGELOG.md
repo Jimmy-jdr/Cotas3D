@@ -2,13 +2,19 @@
 
 Nuevo menú, indicador de conexión, modos de IA, reconexión automática y asistente de inicio.
 
+### Corrección del llavero
+
+- El llavero y el grabado de la caja térmica construyen textos con u, ú, ü e í, como «Lucía» o «Ñandú», en Taller y en el banco de FreeCAD. Antes fallaban al generar la pieza. La geometría de los textos que ya se construían no cambia y no hace falta migrar diseños.
+- El banco `Cotas3D-FreeCAD-1.4.0.zip` se ha reempaquetado con el motor corregido y conserva la versión 1.4.0. El actualizador de escritorio detecta la huella nueva en `cotas3d-estable.json` y reinstala el banco una vez, con copia del anterior. Taller se actualiza solo al recibir la publicación.
+- Mantenimiento: `npm ci` y `npm run build` reproducen exactamente los archivos publicados. La batería de regresión se ejecuta con `sh pruebas/bateria.sh`.
+
 ## 1.3.8 · Descargas del Taller
 
 El manual PDF, el actualizador del ordenador y el ejemplo JSON están a la vista. Los complementos y las pruebas se despliegan en Para usuarios avanzados. El banco y el servidor de escritorio corresponden a la edición 1.3.7.
 
 # Cotas3D 1.3.7 · FreeCAD y actualización de escritorio
 
-Integra los cambios A y B, el ensayo de las 19 plantillas, el actualizador de FreeCAD y Claude, el manual y la guía de publicación única. Los resultados y ensayos presenciales pendientes figuran en informe-1.3.7.md.
+Integra los cambios A y B, el ensayo de las 19 plantillas, el actualizador de FreeCAD y Claude, el manual y la guía de publicación única. Los ensayos presenciales pendientes figuran en GUIA-FASE-C.md.
 
 # 1.3.7-B · Copia acumulativa de pruebas
 
