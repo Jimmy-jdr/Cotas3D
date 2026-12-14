@@ -7,6 +7,7 @@ Nuevo menú, indicador de conexión, modos de IA, reconexión automática y asis
 - El llavero y el grabado de la caja térmica construyen textos con u, ú, ü e í, como «Lucía» o «Ñandú», en Taller y en el banco de FreeCAD. Antes fallaban al generar la pieza. La geometría de los textos que ya se construían no cambia y no hace falta migrar diseños.
 - El banco `Cotas3D-FreeCAD-1.4.0.zip` se ha reempaquetado con el motor corregido y conserva la versión 1.4.0. El actualizador de escritorio detecta la huella nueva en `cotas3d-estable.json` y reinstala el banco una vez, con copia del anterior. Taller se actualiza solo al recibir la publicación.
 - Los cambios hechos a mano en la hoja Parametros de FreeCAD se adoptan solos en cuanto Taller o Claude usan la pieza, sin el aviso «datos incoherentes». Si una cota manual no es válida, el aviso explica cuál y cómo corregirla. **Cotas3D → Adoptar cambios de la hoja** vuelve al menú.
+- El actualizador de escritorio ya no se detiene si Claude Code está abierto: solo pide cerrar FreeCAD y Claude Desktop, y dice cuál sigue abierto. Para tener esta mejora, descarga de nuevo el actualizador desde Taller y sustituye la carpeta anterior.
 - Mantenimiento: `npm ci` y `npm run build` reproducen exactamente los archivos publicados. La batería de regresión se ejecuta con `sh pruebas/bateria.sh`.
 
 ## 1.3.8 · Descargas del Taller

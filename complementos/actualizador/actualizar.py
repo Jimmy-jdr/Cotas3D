@@ -69,14 +69,63 @@ def perfil():
     return elegir("Perfil devuelto por App.getUserAppDataDir() en FreeCAD (carpeta que contiene Mod)",True)
 
 
-def programas_abiertos():
+FREECAD=("freecad","freecad.exe","freecadcmd","freecadcmd.exe")
+# Claude Code también se llama claude.exe: se reconoce por la carpeta de su ejecutable.
+CLAUDE_CODE=("/.local/bin/","/.local/share/claude/","claude-code","claudecode","@anthropic-ai","/.claude/")
+
+
+def leer_procesos_windows(texto):
+    return [tuple((linea.split("|",1)+[""])[:2]) for linea in texto.splitlines() if linea.strip()]
+
+
+def procesos_windows(salida, codificacion="mbcs"):
+    """tasklist da los nombres; PowerShell solo añade la ruta de cada claude.exe.
+    Si no se obtiene la ruta, ese proceso cuenta como Claude Desktop, por prudencia."""
+    texto=salida(["tasklist","/FO","CSV","/NH"]).decode(codificacion,errors="replace")
+    nombres=[r[0] for r in csv.reader(texto.splitlines()) if r]
+    lista=[(n,"") for n in nombres if n.lower()!="claude.exe"]
+    if len(lista)==len(nombres): return lista
+    try:
+        rutas=[p for p in leer_procesos_windows(salida(["powershell","-NoProfile","-NonInteractive","-Command",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+            "Get-CimInstance Win32_Process | Where-Object Name -eq 'claude.exe' | ForEach-Object { $_.Name + '|' + $_.ExecutablePath }"]
+            ).decode("utf-8",errors="replace")) if p[0].lower()=="claude.exe"]
+    except (OSError,subprocess.SubprocessError):
+        rutas=[]
+    return lista+(rutas or [(n,"") for n in nombres if n.lower()=="claude.exe"])
+
+
+def procesos():
+    """Nombre y ruta del ejecutable de cada proceso. La ruta queda vacía si el sistema no la da."""
     if os.name=="nt":
-        texto=subprocess.check_output(["tasklist","/FO","CSV","/NH"]).decode("mbcs",errors="replace")
-        nombres=[r[0].lower() for r in csv.reader(texto.splitlines()) if r]
-    else:
-        texto=subprocess.check_output(["ps","-A","-o","comm="],text=True)
-        nombres=[Path(s.strip()).name.lower() for s in texto.splitlines()]
-    return any(s in ("freecad","freecad.exe","freecadcmd","freecadcmd.exe","claude","claude.exe") for s in nombres)
+        return procesos_windows(lambda orden:subprocess.check_output(orden,stderr=subprocess.DEVNULL,timeout=60))
+    if sys.platform.startswith("linux"):
+        lista=[]
+        for d in Path("/proc").iterdir():
+            if not d.name.isdigit(): continue
+            try: nombre=(d/"comm").read_text().strip()
+            except OSError: continue
+            try: ruta=os.readlink(d/"exe")
+            except OSError: ruta=""
+            lista.append((nombre,ruta))
+        return lista
+    texto=subprocess.check_output(["ps","-A","-o","comm="],text=True)
+    return [(Path(s.strip()).name,s.strip()) for s in texto.splitlines() if s.strip()]
+
+
+def es_claude_desktop(nombre, ruta):
+    if nombre.lower() not in ("claude","claude.exe"): return False
+    ruta=ruta.replace("\\","/").lower()
+    return not any(marca in ruta for marca in CLAUDE_CODE)
+
+
+def programas_abiertos(lista=None):
+    """Programas que deben cerrarse antes de instalar: FreeCAD y Claude Desktop. Claude Code puede seguir abierto."""
+    lista=procesos() if lista is None else lista
+    abiertos=[]
+    if any(nombre.lower() in FREECAD for nombre,_ in lista): abiertos.append("FreeCAD")
+    if any(es_claude_desktop(nombre,ruta) for nombre,ruta in lista): abiertos.append("Claude Desktop")
+    return abiertos
 
 
 def config_claude():
@@ -183,7 +232,8 @@ def ejecutar(args):
         archivo=args.claude or (Path(cfg["claude"]) if cfg.get("claude") else config_claude())
         if archivo and archivo.name!="claude_desktop_config.json": raise ValueError("Selecciona el JSON de Claude Desktop")
         if m!=previo or args.reinstalar:
-            if programas_abiertos(): raise ValueError("Guarda las piezas, cierra FreeCAD y sal completamente de Claude Desktop. Repite el acceso.")
+            abiertos=programas_abiertos()
+            if abiertos: raise ValueError("Guarda las piezas, cierra FreeCAD y sal completamente de Claude Desktop. Repite el acceso. Siguen abiertos: "+", ".join(abiertos)+".")
             instalar(mod,descargar("Cotas3D-FreeCAD-"+v+".zip",90_000_000,args.desde),m,archivo)
         else:
             print("El banco ya está actualizado a",v)
