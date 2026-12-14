@@ -129,17 +129,38 @@ def programas_abiertos(lista=None):
     return abiertos
 
 
-def config_claude():
-    if os.name=="nt":
-        base=Path(os.environ["APPDATA"])/"Claude"
-        extra=list((Path(os.environ["LOCALAPPDATA"])/"Packages").glob("Claude*/LocalCache/Roaming/Claude/claude_desktop_config.json"))
+def configs_claude(entorno=None, sistema=None, inicio=None):
+    """Todas las configuraciones de Claude Desktop del usuario, sin preguntar: la carpeta clásica,
+    la de la versión de Microsoft Store y cada perfil Claude-Data\\claude_* de las versiones recientes."""
+    entorno=os.environ if entorno is None else entorno
+    sistema=os.name if sistema is None else sistema
+    if sistema=="nt":
+        carpetas=[]
+        if entorno.get("APPDATA"): carpetas.append(Path(entorno["APPDATA"])/"Claude")
+        if entorno.get("LOCALAPPDATA"):
+            local=Path(entorno["LOCALAPPDATA"])
+            carpetas+=sorted(local.glob("Packages/Claude*/LocalCache/Roaming/Claude"))
+            carpetas+=sorted(local.glob("Claude-Data/claude_*"))
     else:
-        base=Path.home()/"Library/Application Support/Claude"
-        extra=[]
-    normal=base/"claude_desktop_config.json"
-    presentes=[p for p in (normal,*extra) if p.is_file()]
-    if len(presentes)>1: return elegir("Selecciona el claude_desktop_config.json que utiliza Claude")
-    return presentes[0] if presentes else normal if base.is_dir() else None
+        soporte=(Path.home() if inicio is None else inicio)/"Library/Application Support"
+        carpetas=[soporte/"Claude",*sorted(soporte.glob("Claude-Data/claude_*"))]
+    return unicos(d/"claude_desktop_config.json" for d in carpetas if d.is_dir())
+
+
+def unicos(rutas):
+    vistos=set();lista=[]
+    for r in rutas:
+        clave=os.path.normcase(str(r))
+        if clave not in vistos: vistos.add(clave);lista.append(r)
+    return lista
+
+
+def falta_cotas(archivo, banco):
+    """Indica si este archivo de Claude Desktop todavía no apunta al servidor de este banco."""
+    try: datos=json.loads(archivo.read_text(encoding="utf-8-sig"))
+    except (OSError,ValueError): return True
+    entrada={"command":sys.executable,"args":[str((banco/"cotas3d_mcp.py").resolve())]}
+    return not isinstance(datos,dict) or not isinstance(datos.get("mcpServers"),dict) or datos["mcpServers"].get("cotas3d-mcp")!=entrada
 
 
 def extraer(datos, carpeta, version):
@@ -194,9 +215,16 @@ def instalar(mod, blob, manifiesto, claude):
     if copia.exists(): print("Copia previa en",copia)
 
 
-def configurar(archivo,banco):
-    if archivo:
-        runpy.run_path(str(banco/"configurar_claude.py"))["configurar"](archivo,banco/"cotas3d_mcp.py")
+def configurar(archivos,banco):
+    """Añade cotas3d-mcp a cada configuración de Claude Desktop. Un archivo dañado no impide los demás ni la instalación."""
+    if not archivos: return
+    funcion=runpy.run_path(str(banco/"configurar_claude.py"))["configurar"]
+    for archivo in archivos:
+        try:
+            funcion(archivo,banco/"cotas3d_mcp.py")
+            print("Cotas3D conectado con Claude Desktop en",archivo)
+        except (OSError,ValueError) as exc:
+            print("No se pudo configurar",archivo,"->",exc)
 
 
 def en_repositorio(ruta):
@@ -259,18 +287,25 @@ def ejecutar(args):
             raise ValueError("Manifiesto no válido")
         if previo and tuple(map(int,v.split(".")))<tuple(map(int,previo["version"].split("."))):
             raise ValueError("Ya existe una versión posterior")
-        archivo=args.claude or (Path(cfg["claude"]) if cfg.get("claude") else config_claude())
-        if archivo and archivo.name!="claude_desktop_config.json": raise ValueError("Selecciona el JSON de Claude Desktop")
+        if args.claude: archivos=[args.claude]
+        else:
+            recordados=[Path(r) for r in cfg.get("claudes",[cfg["claude"]] if cfg.get("claude") else [])]
+            archivos=unicos([*configs_claude(),*(r for r in recordados if r.is_file())])
+        if any(a.name!="claude_desktop_config.json" for a in archivos): raise ValueError("Selecciona el JSON de Claude Desktop")
         # Solo la versión y la huella del banco piden reinstalarlo; la huella del actualizador no.
         if (m.get("version"),m.get("sha256"))!=(previo.get("version"),previo.get("sha256")) or args.reinstalar:
             abiertos=programas_abiertos()
             if abiertos: raise ValueError("Guarda las piezas, cierra FreeCAD y sal completamente de Claude Desktop. Repite el acceso. Siguen abiertos: "+", ".join(abiertos)+".")
-            instalar(mod,descargar("Cotas3D-FreeCAD-"+v+".zip",90_000_000,args.desde),m,archivo)
+            instalar(mod,descargar("Cotas3D-FreeCAD-"+v+".zip",90_000_000,args.desde),m,archivos)
         else:
             print("El banco ya está actualizado a",v)
-            if archivo and not programas_abiertos(): configurar(archivo,mod/"Cotas3D")
+            pendientes=[a for a in archivos if falta_cotas(a,mod/"Cotas3D")]
+            if pendientes and "Claude Desktop" in programas_abiertos():
+                print("Para conectar Cotas3D con Claude, sal completamente de Claude Desktop y repite el acceso.")
+            else: configurar(pendientes,mod/"Cotas3D")
         cfg["perfil"]=str(directorio)
-        if archivo: cfg["claude"]=str(archivo)
+        if archivos:
+            cfg["claudes"]=[str(a) for a in archivos];cfg["claude"]=str(archivos[0])
         else: print("Claude no detectado. Si lo usas, ábrelo una vez y vuelve a ejecutar el actualizador con Claude cerrado.")
         escribir_json(CONFIG,cfg)
         if args.abrir and os.name=="nt":
