@@ -250,7 +250,8 @@ class Adaptador:
                                "activa":d==activa} for d in self.docs()]}
         ident=a["pieza_id"];doc=self.documento(ident);h=doc.Parametros
         tipo=getattr(h,"PlantillaContrato","placa")
-        if getattr(h,"TipoCotas","")!="solido_step":adoptar_automaticamente(doc)
+        # Simular y describir no leen el CAD: el cambio manual se adopta en la siguiente orden que sí lo usa.
+        if getattr(h,"TipoCotas","")!="solido_step" and n not in ("simular_cambio","describir_parametros"):adoptar_automaticamente(doc)
         if tipo in PLANTILLAS_EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
             from .parametricas import ejecutar
             return ejecutar(self,n,a,doc,tipo)
