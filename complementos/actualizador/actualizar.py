@@ -21,6 +21,7 @@ from zipfile import ZipFile
 
 PAGES = "https://jimmy-jdr.github.io/Cotas3D/descargas/"
 CONFIG = Path.home()/".cotas3d"/"actualizador.json"
+ZIP_ACTUALIZADOR = "Cotas3D-Actualizador-escritorio.zip"
 
 
 class SinRedirecciones(HTTPRedirectHandler):
@@ -198,6 +199,35 @@ def configurar(archivo,banco):
         runpy.run_path(str(banco/"configurar_claude.py"))["configurar"](archivo,banco/"cotas3d_mcp.py")
 
 
+def en_repositorio(ruta):
+    return any((d/".git").exists() for d in ruta.parents)
+
+
+def autoactualizar(args):
+    """Sustituye este archivo por el actualizar.py publicado cuando cambia su huella y se vuelve a ejecutar una vez.
+    Solo cambia este archivo, nunca el lanzador .cmd. Cualquier fallo deja seguir con la versión actual."""
+    propio=Path(__file__).resolve()
+    if os.environ.get("COTAS3D_AUTOACTUALIZADO") or en_repositorio(propio): return None
+    try:
+        huella=json.loads(descargar("cotas3d-estable.json",64_000,args.desde)).get("actualizador")
+        if not isinstance(huella,str) or not re.fullmatch("[0-9a-f]{64}",huella): return None
+        if hashlib.sha256(propio.read_bytes()).hexdigest()==huella: return None
+        with ZipFile(io.BytesIO(descargar(ZIP_ACTUALIZADOR,2_000_000,args.desde))) as z:
+            nuevo=z.read("actualizador/actualizar.py")
+        if hashlib.sha256(nuevo).hexdigest()!=huella: raise ValueError("la huella no coincide con la publicada")
+        compile(nuevo,str(propio),"exec")
+        with tempfile.NamedTemporaryFile("wb",dir=propio.parent,delete=False) as f:
+            temporal=Path(f.name)
+            f.write(nuevo)
+        try: os.replace(temporal,propio)
+        finally: temporal.unlink(missing_ok=True)
+    except Exception as exc:
+        print("No se pudo actualizar el actualizador; se usa la versión actual.",exc)
+        return None
+    print("Actualizador renovado con la versión publicada.",flush=True)
+    return subprocess.run([sys.executable,"-B",str(propio),*sys.argv[1:]],env={**os.environ,"COTAS3D_AUTOACTUALIZADO":"1"}).returncode
+
+
 @contextlib.contextmanager
 def bloqueo():
     CONFIG.parent.mkdir(parents=True,exist_ok=True)
@@ -231,7 +261,8 @@ def ejecutar(args):
             raise ValueError("Ya existe una versión posterior")
         archivo=args.claude or (Path(cfg["claude"]) if cfg.get("claude") else config_claude())
         if archivo and archivo.name!="claude_desktop_config.json": raise ValueError("Selecciona el JSON de Claude Desktop")
-        if m!=previo or args.reinstalar:
+        # Solo la versión y la huella del banco piden reinstalarlo; la huella del actualizador no.
+        if (m.get("version"),m.get("sha256"))!=(previo.get("version"),previo.get("sha256")) or args.reinstalar:
             abiertos=programas_abiertos()
             if abiertos: raise ValueError("Guarda las piezas, cierra FreeCAD y sal completamente de Claude Desktop. Repite el acceso. Siguen abiertos: "+", ".join(abiertos)+".")
             instalar(mod,descargar("Cotas3D-FreeCAD-"+v+".zip",90_000_000,args.desde),m,archivo)
@@ -258,5 +289,8 @@ if __name__=="__main__":
     p.add_argument("--claude",type=Path)
     p.add_argument("--abrir",action="store_true")
     p.add_argument("--reinstalar",action="store_true")
-    try: ejecutar(p.parse_args())
+    argumentos=p.parse_args()
+    codigo=autoactualizar(argumentos)
+    if codigo is not None: sys.exit(codigo)
+    try: ejecutar(argumentos)
     except Exception as exc: sys.exit("Actualización pendiente. "+str(exc))
