@@ -148,6 +148,14 @@ def adoptar_hoja(doc):
         parametricas.aplicar(doc,tipo,actual,json.loads(h.HistorialCotas),pila,orden)
     return True
 
+def adoptar_automaticamente(doc):
+    """Registra como revisión los cambios hechos a mano en la hoja antes de atender a Taller o a Claude.
+    Así ninguna orden se rechaza solo porque el alumno haya retocado una cota en FreeCAD."""
+    try:return adoptar_hoja(doc)
+    except Exception as exc:
+        raise ErrorOrden(getattr(exc,"codigo","regla_incumplida"),
+                         "Las cotas cambiadas a mano en la hoja Parametros no son válidas: "+str(exc)+" Corrígelas en FreeCAD o deshaz el cambio con Ctrl+Z.") from exc
+
 class Adaptador:
     def __init__(self,carpeta=None):
         self.carpeta=Path(carpeta) if carpeta else Path.home()/".cotas3d"
@@ -242,6 +250,7 @@ class Adaptador:
                                "activa":d==activa} for d in self.docs()]}
         ident=a["pieza_id"];doc=self.documento(ident);h=doc.Parametros
         tipo=getattr(h,"PlantillaContrato","placa")
+        if getattr(h,"TipoCotas","")!="solido_step":adoptar_automaticamente(doc)
         if tipo in PLANTILLAS_EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
             from .parametricas import ejecutar
             return ejecutar(self,n,a,doc,tipo)

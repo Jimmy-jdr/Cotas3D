@@ -33,6 +33,6 @@ with patch.dict(sys.modules,{"FreeCADGui":gui,"cotas3d_fc":package,"cotas3d_fc.a
     wb.Initialize()
     diario=["Cotas3D_Importar","Cotas3D_Verificar","Cotas3D_Conectar"]
     assert wb.toolbar==("Cotas3D",diario)
-    assert wb.menus==[("Cotas3D",diario),(["Cotas3D","IA: Preguntar"],list(ia)),("Cotas3D",["Cotas3D_Ajustes"]),(["Cotas3D","Herramientas de prueba"],["Cotas3D_Probar19","Cotas3D_ProbarPlaca","Cotas3D_Ensayar","Cotas3D_ComprobarNode","Cotas3D_CompartirSolidos"])]
+    assert wb.menus==[("Cotas3D",diario),(["Cotas3D","IA: Preguntar"],list(ia)),("Cotas3D",["Cotas3D_AdoptarHoja","Cotas3D_Ajustes"]),(["Cotas3D","Herramientas de prueba"],["Cotas3D_Probar19","Cotas3D_ProbarPlaca","Cotas3D_Ensayar","Cotas3D_ComprobarNode","Cotas3D_CompartirSolidos"])]
     assert all(c in commands for _,lista in wb.menus for c in lista)
 print("Orden del menú y barra de herramientas verificados.")
