@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as h:
     copias=sorted(perfil_nuevo.parent.glob("claude_desktop_config-copia-*.json"))
     assert len(copias)==1 and json.loads(copias[0].read_text(encoding="utf-8"))==PREFERENCIAS
     salida=ejecutar()
-    assert "El banco ya está actualizado" in salida and "Claude no detectado" not in salida,salida
+    assert "El banco ya está actualizado" in salida and "no detectado" not in salida,salida
     assert len(list(perfil_nuevo.parent.glob("claude_desktop_config-copia-*.json")))==1,"la segunda ejecución no debe reescribir"
 
 print("Configuraciones de Claude Desktop detectadas y conectadas sin diálogo, incluida Claude-Data.")

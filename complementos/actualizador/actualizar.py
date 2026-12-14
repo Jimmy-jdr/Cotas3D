@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import platform
 from pathlib import Path, PurePosixPath
 import re
 import runpy
@@ -13,6 +14,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import uuid
 from urllib.request import build_opener, HTTPRedirectHandler
@@ -22,6 +24,8 @@ from zipfile import ZipFile
 PAGES = "https://jimmy-jdr.github.io/Cotas3D/descargas/"
 CONFIG = Path.home()/".cotas3d"/"actualizador.json"
 ZIP_ACTUALIZADOR = "Cotas3D-Actualizador-escritorio.zip"
+# Node.js oficial, línea LTS 24: el banco necesita Node.js 22 o posterior.
+NODE_DIST = "https://nodejs.org/dist/latest-v24.x/"
 
 
 class SinRedirecciones(HTTPRedirectHandler):
@@ -238,6 +242,108 @@ def configurar(archivos,banco):
             print("No se pudo configurar",archivo,"->",exc)
 
 
+def numeros(texto):
+    return tuple(int(n) for n in re.findall(r"[0-9]+",texto))
+
+
+def freecad_instalados(entorno=None, interprete=None):
+    """FreeCAD.exe instalados en Windows, del más reciente al más antiguo según el nombre de su carpeta."""
+    entorno=os.environ if entorno is None else entorno
+    interprete=Path(sys.executable) if interprete is None else interprete
+    bases=[Path(entorno[k]) for k in ("ProgramW6432","ProgramFiles","ProgramFiles(x86)") if entorno.get(k)]
+    if entorno.get("LOCALAPPDATA"): bases.append(Path(entorno["LOCALAPPDATA"])/"Programs")
+    exes=[interprete.parent/"FreeCAD.exe",*(d/"bin/FreeCAD.exe" for b in bases if b.is_dir() for d in b.glob("FreeCAD*"))]
+    return sorted(unicos(e for e in exes if e.is_file()),key=lambda e:numeros(e.parent.parent.name),reverse=True)
+
+
+def freecadcmd_candidatos(exe=None):
+    if os.name=="nt":
+        exes=([exe] if exe else [])+freecad_instalados()
+        return unicos(e.parent/"FreeCADCmd.exe" for e in exes)
+    apps=[Path("/Applications/FreeCAD.app"),Path.home()/"Applications/FreeCAD.app"]
+    return [a/"Contents/Resources/bin/freecadcmd" for a in apps]
+
+
+def perfil_freecad(cmd):
+    """Carpeta de perfil que usará este FreeCAD, según FreeCADCmd. FreeCADCmd la crea si no existe."""
+    if not cmd.is_file(): return None
+    try:
+        r=subprocess.run([str(cmd),"-c","import FreeCAD;print('COTAS3D_PERFIL='+FreeCAD.getUserAppDataDir())"],
+                         capture_output=True,text=True,errors="replace",timeout=180,stdin=subprocess.DEVNULL,
+                         creationflags=subprocess.CREATE_NO_WINDOW if os.name=="nt" else 0)
+    except (OSError,subprocess.TimeoutExpired): return None
+    for linea in r.stdout.splitlines():
+        if linea.startswith("COTAS3D_PERFIL="):
+            ruta=Path(linea.split("=",1)[1].strip())
+            if ruta.is_dir(): return ruta
+    return None
+
+
+def paquete_node():
+    maquina=platform.machine().lower()
+    arquitectura="arm64" if maquina in ("arm64","aarch64") else "x64"
+    if os.name=="nt": return "win-"+arquitectura,"zip"
+    if sys.platform=="darwin": return "darwin-"+arquitectura,"tar.gz"
+    return "linux-"+arquitectura,"tar.xz"
+
+
+def descargar_url(url, limite):
+    with build_opener(SinRedirecciones()).open(url,timeout=60) as respuesta:
+        contenido=respuesta.read(limite+1)
+    if len(contenido)>limite: raise ValueError("Descarga demasiado grande")
+    return contenido
+
+
+def node_disponible(banco):
+    """Usa la misma búsqueda de Node.js que el banco: PATH, instalaciones habituales y la clave node de su configuración."""
+    try: return runpy.run_path(str(banco/"cotas3d_fc/node.py"))["detectar"]()["ok"]
+    except Exception: return False
+
+
+def instalar_node(carpeta, base=NODE_DIST):
+    """Descarga Node.js portátil oficial, comprueba su huella con SHASUMS256.txt y lo anota en la configuración del banco.
+    Sin instalador ni permisos de administrador; no modifica nada si algo falla."""
+    plataforma,extension=paquete_node()
+    sumas=descargar_url(base+"SHASUMS256.txt",200_000).decode("utf-8","replace")
+    m=re.search(r"^([0-9a-f]{64})\s+(node-v[0-9]+\.[0-9]+\.[0-9]+-"+re.escape(plataforma)+r"\."+re.escape(extension)+r")$",sumas,re.M)
+    if not m: raise ValueError("No hay Node.js oficial para "+plataforma)
+    blob=descargar_url(base+m[2],150_000_000)
+    if hashlib.sha256(blob).hexdigest()!=m[1]: raise ValueError("La huella de Node.js no coincide")
+    nombre=m[2][:-len(extension)-1]
+    destino=carpeta/"node";destino.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destino) as tmp:
+        tmp=Path(tmp)
+        # Solo hace falta el ejecutable: npm trae rutas que superan el límite de 260 caracteres de Windows.
+        relativo="node.exe" if os.name=="nt" else "bin/node"
+        if extension=="zip":
+            with ZipFile(io.BytesIO(blob)) as z: contenido=z.read(nombre+"/"+relativo)
+        else:
+            with tarfile.open(fileobj=io.BytesIO(blob)) as t:
+                miembro=t.getmember(nombre+"/"+relativo)
+                if not miembro.isfile(): raise ValueError("Paquete de Node.js no válido")
+                contenido=t.extractfile(miembro).read()
+        salida=tmp/nombre/relativo
+        salida.parent.mkdir(parents=True)
+        salida.write_bytes(contenido)
+        salida.chmod(0o755)
+        ejecutable=tmp/nombre/("node.exe" if os.name=="nt" else "bin/node")
+        r=subprocess.run([str(ejecutable),"--version"],capture_output=True,text=True,timeout=60,stdin=subprocess.DEVNULL,
+                         creationflags=subprocess.CREATE_NO_WINDOW if os.name=="nt" else 0)
+        if r.returncode!=0 or numeros(r.stdout)[:1]<(22,): raise ValueError("Node.js descargado no funciona: "+(r.stdout+r.stderr).strip()[:120])
+        final=destino/nombre
+        if final.exists(): shutil.rmtree(final)
+        (tmp/nombre).rename(final)
+    config=carpeta/"config.json"
+    datos=json.loads(config.read_text(encoding="utf-8-sig")) if config.is_file() else {}
+    if not isinstance(datos,dict): raise ValueError("La configuración de Cotas3D no es un objeto JSON")
+    ejecutable=final/("node.exe" if os.name=="nt" else "bin/node")
+    datos["node"]=str(ejecutable)
+    escribir_json(config,datos)
+    for viejo in destino.glob("node-v*"):
+        if viejo!=final: shutil.rmtree(viejo,ignore_errors=True)
+    return ejecutable
+
+
 def en_repositorio(ruta):
     return any((d/".git").exists() for d in ruta.parents)
 
@@ -286,15 +392,24 @@ def bloqueo():
 def ejecutar(args):
     with bloqueo():
         cfg=json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+        elegido=None
         if args.perfil: directorios=[Path(args.perfil).resolve()]
         else:
             directorios=[d.resolve() for d in perfiles()]
             recordado=Path(cfg["perfil"]).resolve() if cfg.get("perfil") else None
             if recordado and recordado.is_dir() and recordado not in directorios: directorios.append(recordado)
             if not directorios:
-                directorios=[Path(elegir("Perfil devuelto por App.getUserAppDataDir() en FreeCAD (carpeta que contiene Mod)",True)).resolve()]
+                # FreeCAD nunca abierto: su propio FreeCADCmd dice (y crea) la carpeta de perfil.
+                exe=Path(cfg["exe"]) if cfg.get("exe") else None
+                for cmd in ([args.freecadcmd] if args.freecadcmd else freecadcmd_candidatos(exe)):
+                    encontrado=perfil_freecad(cmd)
+                    if encontrado:
+                        print("Perfil de FreeCAD preparado en",encontrado);directorios=[encontrado.resolve()];break
+            if not directorios:
+                elegido=Path(elegir("Perfil devuelto por App.getUserAppDataDir() en FreeCAD (carpeta que contiene Mod)",True)).resolve()
+                directorios=[elegido]
         for directorio in directorios:
-            if not ((directorio/"Mod").is_dir() or (directorio/"user.cfg").is_file()):
+            if (args.perfil or directorio==elegido) and not ((directorio/"Mod").is_dir() or (directorio/"user.cfg").is_file()):
                 raise ValueError("Elige el perfil de FreeCAD, justo por encima de Mod")
         m=json.loads(descargar("cotas3d-estable.json",64_000,args.desde))
         v=m["version"]
@@ -328,14 +443,21 @@ def ejecutar(args):
         if sin_cotas and "Claude Desktop" in programas_abiertos():
             print("Para conectar Cotas3D con Claude, sal completamente de Claude Desktop y repite el acceso.")
         else: configurar(sin_cotas,banco)
+        if not args.sin_node and (banco/"cotas3d_fc/node.py").is_file() and not node_disponible(banco):
+            print("Node.js no encontrado: se descarga la versión portátil oficial desde nodejs.org…")
+            try: print("Node.js preparado en",instalar_node(CONFIG.parent))
+            except Exception as exc:
+                print("No se pudo preparar Node.js ("+str(exc)+"). Instálalo desde nodejs.org; el resto de Cotas3D ya está listo.")
         cfg["perfil"]=str(reciente)
         if archivos:
             cfg["claudes"]=[str(a) for a in archivos];cfg["claude"]=str(archivos[0])
-        else: print("Claude no detectado. Si lo usas, ábrelo una vez y vuelve a ejecutar el actualizador con Claude cerrado.")
+        else: print("Claude Desktop no detectado. Si lo usas, ábrelo una vez y ciérralo: se conectará la próxima vez que abras FreeCAD desde este acceso.")
         escribir_json(CONFIG,cfg)
         if args.abrir and os.name=="nt":
             exe=Path(cfg.get("exe",""))
-            if not exe.is_file(): exe=elegir("Selecciona FreeCAD.exe (se recordará la ubicación)")
+            if not exe.is_file():
+                instalados=freecad_instalados()
+                exe=instalados[0] if instalados else elegir("Selecciona FreeCAD.exe (se recordará la ubicación)")
             if not exe.is_file() or exe.name.lower()!="freecad.exe": raise ValueError("Selecciona FreeCAD.exe")
             cfg["exe"]=str(exe)
             escribir_json(CONFIG,cfg)
@@ -349,6 +471,8 @@ if __name__=="__main__":
     p.add_argument("--claude",type=Path)
     p.add_argument("--abrir",action="store_true")
     p.add_argument("--reinstalar",action="store_true")
+    p.add_argument("--freecadcmd",type=Path,help="FreeCADCmd que indica el perfil si FreeCAD aún no se ha abierto")
+    p.add_argument("--sin-node",action="store_true",help="No descargar Node.js aunque falte")
     argumentos=p.parse_args()
     codigo=autoactualizar(argumentos)
     if codigo is not None: sys.exit(codigo)
