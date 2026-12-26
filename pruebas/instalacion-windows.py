@@ -163,7 +163,7 @@ def aula():
     assert str(python).lower() in texto.lower(), "Debía usar el Python de FreeCAD"
     time.sleep(40)
     tareas = subprocess.check_output(["tasklist", "/FI", "IMAGENAME eq FreeCAD.exe"], text=True, errors="replace")
-    assert "FreeCAD.exe" in tareas, "El actualizador debía dejar FreeCAD abierto"
+    assert "freecad.exe" in tareas.lower(), "El actualizador debía dejar FreeCAD abierto"
     print("FreeCAD queda abierto.")
 
     paso("Con FreeCAD abierto, el actualizador no toca el banco")

@@ -273,7 +273,7 @@ for (const p of elegidas) {
     const args = ["-B", "-c", "import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')", ruta];
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
     if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
-    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: 45 * 60 * 1000});
+    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (p.archivo.endsWith("fase2-piloto.py") ? 45 : 15) * 60 * 1000});
     continue;
   }
   if (p.categoria === "historial") {
@@ -288,7 +288,8 @@ for (const p of elegidas) {
         mkdirSync(carpeta, {recursive: true});
         const tar = join(temporal, v + ".tar");
         writeFileSync(tar, execFileSync("git", ["-C", raiz, "archive", "--format=tar", EDICIONES[v], "js", "vendor", "package.json", "ejemplos"], {maxBuffer: 256 * 1024 * 1024}));
-        execFileSync("tar", ["-xf", tar, "-C", carpeta]);
+        // Rutas relativas: el tar de Git para Windows toma «D:…» por un equipo remoto.
+        execFileSync("tar", ["-xf", v + ".tar", "-C", v], {cwd: temporal});
       } catch {
         omitir({...p, archivo: nombre}, "No se encuentra la edición " + v + " en el historial (¿clon parcial?).");
         continue;
