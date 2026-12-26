@@ -43,6 +43,7 @@ const PRUEBAS = [
   ["pruebas/creacion-taller.mjs", "base", "Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm."],
   ["pruebas/fase-b-enlaces.mjs", "base", "19 altas simuladas en el banco abren en el Taller con UUID y revisión."],
   ["pruebas/llavero-web.mjs", "base", "Llavero con todos los caracteres admitidos en el Taller, en Chromium.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/movil-web.mjs", "base", "Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión.", "Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real."],
   ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché."],
   ["pruebas/taller-actualizacion.mjs", "base", "Aviso y recarga única de la PWA al publicar una versión."],
   ["pruebas/descargas.py", "base", "Enlaces del panel de descargas e identidad de la PWA."],
@@ -254,7 +255,9 @@ for (const p of PRUEBAS) {
   }
   if (p.categoria === "freecad") {
     if (!entornoFreeCAD) { omitir(p, motivoFreeCAD); continue; }
-    const args = ["-B", ruta];
+    // FreeCAD 26.3, al importarse por primera vez, borra nombres (tempfile, Path…) del script principal:
+    // se importa antes de ejecutar la prueba.
+    const args = ["-B", "-c", "import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')", ruta];
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
     if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
     correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: 45 * 60 * 1000});

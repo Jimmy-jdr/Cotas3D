@@ -134,7 +134,9 @@ if not antiguo.exists():
         tar.extractall(antiguo, filter="data")
 fcstd = destino / "fcstd-1.4.0"
 fcstd.mkdir(exist_ok=True)
+# FreeCAD 26.3 borra nombres del script principal al importarse: va antes que los demás.
 crear = f"""
+import FreeCAD
 import sys, json, uuid
 sys.path.insert(0, {str(antiguo / "complementos/freecad/Cotas3D")!r})
 import cotas3d_fc.regenerador as r
