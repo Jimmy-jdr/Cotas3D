@@ -82,7 +82,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (13)
+## Necesita FreeCAD (se indica con --freecad) (14)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -97,7 +97,8 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/envio-activo-136.py` | Envío desde el Taller y destino por pieza activa. |  |
 | `pruebas/aula-140.py` | Controlador del aula con Qt: estados, menú y asistente. |  |
 | `pruebas/reconocimiento-140.py` | «Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir. |  |
-| `pruebas/fase2-piloto.py` | Siete plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
+| `pruebas/letras-taller.py` | El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente. | Necesita Node.js 22 para la referencia. |
+| `pruebas/fase2-piloto.py` | Ocho plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 
 ## Solo en Windows (2)

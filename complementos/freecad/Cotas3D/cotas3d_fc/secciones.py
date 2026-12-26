@@ -36,6 +36,11 @@ def construir_cuerpo(doc,v,ops,body):
     from .modelo import poligono,cota
     for titulo,cortar,plano,z,altura,contorno,radio in ops:
         def dim(x):return Cota(x,v,'Parametros.')
+        if plano=='TXT':
+            from .letras import crear
+            sk=crear(body,titulo,radio[0],dim(radio[1]),[(dim(x),dim(y)) for x,y in contorno],dim(z))
+            extruir(doc,body,titulo,cortar,sk,dim(altura))
+            continue
         sk=body.newObject('Sketcher::SketchObject','Perfil')
         sk.Label='Perfil · '+titulo
         if plano=='REV':
@@ -67,13 +72,16 @@ def construir_cuerpo(doc,v,ops,body):
                 if q.n:cota(sk,q.expr,'Distance'+eje,i,3,q.n)
                 else:sk.addConstraint(Sketcher.Constraint('PointOnObject',i,3,axis))
             cota(sk,r.expr,'Radius',i,r.n)
-        doc.recompute()
-        op=body.newObject('PartDesign::Pocket' if cortar else 'PartDesign::Pad','Corte' if cortar else 'Saliente')
-        op.Label=titulo;op.Profile=sk
-        if cortar:op.Reversed=True
-        op.setExpression("Length",dim(altura).expr)
-        doc.recompute()
-        if op.Shape.isNull() or 'Invalid' in op.State:raise ValueError("Fallo en "+titulo)
+        extruir(doc,body,titulo,cortar,sk,dim(altura))
     if App.GuiUp:
         for obj in body.Group:obj.ViewObject.Visibility=(obj==body.Tip)
-    return op
+    return body.Tip
+
+def extruir(doc,body,titulo,cortar,perfil,altura):
+    doc.recompute()
+    op=body.newObject('PartDesign::Pocket' if cortar else 'PartDesign::Pad','Corte' if cortar else 'Saliente')
+    op.Label=titulo;op.Profile=perfil
+    if cortar:op.Reversed=True
+    op.setExpression("Length",altura.expr)
+    doc.recompute()
+    if op.Shape.isNull() or 'Invalid' in op.State:raise ValueError("Fallo en "+titulo)

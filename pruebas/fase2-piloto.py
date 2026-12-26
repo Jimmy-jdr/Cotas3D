@@ -1,9 +1,9 @@
-"""Fase 2: escuadra, carril, corredera, bisagra, caja, carcasa y garita con su árbol nativo, sin Node.js.
+"""Fase 2: escuadra, carril, corredera, bisagra, caja, carcasa, garita y calibre con su árbol nativo, sin Node.js.
 
 1. La receta nativa coincide con el motor del Taller (Node) en mínimos, máximos y valores al azar.
-2. «Probar las 19 plantillas» sin Node: estas siete plantillas y las nueve nativas de siempre pasan;
-   las tres que siguen dependiendo de Node fallan con el aviso de Node, como hoy.
-3. Los FCStd de esas siete plantillas creados con el banco 1.4.0 se abren y se editan con Node,
+2. «Probar las 19 plantillas» sin Node: estas ocho plantillas y las nueve nativas de siempre pasan;
+   las dos que siguen dependiendo de Node fallan con el aviso de Node, como hoy.
+3. Los FCStd de esas ocho plantillas creados con el banco 1.4.0 se abren y se editan con Node,
    y sin Node conservan su geometría y explican qué falta.
 
 Uso: python fase2-piloto.py CARPETA_DE_SALIDA [PARTE ...]  (con el Python de FreeCAD; necesita git y Node.js 22).
@@ -31,13 +31,13 @@ from cotas3d_fc.contrato import SCHEMA
 from cotas3d_fc.medicion import envolvente
 
 EDICION_140 = "ea1cc6a"  # main publicada: banco de FreeCAD 1.4.0
-PILOTO = ("escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita")
+PILOTO = ("escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita", "calibre")
 SIN_NODE = dict(ok=False, ruta=None, version=None,
                 detalle="Se necesita Node.js 22 o posterior. (Simulación de equipo sin Node.)")
 destino = Path(sys.argv[1]).resolve()
 destino.mkdir(parents=True, exist_ok=True)
 PARTES = sys.argv[2:] or [*PILOTO, "sin-node", "documentos"]
-assert set(PILOTO) == NATIVAS and len(REQUIEREN_NODE) == 3 and set(REQUIEREN_NODE) | NATIVAS == set(REGENERABLES)
+assert set(PILOTO) == NATIVAS and len(REQUIEREN_NODE) == 2 and set(REQUIEREN_NODE) | NATIVAS == set(REGENERABLES)
 assert node.detectar()["ok"], "Esta prueba compara con el motor del Taller: necesita Node.js 22 o posterior."
 
 
@@ -161,8 +161,8 @@ with patch.object(regenerador, "detectar", return_value=SIN_NODE), \
         for t in REQUIEREN_NODE:
             assert estados[t] == "ERROR" and "Node.js" in informe["plantillas"][t]["detalle"], (t, informe["plantillas"][t])
         assert not set(llamadas) & NATIVAS, llamadas
-        print(f"Sin Node: {informe['correctas']}/19. Pasan las 16 nativas (incluidas {', '.join(PILOTO)});"
-              f" las 3 que requieren Node avisan de que falta: {', '.join(REQUIEREN_NODE)}.", flush=True)
+        print(f"Sin Node: {informe['correctas']}/19. Pasan las 17 nativas (incluidas {', '.join(PILOTO)});"
+              f" las 2 que requieren Node avisan de que falta: {', '.join(REQUIEREN_NODE)}.", flush=True)
 
 # 3. Documentos creados con el banco 1.4.0 ------------------------------------------------
 if "documentos" not in PARTES:

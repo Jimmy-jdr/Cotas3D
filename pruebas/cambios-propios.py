@@ -14,8 +14,8 @@ from cotas3d_fc.conexion import Sesion
 
 V = App.Vector
 NATIVAS_CON_ARBOL = ["arandela", "casquillo", "hex", "viga", "puente", "abrazadera", "organizador", "placa",
-                     "escuadra", "carril", "corredera", "termica", "bisagra", "caja", "carcasa", "garita"]
-BLOQUES = ["engranaje", "llavero", "calibre"]
+                     "escuadra", "carril", "corredera", "termica", "bisagra", "caja", "carcasa", "garita", "calibre"]
+BLOQUES = ["engranaje", "llavero"]
 CAMBIO = {"arandela": {"height": 3}, "casquillo": {"height": 14}, "hex": {"height": 14}, "viga": {"length": 125},
           "puente": {"height": 22}, "abrazadera": {"wall": 3.5}, "organizador": {"height": 32}, "placa": {"pitch": 17},
           "escuadra": {"length": 64}, "carril": {"width": 14}, "corredera": {"height": 28}, "termica": {"gap": .35},

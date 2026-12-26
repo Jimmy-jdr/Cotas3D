@@ -57,6 +57,10 @@ def _plan(pieza,v,local=False):
         seq.append((nombre,quitar,plano,z,h,[(x,y)],radio))
     def prisma(nombre,plano,inicio,largo,puntos):
         seq.append((nombre,False,plano,inicio,largo,puntos,None))
+    def rotulos(nombre,textos,tamano,z,h,quitar=False):
+        """Textos en relieve o grabados, cada uno con el centro de su envolvente en su (x, y).
+        Van en un solo perfil: FreeCAD tarda diez veces más con una operación por texto."""
+        seq.append((nombre,quitar,'TXT',z,h,[(x,y) for _,x,y in textos],([t for t,_,_ in textos],tamano)))
     if pieza=='corredera':
         seq=parte("Caja con guías")
         caja("Exterior",0,0,0,"length","width","height")
@@ -157,6 +161,16 @@ def _plan(pieza,v,local=False):
         if v['vent']=='Ranuras':
             for i in [-4,0,4]:
                 caja('Ventilación',f'{dx}+length/2+({i})-1','width*.35',-1,2,'width*.3','wall+2',True)
+    elif pieza=='calibre':
+        seq=parte('Galga diametral')
+        caja('Placa',0,0,0,62,25,'height')
+        encajes=[((i+1)*.05,7+(i%5)*12,7+i//5*12) for i in range(10)]
+        for juego,x,y in encajes:
+            cilindro(f'Alojamiento Ø{5+juego:.2f}',x,y,-1,f'{(5+juego)/2:.4f}','height+2',True)
+        rotulos('Rótulos',[(f'{juego:.2f}',x,f'{y-4.6:.4f}') for juego,x,y in encajes],2.9,'height',.4)
+        seq=parte('Pasador 5 mm')
+        dx,dy=situar('69','12')
+        cilindro('Pasador',dx,dy,0,2.5,'height+7')
     elif pieza=='engranaje':
         import math
         alpha=math.radians(float(v['pressure']))
@@ -325,13 +339,14 @@ def _plan(pieza,v,local=False):
     return partes
 
 PLANOS={'XY':((1,0,0),(0,1,0),(0,0,1)),'XZ':((1,0,0),(0,0,1),(0,-1,0)),'YZ':((0,1,0),(0,0,1),(1,0,0))}
-AMPLIADAS={'escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
+AMPLIADAS={'calibre','escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
 
 @lru_cache(maxsize=16)
 def _ejecutar(pieza,contenido):
     import FreeCAD as App
     import Part
     from .medicion import envolvente
+    from .letras import caras
     v=json.loads(contenido)
     resultado=[]
     for nombre,ops in plan(pieza,v):
@@ -343,6 +358,10 @@ def _ejecutar(pieza,contenido):
                 puntos=[App.Vector(x+mm(r),y,mm(z)) for r,z in contorno]
                 bloque=Part.Face(Part.makePolygon(puntos+puntos[:1])).revolve(App.Vector(x,y,0),App.Vector(0,0,1),360)
                 forma=bloque if forma is None else (forma.cut(bloque) if cortar else forma.fuse(bloque))
+                continue
+            if plano=='TXT':
+                bloque=caras(radio[0],mm(radio[1]),[(mm(x),mm(y)) for x,y in contorno]).translated(App.Vector(0,0,mm(z))).extrude(App.Vector(0,0,mm(altura)))
+                forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
                 continue
             if radio is None:
                 puntos=[App.Vector(mm(x),mm(y),0) for x,y in contorno]

@@ -16,14 +16,17 @@ Quitar Node.js deja de ser la meta: es una consecuencia del punto 2.
 
 | Plantillas | 1. Parámetros | 2. Árbol abierto | 3. Cambios propios |
 |---|---|---|---|
-| Arandela, casquillo, distanciador hexagonal, viga, puente, abrazadera, organizador, placa, térmica, escuadra, carril, corredera, bisagra, caja, carcasa, garita | Sí | Sí | Sí, en el mismo cuerpo |
-| Engranaje, llavero, calibre | Sí | No: bloque | Solo en un cuerpo propio apoyado en el bloque |
+| Arandela, casquillo, distanciador hexagonal, viga, puente, abrazadera, organizador, placa, térmica, escuadra, carril, corredera, bisagra, caja, carcasa, garita, galga | Sí | Sí | Sí, en el mismo cuerpo |
+| Engranaje, llavero | Sí | No: bloque | Solo en un cuerpo propio apoyado en el bloque |
 
 ## Pasos
 
 1. **Aceptar los cambios propios.** Hecho. Prueba: `pruebas/cambios-propios.py`.
-2. **Abrir bisagra, caja, carcasa y garita.** Hecho: 16 de 19. Prueba: `pruebas/fase2-piloto.py`, que compara cada pieza con el motor del Taller al crearla y al cambiar todas sus cotas y opciones.
-3. **Engranaje, llavero y calibre.** Difíciles: la receta del engranaje tarda más de 9 minutos y el texto no coincide con el del Taller. Resultado sin asegurar.
+2. **Abrir bisagra, caja, carcasa y garita.** Hecho. Prueba: `pruebas/fase2-piloto.py`, que compara cada pieza con el motor del Taller al crearla y al cambiar todas sus cotas y opciones.
+3. **Abrir la galga.** Hecho: 17 de 19.
+4. **Engranaje y llavero.** Viables, comprobado con prototipos en FreeCAD 26.3 y 1.1.3. Pendientes de hacer.
+   - *Engranaje:* la receta con croquis tarda más de 9 minutos porque acota cada punto del dentado. Con un perfil calculado, como el del texto, una rueda de 60 dientes se crea y se cambia en unos 2 segundos. Falta la opción «Eje en D».
+   - *Llavero:* la placa puede seguir al texto al cambiarlo en la hoja, en menos de 1 segundo y con el volumen del Taller. El perfil debe colocarse a sí mismo: si su posición depende por expresión de su propio ancho, va un recálculo por detrás y las letras se salen de la placa al acortar el texto.
 
 ## Cómo funciona el paso 1
 
@@ -32,6 +35,7 @@ Quitar Node.js deja de ser la meta: es una consecuencia del punto 2.
 - **Cambio solo de cotas:** se recalcula la hoja y las operaciones propias siguen a la pieza.
 - **Cambio que altera el árbol** (columnas de la placa, compartimentos, opciones de la térmica): se rehacen las operaciones de Cotas3D y las propias vuelven al final, en su orden.
 - **Cuerpos aparte** (tapas, platos): cada uno se dibuja respecto a su propio origen (`OrigenX`, `OrigenY`), que depende de la hoja. Lo que el alumno añade se mueve con su cuerpo.
+- **Texto** (rótulos de la galga): un perfil `Rotulos` dentro del cuerpo, con los contornos de `letras.json`. Van todos en una operación, porque una por texto tarda diez veces más. FreeCAD no puede usar su propio texto: ajusta la altura de las letras a una rejilla y junta los pares, y el Taller no. Prueba: `pruebas/letras-taller.py`.
 - **Cantidad de cuerpos** (platos de la garita): se añaden o se quitan sin tocar los demás. Un plato con operaciones propias no se quita: el cambio se rechaza con un aviso.
 - **Operación propia apoyada en una cara o arista que hay que rehacer, o que falla con las cotas nuevas:** el cambio se deshace entero y el aviso la nombra.
 - **Operación de Cotas3D modificada o cambiada de sitio:** se rechaza, con la indicación de deshacer y usar una operación nueva.
