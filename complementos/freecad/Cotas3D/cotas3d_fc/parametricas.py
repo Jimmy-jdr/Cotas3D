@@ -4,7 +4,7 @@ import json
 import math
 import uuid
 from cotas3d_catalogo import ErrorOrden, PLANTILLAS_EDITABLES
-from cotas3d_catalogo import REGENERABLES, NATIVAS
+from cotas3d_catalogo import NATIVAS
 from . import regenerador, receta
 from .contrato import SCHEMA, PARAM, validar_cotas, volumen, intervalos
 
@@ -38,7 +38,6 @@ def previsto(tipo,v):
     if tipo in NATIVAS:
         from .operaciones import prevision
         return prevision(tipo,v)
-    if tipo in REGENERABLES:return regenerador.prevision(tipo,v)
     if tipo!="termica":
         if tipo in ("arandela","casquillo"):
             dims=[v["outer"],v["outer"],v["height"]]
@@ -68,9 +67,8 @@ def previsto(tipo,v):
 
 def medir(doc,tipo,v):
     from . import modelo
-    # Los documentos de escuadra, carril y corredera creados con el banco 1.4.0 siguen regenerándose con Node.js.
-    if tipo in REGENERABLES and (tipo not in NATIVAS or hasattr(doc.Cuerpo,"Hoja")):
-        if not hasattr(doc.Cuerpo,"Hoja"):raise ErrorOrden("datos_incoherentes","Envía el diseño desde Taller o ábrelo con Importar diseño para edición IA.")
+    # Los bloques creados con el banco 1.4.0 siguen regenerándose con Node.js.
+    if hasattr(doc.Cuerpo,"Hoja"):
         if "Invalid" in doc.Cuerpo.State or doc.Cuerpo.HuellaContrato!=regenerador.huella(modelo.valores_actuales(doc,tipo)):
             raise ErrorOrden("regeneracion_fallida","La última regeneración no corresponde a las cotas actuales.")
         return receta.completar(doc,regenerador.verificar(doc.Cuerpo.Shape,tipo,v))

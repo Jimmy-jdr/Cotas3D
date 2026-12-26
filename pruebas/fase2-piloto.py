@@ -1,9 +1,8 @@
-"""Fase 2: escuadra, carril, corredera, bisagra, caja, carcasa, garita y calibre con su árbol nativo, sin Node.js.
+"""Fase 2: las diez plantillas que llegaban como bloque, con su árbol nativo y sin Node.js.
 
 1. La receta nativa coincide con el motor del Taller (Node) en mínimos, máximos y valores al azar.
-2. «Probar las 19 plantillas» sin Node: estas ocho plantillas y las nueve nativas de siempre pasan;
-   las dos que siguen dependiendo de Node fallan con el aviso de Node, como hoy.
-3. Los FCStd de esas ocho plantillas creados con el banco 1.4.0 se abren y se editan con Node,
+2. «Probar las 19 plantillas» sin Node: pasan todas.
+3. Los FCStd de esas diez plantillas creados con el banco 1.4.0 se abren y se editan con Node,
    y sin Node conservan su geometría y explican qué falta.
 
 Uso: python fase2-piloto.py CARPETA_DE_SALIDA [PARTE ...]  (con el Python de FreeCAD; necesita git y Node.js 22).
@@ -31,13 +30,15 @@ from cotas3d_fc.contrato import SCHEMA
 from cotas3d_fc.medicion import envolvente
 
 EDICION_140 = "ea1cc6a"  # main publicada: banco de FreeCAD 1.4.0
-PILOTO = ("escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita", "calibre")
+PILOTO = ("escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita", "calibre",
+          "llavero", "engranaje")
+LETRAS = "ABCÑÓÚabcgíjpqüyz0123456789 -"
 SIN_NODE = dict(ok=False, ruta=None, version=None,
                 detalle="Se necesita Node.js 22 o posterior. (Simulación de equipo sin Node.)")
 destino = Path(sys.argv[1]).resolve()
 destino.mkdir(parents=True, exist_ok=True)
 PARTES = sys.argv[2:] or [*PILOTO, "sin-node", "documentos"]
-assert set(PILOTO) == NATIVAS and len(REQUIEREN_NODE) == 2 and set(REQUIEREN_NODE) | NATIVAS == set(REGENERABLES)
+assert set(PILOTO) == NATIVAS == set(REGENERABLES) and REQUIEREN_NODE == []
 assert node.detectar()["ok"], "Esta prueba compara con el motor del Taller: necesita Node.js 22 o posterior."
 
 
@@ -63,6 +64,8 @@ def casos(tipo, n, azar):
     def valor(p, modo):
         if "enum" in p:
             return azar.choice(p["enum"])
+        if p["type"] == "string":
+            return "".join(azar.choice(LETRAS) for _ in range({"minimum": 1, "maximum": 12}.get(modo) or azar.randint(1, 12)))
         if modo != "azar":
             return p[modo]
         return azar.randint(p["minimum"], p["maximum"]) if p["type"] == "integer" else round(azar.uniform(p["minimum"], p["maximum"]), 2)
@@ -156,13 +159,10 @@ with patch.object(regenerador, "detectar", return_value=SIN_NODE), \
         carpeta = prueba19.ejecutar(destino)
         informe = prueba19.leer(carpeta / "resultados.json")
         estados = {t: c["estado"] for t, c in informe["plantillas"].items()}
-        nativas = [t for t in PLANTILLAS_EDITABLES if t not in REQUIEREN_NODE]
-        assert all(estados[t] == "OK" for t in nativas), {t: informe["plantillas"][t].get("detalle") for t in nativas if estados[t] != "OK"}
-        for t in REQUIEREN_NODE:
-            assert estados[t] == "ERROR" and "Node.js" in informe["plantillas"][t]["detalle"], (t, informe["plantillas"][t])
-        assert not set(llamadas) & NATIVAS, llamadas
-        print(f"Sin Node: {informe['correctas']}/19. Pasan las 17 nativas (incluidas {', '.join(PILOTO)});"
-              f" las 2 que requieren Node avisan de que falta: {', '.join(REQUIEREN_NODE)}.", flush=True)
+        assert set(estados) == set(PLANTILLAS_EDITABLES) and len(estados) == informe["correctas"] == 19, \
+            {t: c.get("detalle") for t, c in informe["plantillas"].items() if c["estado"] != "OK"}
+        assert not llamadas, llamadas
+        print("Sin Node: pasan las 19 plantillas.", flush=True)
 
 # 3. Documentos creados con el banco 1.4.0 ------------------------------------------------
 if "documentos" not in PARTES:
@@ -226,10 +226,19 @@ for tipo, dato in creados.items():
     doc = App.openDocument(dato["archivo"])
     estado = orden("estado_pieza", dato["pieza_id"])
     assert "error" not in estado and estado["revision"] == 0, estado
+    # Sobre un bloque, lo propio va en otro cuerpo apoyado en él.
+    propio = None
+    if tipo in ("llavero", "engranaje"):
+        propio = doc.addObject("PartDesign::Body", "Body")
+        propio.Label, propio.BaseFeature = "Mi versión", doc.Cuerpo
+        doc.recompute()
+        antes = propio.Shape.Volume
     sim = orden("simular_cambio", dato["pieza_id"], cambios={campo: nuevo})
     res = orden("aplicar_cambio", dato["pieza_id"], simulacion_id=sim["simulacion_id"])
     assert "error" not in res and res["revision"] == 1 and res["parametros"][campo] == nuevo, res
     prueba19.comprobar_medidas(res["medidas"], sim["previsto"])
+    if propio:
+        assert res["medidas"]["cuerpos_propios"] == ["Mi versión"] and abs(propio.Shape.Volume - antes) > .01, res["medidas"]
     App.closeDocument(doc.Name)
 print("FCStd del banco 1.4.0: sin Node se abren y conservan la forma; con Node se editan como antes.")
 

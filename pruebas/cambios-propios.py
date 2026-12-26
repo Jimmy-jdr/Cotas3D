@@ -14,8 +14,8 @@ from cotas3d_fc.conexion import Sesion
 
 V = App.Vector
 NATIVAS_CON_ARBOL = ["arandela", "casquillo", "hex", "viga", "puente", "abrazadera", "organizador", "placa",
-                     "escuadra", "carril", "corredera", "termica", "bisagra", "caja", "carcasa", "garita", "calibre"]
-BLOQUES = ["engranaje", "llavero"]
+                     "escuadra", "carril", "corredera", "termica", "bisagra", "caja", "carcasa", "garita", "calibre",
+                     "engranaje", "llavero"]
 CAMBIO = {"arandela": {"height": 3}, "casquillo": {"height": 14}, "hex": {"height": 14}, "viga": {"length": 125},
           "puente": {"height": 22}, "abrazadera": {"wall": 3.5}, "organizador": {"height": 32}, "placa": {"pitch": 17},
           "escuadra": {"length": 64}, "carril": {"width": 14}, "corredera": {"height": 28}, "termica": {"gap": .35},
@@ -118,27 +118,9 @@ def arbol(tipo, carpeta):
     print(tipo + ": taladro propio conservado al medir, cambiar, deshacer, guardar y reabrir.", flush=True)
 
 
-def bloque(tipo, carpeta):
-    """Las plantillas que aún llegan como bloque admiten operaciones en un cuerpo propio apoyado en el bloque."""
-    p = Pieza(tipo, carpeta)
-    propio = p.doc.addObject("PartDesign::Body", "Body")
-    propio.Label = "Mi versión"
-    propio.BaseFeature = p.doc.Cuerpo
-    p.doc.recompute()
-    taladrar(p.doc, propio)
-    m = p.orden("medir")
-    assert "error" not in m and m["medidas"]["cuerpos_propios"] == ["Mi versión"], m
-    antes = propio.Shape.Volume
-    e = p.enviar(**CAMBIO[tipo])
-    assert e["revision"] == 1 and abs(propio.Shape.Volume - antes) > .01, "El cuerpo propio no sigue a la pieza"
-    sin_errores(p.doc)
-    p.cerrar()
-    print(tipo + ": cuerpo propio sobre el bloque conservado y actualizado.", flush=True)
-
-
 def reconstruccion(carpeta):
     """Cambios que obligan a rehacer operaciones de la receta."""
-    for tipo, cambio in [("placa", {"cols": 1}), ("placa", {"sink": 4}), ("organizador", {"cols": 2})]:
+    for tipo, cambio in [("placa", {"cols": 1}), ("placa", {"sink": 4}), ("organizador", {"cols": 2}), ("llavero", {"mode": "Grabado"})]:
         p = Pieza(tipo, carpeta)
         # Cerca de la esquina hay material antes y después del cambio.
         op = taladrar(p.doc, p.doc.Cuerpo, punto=V(1, 1, 2), radio=.3)
@@ -279,11 +261,11 @@ def main():
     pedidas = sys.argv[1:]
     with tempfile.TemporaryDirectory() as temp:
         carpeta = Path(temp)
-        for tipo in pedidas or NATIVAS_CON_ARBOL + BLOQUES + ["reconstruccion", "cuerpos_separados", "limites"]:
+        for tipo in pedidas or NATIVAS_CON_ARBOL + ["reconstruccion", "cuerpos_separados", "limites"]:
             if tipo == "reconstruccion": reconstruccion(carpeta)
             elif tipo == "cuerpos_separados": cuerpos_separados(carpeta)
             elif tipo == "limites": limites(carpeta)
-            else: (bloque if tipo in BLOQUES else arbol)(tipo, carpeta)
+            else: arbol(tipo, carpeta)
     print("Operaciones propias del alumno: correctas.", flush=True)
 
 

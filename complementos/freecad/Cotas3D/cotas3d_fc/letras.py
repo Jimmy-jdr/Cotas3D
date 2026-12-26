@@ -43,6 +43,11 @@ def _caja(texto):
                 ejes[e].append((1-t)**2*v[0]+2*t*(1-t)*v[1]+t*t*v[2])
     return min(ejes[0]),min(ejes[1]),max(ejes[0]),max(ejes[1])
 
+def medida(texto,tamano):
+    """Ancho y alto del texto dibujado, en mm."""
+    x0,y0,x1,y1=_caja(texto);k=tamano/_fuente()["unidades"]
+    return (x1-x0)*k,(y1-y0)*k
+
 def caras(textos,tamano,centros):
     """Caras planas de los textos en XY, cada uno con el centro de su envolvente en su punto."""
     import Part
@@ -59,30 +64,3 @@ def caras(textos,tamano,centros):
                     curva=Part.BezierCurve();curva.setPoles(p);aristas.append(curva.toShape())
             hilos.append(Part.Wire(aristas))
     return Part.makeFace(hilos,"Part::FaceMakerBullseye")
-
-class Rotulos:
-    """Perfil de texto dentro del cuerpo. Si falta el banco, el documento conserva la forma guardada."""
-    def execute(self,obj):
-        forma=caras(obj.Textos,obj.Tamano.Value,[(c.x,c.y) for c in obj.Centros])
-        forma.Placement=obj.Placement
-        obj.Shape=forma
-
-def crear(body,nombre,textos,tamano,centros,z):
-    """Añade un perfil de texto. «tamano», «centros» y «z» son cotas con su valor y su expresión en la hoja."""
-    from FreeCAD import Placement,Rotation,Vector
-    if any(c.variable for punto in centros for c in punto):raise ValueError("La posición de cada texto debe ser fija.")
-    obj=body.newObject("Part::Part2DObjectPython","Rotulos")
-    obj.Label="Texto · "+nombre
-    obj.addProperty("App::PropertyStringList","Textos","Cotas3D")
-    obj.addProperty("App::PropertyVectorList","Centros","Cotas3D")
-    obj.addProperty("App::PropertyLength","Tamano","Cotas3D")
-    obj.Proxy=Rotulos()
-    if obj.ViewObject:obj.ViewObject.Proxy=0
-    obj.Textos=list(textos)
-    obj.Centros=[Vector(x.n,y.n,0) for x,y in centros]
-    obj.Tamano=tamano.n
-    if tamano.variable:obj.setExpression("Tamano",tamano.expr)
-    obj.Placement=Placement(Vector(0,0,z.n),Rotation())
-    if z.variable:obj.setExpression("Placement.Base.z",z.expr)
-    for p in ("Textos","Centros","Tamano"):obj.setEditorMode(p,1)
-    return obj

@@ -2,15 +2,16 @@
 
 El objetivo de la fase 2 pasa a ser que todas las plantillas se puedan modificar por dentro en FreeCAD (`VERIFICACION/fase2-objetivo.md`).
 
-- Bisagra, caja, carcasa, garita y galga llegan a FreeCAD con sus croquis y operaciones, no como un bloque, y ya no necesitan Node.js. Con ellas son 17 de 19. Quedan engranaje y llavero.
-- Los rótulos de la galga son un perfil de texto. El banco dibuja las letras con los mismos contornos que el Taller (`letras.json`, que genera `npm run build` desde la fuente).
+- Bisagra, caja, carcasa, garita, galga, llavero y engranaje llegan a FreeCAD con sus operaciones, no como un bloque. Las 19 plantillas llegan ya con su árbol y ninguna pieza nueva necesita Node.js.
+- El texto y el dentado son perfiles que el banco calcula a partir de la hoja, no croquis: tienen demasiados puntos para acotarlos. La placa del llavero sigue al texto al cambiarlo en la hoja. El banco dibuja las letras con los mismos contornos que el Taller (`letras.json`, que genera `npm run build` desde la fuente).
+- El banco ya no comprueba varias veces la validez de una misma forma, que en el engranaje costaba la mitad del tiempo.
 - Al cambiar una opción o el número de platos solo se rehacen los cuerpos afectados.
 - En las piezas con tapa o platos aparte, lo que el alumno añade a un cuerpo se mueve con él cuando cambian las cotas.
 - La plantilla «Placa identificativa» pasa a llamarse «Llavero». Los diseños, enlaces y QR existentes se abren igual.
-- Las piezas de esas cinco plantillas creadas con el banco 1.4.0 siguen siendo un bloque y necesitan Node.js para cambiar sus cotas. Para tener el árbol de operaciones, envía el diseño de nuevo como pieza nueva.
+- Las piezas de esas siete plantillas creadas con el banco 1.4.0 siguen siendo un bloque y necesitan Node.js para cambiar sus cotas. Para tener el árbol de operaciones, envía el diseño de nuevo como pieza nueva.
 
 - Las operaciones que el alumno añade a la pieza en FreeCAD se conservan. Taller y Claude comprueban solo la parte de Cotas3D. Antes, un taladro propio bastaba para que rechazaran la pieza con «Volumen fuera de tolerancia».
-- Funciona en las 17 plantillas que llegan con su árbol de operaciones, al medir, cambiar cotas, deshacer, guardar y reabrir. En las 2 que llegan como bloque se conservan los cuerpos propios apoyados en él.
+- Funciona en las 19 plantillas, al medir, cambiar cotas, deshacer, guardar y reabrir. En las piezas guardadas como bloque se conservan los cuerpos propios apoyados en él.
 - Las medidas son las de la pieza final. Taller indica qué se ha añadido, y Claude recibe además las medidas de la parte de Cotas3D.
 - Si una operación propia impide un cambio de cotas, el cambio se deshace entero y el aviso dice qué operación es.
 - Los documentos creados con el banco 1.4.0 también admiten operaciones propias.

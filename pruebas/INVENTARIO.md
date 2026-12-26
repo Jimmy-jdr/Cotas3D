@@ -69,7 +69,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
-| `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las 10 plantillas regenerables frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
+| `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las plantillas ampliadas frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
 | `pruebas/esquema.cjs` | Validación independiente con el esquema JSON (Draft 2020-12). | Necesita ajv 8, que no figura en package.json. |
 | `pruebas/build-reproducible.mjs` | npm run build regenera exactamente los archivos del repositorio. |  |
 
@@ -98,7 +98,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/aula-140.py` | Controlador del aula con Qt: estados, menú y asistente. |  |
 | `pruebas/reconocimiento-140.py` | «Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir. |  |
 | `pruebas/letras-taller.py` | El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente. | Necesita Node.js 22 para la referencia. |
-| `pruebas/fase2-piloto.py` | Ocho plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
+| `pruebas/fase2-piloto.py` | Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 
 ## Solo en Windows (2)

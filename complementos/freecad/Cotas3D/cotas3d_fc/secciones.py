@@ -34,11 +34,18 @@ def situar_cuerpo(body,origen,v):
 def construir_cuerpo(doc,v,ops,body):
     """Añade a un cuerpo vacío las operaciones de la receta. Devuelve la última."""
     from .modelo import poligono,cota
-    for titulo,cortar,plano,z,altura,contorno,radio in ops:
+    from .perfiles import crear
+    # Los perfiles calculados van primero: el texto del llavero da las medidas de su placa.
+    calculados={i:crear(body,op[0],*op[6],v) for i,op in enumerate(ops) if op[2]=='CAL'}
+    if calculados:doc.recompute()
+    for i,(titulo,cortar,plano,z,altura,contorno,radio) in enumerate(ops):
         def dim(x):return Cota(x,v,'Parametros.')
-        if plano=='TXT':
-            from .letras import crear
-            sk=crear(body,titulo,radio[0],dim(radio[1]),[(dim(x),dim(y)) for x,y in contorno],dim(z))
+        if plano=='CAL':
+            sk=calculados[i]
+            centro=[dim(e) for e in (*contorno[0],z)]
+            sk.Placement.Base=App.Vector(*(c.n for c in centro))
+            for eje,c in zip('xyz',centro):
+                if c.variable:sk.setExpression('Placement.Base.'+eje,c.expr)
             extruir(doc,body,titulo,cortar,sk,dim(altura))
             continue
         sk=body.newObject('Sketcher::SketchObject','Perfil')

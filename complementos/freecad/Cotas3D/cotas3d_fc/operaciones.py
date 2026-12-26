@@ -6,6 +6,8 @@ import operator
 import math
 import re
 from .contrato import PARAM
+from .letras import medida
+from .perfiles import INSCRIPCION, SIN_UNIDAD, Ref, cara_calculada
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv}
 
@@ -20,9 +22,12 @@ class Cota:
                 return getattr(math,fn)(x),fn+'(('+e+') * (1 rad))'
             if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='max' and len(n.args)==2:
                 x,a=visitar(n.args[0]);y,b=visitar(n.args[1]);return max(x,y),f'(({a}+{b}+abs({a}-{b}))/2)'
+            if isinstance(n,ast.Name) and n.id in ('textoAncho','textoAlto'):
+                lado=n.id[5:]
+                return medida(v['text'],v['font'])[lado=='Alto'],"("+INSCRIPCION+"."+lado+" / (1 mm))"
             if isinstance(n,ast.Name):
                 clave='pass' if n.id=='paso_hilos' else n.id
-                return v[clave],"("+prefijo+PARAM[clave]+" / (1 mm))"
+                return v[clave],"("+prefijo+PARAM[clave]+(")" if clave in SIN_UNIDAD else " / (1 mm))")
             if isinstance(n,ast.UnaryOp) and isinstance(n.op,ast.USub):
                 x,e=visitar(n.operand);return -x,"(-"+e+")"
             if isinstance(n,ast.BinOp) and type(n.op) in OPS:
@@ -57,10 +62,9 @@ def _plan(pieza,v,local=False):
         seq.append((nombre,quitar,plano,z,h,[(x,y)],radio))
     def prisma(nombre,plano,inicio,largo,puntos):
         seq.append((nombre,False,plano,inicio,largo,puntos,None))
-    def rotulos(nombre,textos,tamano,z,h,quitar=False):
-        """Textos en relieve o grabados, cada uno con el centro de su envolvente en su (x, y).
-        Van en un solo perfil: FreeCAD tarda diez veces más con una operación por texto."""
-        seq.append((nombre,quitar,'TXT',z,h,[(x,y) for _,x,y in textos],([t for t,_,_ in textos],tamano)))
+    def calculado(nombre,tipo,x,y,z,h,quitar=False,**datos):
+        """Extrusión de un perfil de perfiles.py colocado en (x, y)."""
+        seq.append((nombre,quitar,'CAL',z,h,[(x,y)],(tipo,datos)))
     if pieza=='corredera':
         seq=parte("Caja con guías")
         caja("Exterior",0,0,0,"length","width","height")
@@ -167,38 +171,28 @@ def _plan(pieza,v,local=False):
         encajes=[((i+1)*.05,7+(i%5)*12,7+i//5*12) for i in range(10)]
         for juego,x,y in encajes:
             cilindro(f'Alojamiento Ø{5+juego:.2f}',x,y,-1,f'{(5+juego)/2:.4f}','height+2',True)
-        rotulos('Rótulos',[(f'{juego:.2f}',x,f'{y-4.6:.4f}') for juego,x,y in encajes],2.9,'height',.4)
+        # Todos en un perfil: FreeCAD tarda diez veces más con una operación por texto.
+        calculado('Rótulos','rotulos',0,0,'height',.4,textos=[f'{juego:.2f}' for juego,_,_ in encajes],
+                  tamano=2.9,centros=[(x,round(y-4.6,4)) for _,x,y in encajes])
         seq=parte('Pasador 5 mm')
         dx,dy=situar('69','12')
         cilindro('Pasador',dx,dy,0,2.5,'height+7')
+    elif pieza=='llavero':
+        seq=parte('Identificador')
+        fondo='max(textoAlto+6,12)'
+        caja('Placa',0,0,0,'textoAncho+14',fondo,'height')
+        cilindro('Anilla',4,fondo+'/2',-1,2,'height+2',True)
+        grabado=v['mode']=='Grabado'
+        calculado('Inscripción','inscripcion',0,0,'height-depth' if grabado else 'height','depth',grabado,texto=Ref('text'),tamano=Ref('font'))
     elif pieza=='engranaje':
-        import math
-        alpha=math.radians(float(v['pressure']))
-        for idx,clave in enumerate(('teeth','mate')):
-            z=int(v[clave]);seq=parte('Rueda' if idx else 'Piñón')
-            dx=f"module*{(v['teeth']+v['mate'])/2+2}+5" if idx else '0'
-            prim=z/2;rb=prim*math.cos(alpha);tip=prim+1;root=prim-1.25
-            start=max(rb,root)
-            pts=[]
-            def mitad(R):
-                t=math.acos(min(1,rb/R))
-                return math.pi/(2*z)+math.tan(alpha)-alpha-math.tan(t)+t
-            def polar(radius,angle,k=0):
-                a=f"({angle:.16g} + ({k})*lash/(module*{4*prim}))"
-                pts.append((f"({dx})+module*{radius:.16g}*cos({a})",f"module*{radius:.16g}*sin({a})"))
-            for i in range(z):
-                a=2*math.pi*i/z
-                polar(root,a-mitad(start),1)
-                for j in range(7):
-                    R=start+(tip-start)*(j/6)**1.5
-                    if j or root<start:polar(R,a-mitad(R),1)
-                polar(tip,a)
-                for j in reversed(range(7)):
-                    R=start+(tip-start)*(j/6)**1.5
-                    polar(R,a+mitad(R),-1)
-                if root<start:polar(root,a+mitad(start),-1)
-                polar(root,a+math.pi/z)
-            prisma('Perfil evolvente discretizado','XY',0,'height',pts)
+        for nombre,dientes in (('Piñón','teeth'),('Rueda','mate')):
+            seq=parte(nombre)
+            dx='0'
+            if nombre=='Rueda':dx,_=situar('module*((teeth+mate)/2+2)+5','0')
+            calculado('Dentado','dentado',dx,0,0,'height',modulo=Ref('module'),dientes=Ref(dientes),presion=Ref('pressure'),juego=Ref('lash'))
+            if v['key']=='Eje en D':
+                calculado('Alojamiento en D','eje_d',dx,0,-1,'height+2',True,diametro=Ref('shaft'),rebaje=Ref('keyD'))
+                continue
             cilindro('Alojamiento',dx,0,-1,'shaft/2','height+2',True)
             if v['key']=='Chavetero':
                 caja('Chavetero',dx,'-keyW/2',-1,'shaft/2+keyD','keyW','height+2',True)
@@ -339,14 +333,13 @@ def _plan(pieza,v,local=False):
     return partes
 
 PLANOS={'XY':((1,0,0),(0,1,0),(0,0,1)),'XZ':((1,0,0),(0,0,1),(0,-1,0)),'YZ':((0,1,0),(0,0,1),(1,0,0))}
-AMPLIADAS={'calibre','escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
+AMPLIADAS={'llavero','calibre','escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
 
 @lru_cache(maxsize=16)
 def _ejecutar(pieza,contenido):
     import FreeCAD as App
     import Part
-    from .medicion import envolvente
-    from .letras import caras
+    from .medicion import envolvente, valida
     v=json.loads(contenido)
     resultado=[]
     for nombre,ops in plan(pieza,v):
@@ -359,8 +352,9 @@ def _ejecutar(pieza,contenido):
                 bloque=Part.Face(Part.makePolygon(puntos+puntos[:1])).revolve(App.Vector(x,y,0),App.Vector(0,0,1),360)
                 forma=bloque if forma is None else (forma.cut(bloque) if cortar else forma.fuse(bloque))
                 continue
-            if plano=='TXT':
-                bloque=caras(radio[0],mm(radio[1]),[(mm(x),mm(y)) for x,y in contorno]).translated(App.Vector(0,0,mm(z))).extrude(App.Vector(0,0,mm(altura)))
+            if plano=='CAL':
+                bloque=cara_calculada(*radio,v).translated(App.Vector(*map(mm,(*contorno[0],z)))).extrude(App.Vector(0,0,mm(altura)))
+                if forma is None:forma=bloque;continue
                 forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
                 continue
             if radio is None:
@@ -379,7 +373,7 @@ def _ejecutar(pieza,contenido):
             else:
                 forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
         forma=forma.removeSplitter()
-        if forma.isNull() or not forma.isValid() or len(forma.Solids)!=1:
+        if forma.isNull() or not valida(forma) or len(forma.Solids)!=1:
             raise ValueError("Sólido de previsión incorrecto en "+nombre)
         b=envolvente(forma)
         resultado.append((nombre,forma.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))

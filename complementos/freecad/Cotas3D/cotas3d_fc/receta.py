@@ -4,7 +4,7 @@ La receta son las operaciones que crea el banco y que gobiernan las cotas de la 
 comprueban la receta; las operaciones propias se conservan y cuentan en las medidas finales de la pieza."""
 import json
 import re
-from .medicion import envolvente
+from .medicion import envolvente, valida
 
 # Nombres internos que usa el banco. Solo hacen falta en documentos sin registro (creados con el banco 1.4.0).
 NOMBRES_RECETA=re.compile(r"(Perfil|Base|Centros|Taladro|PatronColumnas|PatronFilas|Matriz|Boca|Abertura|Compartimento|Vaciado|Corte|Saliente|Revolucion)\d*")
@@ -118,7 +118,7 @@ def completar(doc,medidas):
     formas=[b.Shape for b in lista]
     if averiadas:
         datos["aviso"]="FreeCAD no puede calcular "+", ".join("«"+o.Label+"»" for o in averiadas)+". Las medidas son solo las de la parte de Cotas3D."
-    elif ops and all(not f.isNull() and f.isValid() and f.Solids for f in formas):
+    elif ops and all(not f.isNull() and valida(f) and f.Solids for f in formas):
         cajas=[envolvente(f) for f in formas]
         datos["receta"]={k:medidas[k] for k in ("envolvente_mm","volumen_mm3")}
         datos["envolvente_mm"]=[max(getattr(c,e+"Max") for c in cajas)-min(getattr(c,e+"Min") for c in cajas) for e in "XYZ"]

@@ -1,5 +1,5 @@
 """Adaptador FreeCAD. Se ejecuta exclusivamente en el hilo del documento."""
-from .medicion import envolvente
+from .medicion import envolvente, valida
 import json
 import math
 import uuid
@@ -63,7 +63,7 @@ def compartir_solidos(doc):
 
 def medidas_step(meta):
     formas = [obj.Shape for obj in meta.Group]
-    if not formas or any(f.isNull() or not f.Solids or not f.isValid() for f in formas):
+    if not formas or any(f.isNull() or not f.Solids or not valida(f) for f in formas):
         raise ErrorOrden("datos_incoherentes","La pieza compartida carece de sólidos válidos.")
     cajas=[envolvente(forma) for forma in formas]
     dimensiones=[max(getattr(c,eje+"Max") for c in cajas)-min(getattr(c,eje+"Min") for c in cajas) for eje in ("X","Y","Z")]

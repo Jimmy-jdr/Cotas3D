@@ -20,7 +20,7 @@ with patch.dict(sys.modules,{"FreeCAD":NS(Vector=None),"Sketcher":NS(Constraint=
             return NS(**dict(zip(("XMin","YMin","ZMin","XMax","YMax","ZMax"),fila[nombre])))
         v=fila["values"]
         forma=NS(BoundBox=caja("malla"),optimalBoundingBox=lambda triangular:caja("malla" if triangular else "exacta"),
-                 Solids=[1],Volume=fila["volumen"],isNull=lambda:False,isValid=lambda:True,
+                 Solids=[1],Volume=fila["volumen"],isNull=lambda:False,isValid=lambda:True,isPartner=lambda otra:False,
                  Faces=[NS(Surface=Cilindro(v[k])) for k in ("bore","outer") if k in v])
         base=NS(Name="Base",Label="Base",TypeId="PartDesign::Pad",State=[],Shape=forma,BaseFeature=None,isDerivedFrom=lambda t:t=="PartDesign::Feature")
         cuerpo=NS(Name="Cuerpo",Label="Cuerpo",PlantillaCotas3D=fila["id"],Group=[base],Tip=base,Shape=forma)

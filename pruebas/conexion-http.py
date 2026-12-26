@@ -45,12 +45,8 @@ for disponible in (False,True):
         raw=procesar("GET",ruta="/estado")
         estado=json.loads(raw.split(b"\r\n\r\n")[1])
         assert estado["node_ok"] is disponible and estado["node_version"]==version
-        assert ("engranaje" in estado["parametricas"])==disponible
-        assert len(estado["parametricas"])==(19 if disponible else 17)
-        assert {"escuadra","carril","corredera"}<=set(estado["parametricas"])
-        assert sorted(estado["requieren_node"])==["engranaje","llavero"]
-        assert "termica" in estado["parametricas"]
-print("Estado autenticado: 19 plantillas con Node y doce sin Node (escuadra, carril y corredera son nativas).")
+        assert len(set(estado["parametricas"]))==19 and estado["requieren_node"]==[]
+print("Estado autenticado: 19 plantillas, con Node y sin él.")
 
 # Una sesión de Taller puede solicitar un alta. Una credencial persistente
 # funciona en Taller, pero no da permiso para dar de alta perfiles adicionales.

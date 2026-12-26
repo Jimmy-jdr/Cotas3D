@@ -1,7 +1,7 @@
 """El texto que dibuja el banco coincide con el del Taller: mismos contornos, separación y volumen, sin Node.js en el banco.
 
 Uso: python letras-taller.py  (con el Python de FreeCAD; necesita Node.js 22 para la referencia).
-Construye el llavero con los contornos de cotas3d_fc/letras.json y lo compara con el motor del Taller.
+Construye el llavero con la receta del banco, que usa los contornos de cotas3d_fc/letras.json, y lo compara con el motor del Taller.
 """
 import json
 import math
@@ -13,9 +13,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 BANCO = RAIZ / "complementos/freecad/Cotas3D"
 sys.path.insert(0, str(BANCO))
-import FreeCAD as App
-import Part
-from cotas3d_fc import letras, node
+import FreeCAD
+from cotas3d_fc import letras, node, operaciones
 
 LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÜÑáéíóúüñ -"
 azar = random.Random(7)
@@ -31,18 +30,9 @@ r = subprocess.run([node.detectar()["ruta"], "pruebas/motor-aislado.mjs", "js/en
 for v, ref in zip(casos, json.loads(r.stdout), strict=True):
     assert "error" not in ref, (v, ref)
     parte, = ref["parts"]
-    caja = letras.caras([v["text"]], v["font"], [(0, 0)]).optimalBoundingBox(False)
-    ancho, fondo = caja.XLength + 14, max(12, caja.YLength + 6)
-    relieve = v["mode"] == "Relieve"
-    texto = letras.caras([v["text"]], v["font"], [(10 + caja.XLength / 2, fondo / 2)])
-    texto = texto.translated(App.Vector(0, 0, v["height"] - (0 if relieve else v["depth"]))).extrude(App.Vector(0, 0, v["depth"]))
-    base = Part.makeBox(ancho, fondo, v["height"]).cut(Part.makeCylinder(2, v["height"] + 2, App.Vector(4, fondo / 2, -1)))
-    pieza = base.fuse(texto) if relieve else base.cut(texto)
-    assert pieza.isValid() and len(pieza.Solids) == 1, v
-    assert math.isclose(pieza.Volume, parte["volumeMm3"], rel_tol=1e-5), (v, pieza.Volume, parte["volumeMm3"])
-    b = pieza.optimalBoundingBox(False)
-    medidas = sum(parte["boundsMm"], [])
-    assert max(abs(x - y) for x, y in zip((b.XMin, b.YMin, b.ZMin, b.XMax, b.YMax, b.ZMax), medidas, strict=True)) < .001, (v, medidas)
+    (_, volumen, caja), = operaciones.ejecutar_plan("llavero", v)
+    assert math.isclose(volumen, parte["volumeMm3"], rel_tol=1e-5), (v, volumen, parte["volumeMm3"])
+    assert max(abs(x - y) for x, y in zip(caja, sum(parte["boundsMm"], []), strict=True)) < .001, (v, parte["boundsMm"])
 
 try:
     letras.caras(["A€"], 8, [(0, 0)])

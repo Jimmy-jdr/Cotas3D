@@ -1,5 +1,5 @@
 """Recetas nativas para FreeCAD 1.1, en milímetros."""
-from .medicion import envolvente
+from .medicion import envolvente, valida
 from .operaciones import AMPLIADAS, contrastar
 import math
 import FreeCAD as App
@@ -130,7 +130,7 @@ def verificar(doc,pieza,v):
         medidas=[]
         for body in receta.cuerpos(doc):
             shape=receta.forma(doc,body)
-            if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1:
+            if shape.isNull() or not valida(shape) or len(shape.Solids)!=1:
                 raise ValueError("Sólido incorrecto en "+body.Label)
             b=envolvente(shape)
             medidas.append((shape.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
@@ -144,7 +144,7 @@ def verificar(doc,pieza,v):
                     raise ValueError("Medidas fuera de tolerancia en "+nombre)
         return sum(m[0] for m in medidas)
     shape=receta.forma(doc,doc.Cuerpo)
-    if shape.isNull() or len(shape.Solids)!=1 or not shape.isValid():
+    if shape.isNull() or len(shape.Solids)!=1 or not valida(shape):
         raise ValueError("El cuerpo debe contener un sólido válido.")
     esperado=volumen(pieza,v)
     if abs(shape.Volume-esperado)>max(.01,esperado*1e-5):
@@ -204,8 +204,6 @@ def vaciar_organizador(doc,body,v,base):
 documentos_en_construccion = set()
 
 def importar(path,compartida=False):
-    from cotas3d_catalogo import REGENERABLES, NATIVAS
-    from . import regenerador
     pieza,v=leer(path)
     doc=App.newDocument("Cotas3D")
     nombre = doc.Name
@@ -224,10 +222,6 @@ def importar(path,compartida=False):
             hoja.set(celda,str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave=="angle" else " mm")))
             hoja.setAlias(celda,PARAM[clave])
         doc.recompute()
-        if pieza in REGENERABLES and pieza not in NATIVAS and (compartida or pieza in ("llavero","calibre") or (pieza=="engranaje" and v["key"]=="Eje en D")):
-            obj=regenerador.construir(doc,pieza)
-            regenerador.verificar(obj.Shape,pieza,v)
-            return doc
         if pieza in AMPLIADAS:
             from .secciones import construir
             construir(doc,pieza,v)

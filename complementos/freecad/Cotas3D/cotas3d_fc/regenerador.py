@@ -1,5 +1,5 @@
 """Regeneración por contrato con el motor publicado del Taller, sin macros."""
-from .medicion import envolvente
+from .medicion import envolvente, valida
 import os
 import json
 import hashlib
@@ -32,12 +32,6 @@ def generar(tipo, contenido):
             raise ErrorOrden("regla_incumplida",detalle[-1] if detalle else "El motor no pudo construir la pieza.")
         return json.loads((ruta/"medidas.json").read_text(encoding="utf-8")),(ruta/"pieza.step").read_bytes()
 
-def prevision(tipo,v):
-    partes,_=calcular(tipo,v)
-    cajas=[p["boundsMm"] for p in partes]
-    return {"solidos":len(partes),"envolvente_mm":[max(b[1][i] for b in cajas)-min(b[0][i] for b in cajas) for i in range(3)],
-            "volumen_mm3":sum(p["volumeMm3"] for p in partes),"cuerpos_mm":[[b[1][i]-b[0][i] for i in range(3)] for b in cajas]}
-
 class ModeloContrato:
     """Objeto persistente. El enlace a la hoja activa el recálculo de FreeCAD."""
     def execute(self,obj):
@@ -56,24 +50,8 @@ class ModeloContrato:
 def huella(v):
     return hashlib.sha256(json.dumps(v,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
-def construir(doc,tipo):
-    from .modelo import valores_actuales
-    calcular(tipo,valores_actuales(doc,tipo,recalcular=False))
-    obj=doc.addObject("Part::FeaturePython","Cuerpo")
-    obj.addProperty("App::PropertyString","PlantillaCotas3D")
-    obj.PlantillaCotas3D=tipo
-    obj.setEditorMode("PlantillaCotas3D",1)
-    obj.addProperty("App::PropertyLink","Hoja")
-    obj.Hoja=doc.Parametros
-    obj.addProperty("App::PropertyString","HuellaContrato")
-    obj.setEditorMode("HuellaContrato",2)
-    obj.Proxy=ModeloContrato()
-    if obj.ViewObject:obj.ViewObject.Proxy=0
-    doc.recompute()
-    return obj
-
 def verificar(forma,tipo,v):
-    if forma.isNull() or not forma.isValid():raise ValueError("El B-rep regenerado es inválido.")
+    if forma.isNull() or not valida(forma):raise ValueError("El B-rep regenerado es inválido.")
     referencia,_=calcular(tipo,v)
     disponibles=list(forma.Solids)
     if len(disponibles)!=len(referencia):raise ValueError("Número de sólidos incorrecto.")

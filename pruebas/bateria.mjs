@@ -93,7 +93,7 @@ const PRUEBAS = [
   ["complementos/freecad/Cotas3D/pruebas/comprobar.py", "base", "Diseños del banco, formatos antiguos, volúmenes y rechazos."],
   ["complementos/freecad/Cotas3D/pruebas/inicializacion.py", "base", "Orden del menú y de la barra de herramientas del banco."],
   // --- Necesitan bibliotecas de desarrollo ---
-  ["pruebas/ejecutar-recetas.mjs", "dependencias", "Recetas Part Design de las 10 plantillas regenerables frente al Taller.", "Usa node_modules/replicad y el plan de pruebas/plan-cad.py."],
+  ["pruebas/ejecutar-recetas.mjs", "dependencias", "Recetas Part Design de las plantillas ampliadas frente al Taller.", "Usa node_modules/replicad y el plan de pruebas/plan-cad.py."],
   ["pruebas/esquema.cjs", "dependencias", "Validación independiente con el esquema JSON (Draft 2020-12).", "Necesita ajv 8, que no figura en package.json."],
   ["pruebas/build-reproducible.mjs", "dependencias", "npm run build regenera exactamente los archivos del repositorio."],
   // --- Necesitan ediciones anteriores ---
@@ -114,7 +114,7 @@ const PRUEBAS = [
   ["pruebas/aula-140.py", "freecad", "Controlador del aula con Qt: estados, menú y asistente."],
   ["pruebas/reconocimiento-140.py", "freecad", "«Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir."],
   ["pruebas/letras-taller.py", "freecad", "El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente.", "Necesita Node.js 22 para la referencia."],
-  ["pruebas/fase2-piloto.py", "freecad", "Ocho plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0.", "Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida."],
+  ["pruebas/fase2-piloto.py", "freecad", "Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0.", "Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida."],
   ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
   // --- Solo Windows ---
   ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],
