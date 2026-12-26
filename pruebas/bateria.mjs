@@ -42,12 +42,13 @@ const PRUEBAS = [
   ["pruebas/seis-plantillas-135.mjs", "base", "Previsiones del banco (6 plantillas) frente al B-rep del Taller."],
   ["pruebas/creacion-taller.mjs", "base", "Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm."],
   ["pruebas/fase-b-enlaces.mjs", "base", "19 altas simuladas en el banco abren en el Taller con UUID y revisión."],
+  ["pruebas/llavero-web.mjs", "base", "Llavero con todos los caracteres admitidos en el Taller, en Chromium.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché."],
   ["pruebas/taller-actualizacion.mjs", "base", "Aviso y recarga única de la PWA al publicar una versión."],
   ["pruebas/descargas.py", "base", "Enlaces del panel de descargas e identidad de la PWA."],
   ["test-phase2.mjs", "base", "Cálculo de viga: momento, tensión, flecha y masa."],
   ["test-phase4.mjs", "base", "Metrología: desviación, tolerancias y zona indeterminada."],
-  ["test-phase6.mjs", "base", "Térmica, garita y carril: sólidos válidos e interferencias.", "Fija la huella del motor publicado: falla tras npm run build."],
+  ["test-phase6.mjs", "base", "Térmica, garita y carril: sólidos válidos e interferencias.", "Fija la huella del motor publicado (pruebas/motor-publicado.mjs): hay que actualizarla si cambia el motor."],
   ["test-phase7.mjs", "base", "Lecciones, cuestionarios y retos."],
   // --- Conexión Taller ↔ FreeCAD (lado web, simulado) ---
   ["pruebas/conectividad.mjs", "base", "Diagnóstico de conexión, caducidad del código y recuperación."],
@@ -67,7 +68,7 @@ const PRUEBAS = [
   ["pruebas/fase-a-claves.py", "base", "Clave privada con permisos 600/700 y rechazo si falla la protección."],
   ["pruebas/fase-a-node.py", "base", "Detección de Node: ruta configurada, versión mínima y gestores."],
   ["pruebas/node-arranque-140.py", "base", "Detección de Node con tiempo de espera transitorio y reintento."],
-  ["pruebas/fase-a-verificar.py", "base", "Verificador del banco con medidas OCCT tras triangular.", "Usa el motor publicado: falla tras npm run build."],
+  ["pruebas/fase-a-verificar.py", "base", "Verificador del banco con medidas OCCT tras triangular.", "Usa pruebas/motor-publicado.mjs, que fija la huella del motor."],
   ["pruebas/fase-b-adopcion-deshacer.py", "base", "Adopción de una hoja editada a mano y deshacer."],
   ["pruebas/fase-b-arranque.py", "base", "Arranque del banco: conexión automática, modo IA y rotación de clave."],
   ["pruebas/fase-b-catalogo.py", "base", "19 contratos MCP, supuestos y valores nominales."],
@@ -78,15 +79,26 @@ const PRUEBAS = [
   ["pruebas/flujo-103b.py", "base", "Creación de una placa por MCP con adaptador simulado."],
   ["pruebas/mcp.py", "base", "Cliente MCP 1.2.1 por stdio y permisos de solo lectura."],
   ["pruebas/step-compartido.py", "base", "Registro de un documento STEP y bloqueo de su edición."],
-  ["pruebas/actualizador-140.py", "base", "Actualizador: instalación, repetición, migración y copias de seguridad.", "Se niega a actuar si hay abierto un programa llamado claude o freecad."],
+  ["pruebas/adopcion-automatica-140.py", "base", "Los cambios a mano en la hoja se adoptan solos al recibir una orden del Taller o de Claude."],
+  // --- Actualizador de escritorio y publicación ---
+  ["pruebas/actualizador-140.py", "base", "Actualizador: instalación, repetición, migración y copias de seguridad.", "Se niega a actuar con FreeCAD o Claude Desktop abiertos."],
+  ["pruebas/actualizador-procesos-140.py", "base", "Distingue Claude Desktop de Claude Code en Windows, macOS y Linux (listas simuladas)."],
+  ["pruebas/actualizador-autoactualizacion-140.py", "base", "El actualizador se renueva solo y rechaza una huella manipulada.", "Se niega a actuar con FreeCAD o Claude Desktop abiertos."],
+  ["pruebas/actualizador-claude-140.py", "base", "Conecta el MCP con todas las configuraciones de Claude Desktop, incluida Claude-Data.", "Simula las carpetas de macOS: se omite en Windows."],
+  ["pruebas/actualizador-perfiles-140.py", "base", "Instala el banco en el perfil de cada versión de FreeCAD.", "Simula las carpetas de macOS: se omite en Windows."],
+  ["pruebas/actualizador-desde-cero-140.py", "base", "Ordenador nuevo: FreeCAD.exe, perfil y Node.js portátil sin preguntas.", "Usa programas simulados con sh: se omite en Windows."],
+  ["pruebas/manifiesto-escritorio.mjs", "base", "El manifiesto y los ZIP publicados coinciden con el repositorio."],
   ["complementos/freecad/Cotas3D/pruebas/comprobar.py", "base", "Diseños del banco, formatos antiguos, volúmenes y rechazos."],
   ["complementos/freecad/Cotas3D/pruebas/inicializacion.py", "base", "Orden del menú y de la barra de herramientas del banco."],
   // --- Necesitan bibliotecas de desarrollo ---
   ["pruebas/ejecutar-recetas.mjs", "dependencias", "Recetas Part Design de las 10 plantillas regenerables frente al Taller.", "Usa node_modules/replicad y el plan de pruebas/plan-cad.py."],
   ["pruebas/esquema.cjs", "dependencias", "Validación independiente con el esquema JSON (Draft 2020-12).", "Necesita ajv 8, que no figura en package.json."],
+  ["pruebas/build-reproducible.mjs", "dependencias", "npm run build regenera exactamente los archivos del repositorio."],
   // --- Necesitan ediciones anteriores ---
   ["pruebas/legado.mjs", "historial", "El lector original de la 1.0.8 acepta los 19 JSON actuales."],
   ["pruebas/disenos-anteriores.mjs", "historial", "JSON, enlaces y QR de 7 ediciones anteriores (1.1.0 a 1.3.7) se abren igual."],
+  ["pruebas/geometria-anterior.mjs", "historial", "Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual."],
+  ["pruebas/llavero-caracteres.mjs", "historial", "Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original."],
   // --- Necesitan FreeCAD ---
   ["pruebas/fase-a-freecad.py", "freecad", "Las 19 plantillas se importan, verifican y miden en FreeCAD."],
   ["pruebas/freecad-103a.py", "freecad", "Placa nativa: simular, aplicar, deshacer, guardar y reabrir."],
@@ -110,6 +122,7 @@ const PRUEBAS = [
   ["Claude Desktop real", "manual", "Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota.", "Lo ejecuta Jaime en Windows y en macOS."],
   // --- Auxiliares ---
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
+  ["pruebas/motor-aislado.mjs", "auxiliar", "Construye diseños con un motor concreto para las comparaciones entre ediciones."],
   ["pruebas/fase-a-extremos.mjs", "auxiliar", "Medidas OCCT que consume fase-a-verificar.py."],
   ["pruebas/plan-cad.py", "auxiliar", "Plan geométrico que consume ejecutar-recetas.mjs."],
   ["pruebas/creacion-103b.py", "auxiliar", "Datos para creacion-taller.mjs."],
@@ -128,6 +141,8 @@ const EDICIONES = {
   "1.3.1": "fc0f4ede0c622a395638094adc5e44bf6758734e",
   "1.3.6": "de58a2c1b1cf768223f138d3f189b0efa39029c7",
   "1.3.7": "893d0d42bb82ce1a9d49083466f86929ad2082b7",
+  // Motor de la 1.4.0 anterior a la corrección del llavero.
+  "1.4.0": "37c59ac",
 };
 
 function opcion(nombre) {
@@ -190,14 +205,12 @@ if (freecadPython) {
   else { entornoFreeCAD = null; motivoFreeCAD = "No se pudo importar FreeCAD con " + freecadPython + "."; }
 }
 
-// El actualizador se niega a actuar si ve un proceso llamado claude o freecad. Esta batería
-// suele ejecutarse desde Claude Code (proceso «claude»). En Linux y macOS se oculta solo ese
-// nombre a la prueba; FreeCAD abierto sigue impidiéndola. En Windows se omite la prueba.
-function procesosAbiertos() {
-  const texto = windows ? ejecutable("tasklist", ["/FO", "CSV", "/NH"]) : ejecutable("ps", ["-A", "-o", "comm="]);
-  if (!texto) return [];
-  const nombres = texto.split(/\r?\n/).map(l => (windows ? l.split('","')[0].replace(/^"/, "") : l.trim().split("/").pop()).toLowerCase());
-  return [...new Set(nombres.filter(n => ["freecad", "freecad.exe", "freecadcmd", "freecadcmd.exe", "claude", "claude.exe"].includes(n)))];
+// El actualizador se niega a actuar con FreeCAD o Claude Desktop abiertos. Se le pregunta a él mismo:
+// ya distingue Claude Code, desde donde suele ejecutarse esta batería.
+function programasAbiertos() {
+  const guion = "import json,runpy,sys;print(json.dumps(runpy.run_path(sys.argv[1],run_name='bateria')['programas_abiertos']()))";
+  const texto = ejecutable(python, ["-B", "-X", "utf8", "-c", guion, join(raiz, "complementos/actualizador/actualizar.py")]);
+  return texto ? JSON.parse(texto) : [];
 }
 
 // --- Ejecución ---
@@ -211,6 +224,8 @@ function correr(p, programa, args, {env = entornoBase, timeout = 15 * 60 * 1000,
   writeFileSync(log, texto);
   const ok = r.status === 0;
   const ultima = texto.trim().split(/\r?\n/).filter(Boolean).pop() ?? "";
+  // Código 77: la propia prueba indica que le falta algo opcional.
+  if (r.status === 77) { omitir({...p, archivo: nombre}, ultima); return; }
   const resultado = {archivo: nombre, categoria: p.categoria, estado: ok ? "CORRECTA" : "FALLO", segundos,
     detalle: ok ? ultima.slice(0, 160) : (r.error?.code === "ETIMEDOUT" ? "Tiempo agotado. " : "") + ultima.slice(0, 300)};
   resultados.push(resultado);
@@ -247,14 +262,16 @@ for (const p of PRUEBAS) {
   }
   if (p.categoria === "historial") {
     if (!git) { omitir(p, "No hay repositorio Git."); continue; }
-    const ediciones = p.archivo.endsWith("legado.mjs") ? ["1.0.8"] : Object.keys(EDICIONES).filter(v => v !== "1.0.8");
+    const ediciones = p.archivo.endsWith("legado.mjs") ? ["1.0.8"]
+      : /geometria-anterior|llavero-caracteres/.test(p.archivo) ? ["1.4.0"]
+      : Object.keys(EDICIONES).filter(v => v !== "1.0.8" && v !== "1.4.0");
     for (const v of ediciones) {
       const carpeta = join(temporal, v);
       const nombre = p.archivo + " (" + v + ")";
       try {
         mkdirSync(carpeta, {recursive: true});
         const tar = join(temporal, v + ".tar");
-        writeFileSync(tar, execFileSync("git", ["-C", raiz, "archive", "--format=tar", EDICIONES[v], "js", "package.json", "ejemplos"], {maxBuffer: 256 * 1024 * 1024}));
+        writeFileSync(tar, execFileSync("git", ["-C", raiz, "archive", "--format=tar", EDICIONES[v], "js", "vendor", "package.json", "ejemplos"], {maxBuffer: 256 * 1024 * 1024}));
         execFileSync("tar", ["-xf", tar, "-C", carpeta]);
       } catch {
         omitir({...p, archivo: nombre}, "No se encuentra la edición " + v + " en el historial (¿clon parcial?).");
@@ -269,6 +286,9 @@ for (const p of PRUEBAS) {
       const ajv = join(raiz, "node_modules", "ajv", "dist", "2020.js");
       if (!existsSync(ajv)) { omitir(p, "Falta ajv 8 en node_modules (no figura en package.json)."); continue; }
       correr(p, process.execPath, [ruta, ajv]);
+    } else if (p.archivo.endsWith("build-reproducible.mjs")) {
+      if (!existsSync(join(raiz, "node_modules", "esbuild"))) { omitir(p, "Falta node_modules (ejecuta npm ci)."); continue; }
+      correr(p, process.execPath, [ruta]);
     } else {
       if (!existsSync(join(raiz, "node_modules", "replicad"))) { omitir(p, "Falta node_modules (ejecuta npm ci)."); continue; }
       const plan = join(temporal, "plan.json");
@@ -280,19 +300,10 @@ for (const p of PRUEBAS) {
     continue;
   }
   // Categoría base.
-  if (p.archivo.endsWith("actualizador-140.py")) {
-    const abiertos = procesosAbiertos();
-    const soloClaude = abiertos.length && abiertos.every(n => n.startsWith("claude"));
-    if (abiertos.length && (windows || !soloClaude)) { omitir(p, "Cierra " + abiertos.join(", ") + " y repite: el actualizador no actúa con ellos abiertos."); continue; }
-    if (soloClaude) {
-      const oculto = join(temporal, "ps-sin-claude");
-      mkdirSync(oculto, {recursive: true});
-      const ps = ejecutable("sh", ["-c", "command -v ps"]) ?? "/bin/ps";
-      writeFileSync(join(oculto, "ps"), `#!/bin/sh\n"${ps}" "$@" | grep -v -i -x -E '(.*/)?claude'\n`, {mode: 0o755});
-      correr(p, python, ["-B", ruta], {env: {...entornoBase, PATH: oculto + delimiter + process.env.PATH}});
-      resultados.at(-1).detalle += " (se ocultó el proceso «claude» de esta sesión)";
-      continue;
-    }
+  if (/actualizador-(claude|perfiles|desde-cero)-140\.py$/.test(p.archivo) && windows) { omitir(p, p.nota); continue; }
+  if (/actualizador-/.test(p.archivo) && !p.archivo.includes("procesos")) {
+    const abiertos = programasAbiertos();
+    if (abiertos.length) { omitir(p, "Cierra " + abiertos.join(" y ") + " y repite: el actualizador no actúa con ellos abiertos."); continue; }
   }
   correr(p, p.archivo.endsWith(".py") ? python : process.execPath, p.archivo.endsWith(".py") ? ["-B", ruta] : [ruta]);
 }

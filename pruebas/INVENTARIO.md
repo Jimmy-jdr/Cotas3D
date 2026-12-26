@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (46)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (54)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -17,12 +17,13 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/seis-plantillas-135.mjs` | Previsiones del banco (6 plantillas) frente al B-rep del Taller. |  |
 | `pruebas/creacion-taller.mjs` | Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm. |  |
 | `pruebas/fase-b-enlaces.mjs` | 19 altas simuladas en el banco abren en el Taller con UUID y revisión. |  |
+| `pruebas/llavero-web.mjs` | Llavero con todos los caracteres admitidos en el Taller, en Chromium. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché. |  |
 | `pruebas/taller-actualizacion.mjs` | Aviso y recarga única de la PWA al publicar una versión. |  |
 | `pruebas/descargas.py` | Enlaces del panel de descargas e identidad de la PWA. |  |
 | `test-phase2.mjs` | Cálculo de viga: momento, tensión, flecha y masa. |  |
 | `test-phase4.mjs` | Metrología: desviación, tolerancias y zona indeterminada. |  |
-| `test-phase6.mjs` | Térmica, garita y carril: sólidos válidos e interferencias. | Fija la huella del motor publicado: falla tras npm run build. |
+| `test-phase6.mjs` | Térmica, garita y carril: sólidos válidos e interferencias. | Fija la huella del motor publicado (pruebas/motor-publicado.mjs): hay que actualizarla si cambia el motor. |
 | `test-phase7.mjs` | Lecciones, cuestionarios y retos. |  |
 | `pruebas/conectividad.mjs` | Diagnóstico de conexión, caducidad del código y recuperación. |  |
 | `pruebas/reconexion-140.mjs` | Credencial recordada tras caducar el código y reintentos crecientes. |  |
@@ -40,7 +41,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase-a-claves.py` | Clave privada con permisos 600/700 y rechazo si falla la protección. |  |
 | `pruebas/fase-a-node.py` | Detección de Node: ruta configurada, versión mínima y gestores. |  |
 | `pruebas/node-arranque-140.py` | Detección de Node con tiempo de espera transitorio y reintento. |  |
-| `pruebas/fase-a-verificar.py` | Verificador del banco con medidas OCCT tras triangular. | Usa el motor publicado: falla tras npm run build. |
+| `pruebas/fase-a-verificar.py` | Verificador del banco con medidas OCCT tras triangular. | Usa pruebas/motor-publicado.mjs, que fija la huella del motor. |
 | `pruebas/fase-b-adopcion-deshacer.py` | Adopción de una hoja editada a mano y deshacer. |  |
 | `pruebas/fase-b-arranque.py` | Arranque del banco: conexión automática, modo IA y rotación de clave. |  |
 | `pruebas/fase-b-catalogo.py` | 19 contratos MCP, supuestos y valores nominales. |  |
@@ -51,23 +52,33 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/flujo-103b.py` | Creación de una placa por MCP con adaptador simulado. |  |
 | `pruebas/mcp.py` | Cliente MCP 1.2.1 por stdio y permisos de solo lectura. |  |
 | `pruebas/step-compartido.py` | Registro de un documento STEP y bloqueo de su edición. |  |
-| `pruebas/actualizador-140.py` | Actualizador: instalación, repetición, migración y copias de seguridad. | Se niega a actuar si hay abierto un programa llamado claude o freecad. |
+| `pruebas/adopcion-automatica-140.py` | Los cambios a mano en la hoja se adoptan solos al recibir una orden del Taller o de Claude. |  |
+| `pruebas/actualizador-140.py` | Actualizador: instalación, repetición, migración y copias de seguridad. | Se niega a actuar con FreeCAD o Claude Desktop abiertos. |
+| `pruebas/actualizador-procesos-140.py` | Distingue Claude Desktop de Claude Code en Windows, macOS y Linux (listas simuladas). |  |
+| `pruebas/actualizador-autoactualizacion-140.py` | El actualizador se renueva solo y rechaza una huella manipulada. | Se niega a actuar con FreeCAD o Claude Desktop abiertos. |
+| `pruebas/actualizador-claude-140.py` | Conecta el MCP con todas las configuraciones de Claude Desktop, incluida Claude-Data. | Simula las carpetas de macOS: se omite en Windows. |
+| `pruebas/actualizador-perfiles-140.py` | Instala el banco en el perfil de cada versión de FreeCAD. | Simula las carpetas de macOS: se omite en Windows. |
+| `pruebas/actualizador-desde-cero-140.py` | Ordenador nuevo: FreeCAD.exe, perfil y Node.js portátil sin preguntas. | Usa programas simulados con sh: se omite en Windows. |
+| `pruebas/manifiesto-escritorio.mjs` | El manifiesto y los ZIP publicados coinciden con el repositorio. |  |
 | `complementos/freecad/Cotas3D/pruebas/comprobar.py` | Diseños del banco, formatos antiguos, volúmenes y rechazos. |  |
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (2)
+## Necesita las bibliotecas de desarrollo (npm ci) (3)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las 10 plantillas regenerables frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
 | `pruebas/esquema.cjs` | Validación independiente con el esquema JSON (Draft 2020-12). | Necesita ajv 8, que no figura en package.json. |
+| `pruebas/build-reproducible.mjs` | npm run build regenera exactamente los archivos del repositorio. |  |
 
-## Necesita el historial de Git (ediciones anteriores) (2)
+## Necesita el historial de Git (ediciones anteriores) (4)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/legado.mjs` | El lector original de la 1.0.8 acepta los 19 JSON actuales. |  |
 | `pruebas/disenos-anteriores.mjs` | JSON, enlaces y QR de 7 ediciones anteriores (1.1.0 a 1.3.7) se abren igual. |  |
+| `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
+| `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
 ## Necesita FreeCAD (se indica con --freecad) (12)
 
@@ -102,11 +113,12 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/actualizacion-real.html` | Página que usa actualizacion-real.py. | No se abre sola. |
 | `Claude Desktop real` | Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota. | Lo ejecuta Jaime en Windows y en macOS. |
 
-## No es una prueba: la usa otra prueba de la lista (7)
+## No es una prueba: la usa otra prueba de la lista (8)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/motor-publicado.mjs` | Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs. | Fija la huella SHA-256 de js/engine.js. |
+| `pruebas/motor-aislado.mjs` | Construye diseños con un motor concreto para las comparaciones entre ediciones. |  |
 | `pruebas/fase-a-extremos.mjs` | Medidas OCCT que consume fase-a-verificar.py. |  |
 | `pruebas/plan-cad.py` | Plan geométrico que consume ejecutar-recetas.mjs. |  |
 | `pruebas/creacion-103b.py` | Datos para creacion-taller.mjs. |  |

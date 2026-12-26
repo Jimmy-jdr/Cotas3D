@@ -4,9 +4,10 @@ import init from "../vendor/replicad_single.js";
 import {setOC,loadFont,exportSTEP,measureVolume} from "replicad";
 import {templates,validate} from "./templates.js";
 import {generate} from "./cad.js";
+import {filtrarContornosVacios} from "./fuente.js";
 const ready=(async()=>{
  const oc=await init({locateFile:()=>new URL("../vendor/replicad_single.wasm",self.location.href).href});
- setOC(oc);await loadFont(await (await fetch("../vendor/DejaVuSans.ttf")).arrayBuffer());
+ setOC(oc);filtrarContornosVacios(await loadFont(await (await fetch("../vendor/DejaVuSans.ttf")).arrayBuffer()));
  return oc;
 })();
 let parts=[],current=0;

@@ -1,6 +1,6 @@
 # Sin publicar · Fase 2 (piloto) · Escuadra, carril y corredera sin Node.js
 
-Solo cambia el banco de FreeCAD, en la rama de trabajo. El banco publicado (ZIP 1.4.0), la web y el MCP no cambian. Para publicarlo hará falta un banco 1.4.1 con su actualizador.
+Solo cambia el banco de FreeCAD, en la rama de trabajo; la web y el MCP no cambian. El ZIP del banco y `descargas/cotas3d-estable.json` de esta rama ya lo incluyen. Al fusionarla con `main`, el actualizador reinstalará el banco una vez en cada ordenador, porque cambia su huella.
 
 - Las piezas de escuadra, carril y corredera enviadas desde el Taller se construyen con la receta nativa de Part Design del banco, sin Node.js. Su geometría coincide con la del Taller: el mismo volumen y la misma envolvente, en 36 combinaciones de medidas (mínimas, máximas y al azar) y al cambiar cotas sobre la pieza ya creada.
 - La previsión de «simular cambio» y la comprobación tras «aplicar cambio» de estas tres plantillas ya no usan Node. La pieza se compara con la misma receta ejecutada con sólidos de OpenCascade.
@@ -22,9 +22,22 @@ Los complementos de Fusion y SOLIDWORKS dejan de mostrarse y de descargarse desd
 
 No cambia la app, el banco ni el MCP. Añade la batería única de pruebas (`pruebas/bateria.mjs`, con los lanzadores `bateria.sh` y `bateria.cmd`), el inventario de las pruebas (`pruebas/INVENTARIO.md`), la línea base de la 1.4.0 (`VERIFICACION/`) y la descripción del procedimiento vigente de publicación (`PUBLICAR.md`).
 
+Al poner la rama al día con `main` (diciembre de 2026), la batería incorpora las pruebas nuevas de la 1.4.0: actualizador, adopción automática de la hoja, llavero, compilación reproducible y manifiesto de escritorio.
+
 # 1.4.0 · FreeCAD en el aula
 
 Nuevo menú, indicador de conexión, modos de IA, reconexión automática y asistente de inicio.
+
+### Corrección del llavero
+
+- El llavero y el grabado de la caja térmica construyen textos con u, ú, ü e í, como «Lucía» o «Ñandú», en Taller y en el banco de FreeCAD. Antes fallaban al generar la pieza. La geometría de los textos que ya se construían no cambia y no hace falta migrar diseños.
+- El banco `Cotas3D-FreeCAD-1.4.0.zip` se ha reempaquetado con el motor corregido y conserva la versión 1.4.0. El actualizador de escritorio detecta la huella nueva en `cotas3d-estable.json` y reinstala el banco una vez, con copia del anterior. Taller se actualiza solo al recibir la publicación.
+- Los cambios hechos a mano en la hoja Parametros de FreeCAD se adoptan solos en cuanto Taller o Claude usan la pieza, sin el aviso «datos incoherentes». Si una cota manual no es válida, el aviso explica cuál y cómo corregirla. **Cotas3D → Adoptar cambios de la hoja** vuelve al menú.
+- El actualizador de escritorio ya no se detiene si Claude Code está abierto: solo pide cerrar FreeCAD y Claude Desktop, y dice cuál sigue abierto. Además, el actualizador se renueva solo: al abrir FreeCAD desde su acceso comprueba la huella publicada en `cotas3d-estable.json` y, si hay una versión nueva, la descarga, la verifica y continúa con ella. Si no puede, sigue con la que tiene. Para tener estas mejoras, descarga el actualizador desde Taller una última vez y sustituye la carpeta anterior.
+- El actualizador conecta Cotas3D con todas las configuraciones de Claude Desktop que encuentra, sin preguntar, incluida la carpeta `AppData\Local\Claude-Data\claude_…` de las versiones recientes de Claude Desktop en Windows. Antes solo miraba `AppData\Roaming\Claude` y, en esos equipos, Claude no veía el servidor `cotas3d-mcp`. Conserva el resto de la configuración y deja copia del archivo anterior. Si un archivo está dañado, avisa y sigue con los demás. Llega solo con la autoactualización: basta con volver a abrir FreeCAD desde el acceso del actualizador con Claude Desktop cerrado.
+- El actualizador instala y actualiza el banco en todos los perfiles de FreeCAD del equipo. Cada versión de FreeCAD (1.1, 26.3…) usa su propia carpeta de perfil (`v1-1`, `v26-3`…) y antes solo se actualizaba la recordada, así que al cambiar de versión FreeCAD se quedaba sin Cotas3D. Ahora no pregunta por el perfil cuando hay varios, solo reinstala los que lo necesitan y Claude Desktop usa el banco del perfil más reciente. Si FreeCAD se acaba de instalar y aún no se ha abierto nunca, el banco llega a su perfil en la siguiente apertura desde el acceso del actualizador.
+- Instalación en un ordenador nuevo sin preguntas. Si FreeCAD no se ha abierto nunca, el actualizador pregunta a FreeCADCmd cuál será su perfil y lo prepara. En Windows localiza solo `FreeCAD.exe` (la versión instalada más reciente) en lugar de pedirlo. Si falta Node.js 22 o posterior, descarga la versión portátil oficial de la línea 24 desde nodejs.org, comprueba su huella con `SHASUMS256.txt` y la deja en `.cotas3d/node` del usuario, sin instalador ni permisos de administrador; si no puede, avisa y el resto queda instalado. Solo hay que instalar FreeCAD y Claude Desktop, abrir Claude Desktop una vez y conectar con Taller.
+- Mantenimiento: `npm ci` y `npm run build` reproducen exactamente los archivos publicados. `python3 scripts/publicar-escritorio.py` reempaqueta el banco y el actualizador y escribe sus huellas en `cotas3d-estable.json`. La batería de regresión se ejecuta con `sh pruebas/bateria.sh`.
 
 ## 1.3.8 · Descargas del Taller
 
@@ -32,7 +45,7 @@ El manual PDF, el actualizador del ordenador y el ejemplo JSON están a la vista
 
 # Cotas3D 1.3.7 · FreeCAD y actualización de escritorio
 
-Integra los cambios A y B, el ensayo de las 19 plantillas, el actualizador de FreeCAD y Claude, el manual y la guía de publicación única. Los resultados y ensayos presenciales pendientes figuran en informe-1.3.7.md.
+Integra los cambios A y B, el ensayo de las 19 plantillas, el actualizador de FreeCAD y Claude, el manual y la guía de publicación única. Los ensayos presenciales pendientes figuran en GUIA-FASE-C.md.
 
 # 1.3.7-B · Copia acumulativa de pruebas
 
