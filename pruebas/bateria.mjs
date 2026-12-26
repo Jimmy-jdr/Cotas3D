@@ -270,7 +270,8 @@ for (const p of elegidas) {
     if (!entornoFreeCAD) { omitir(p, motivoFreeCAD); continue; }
     // FreeCAD 26.3, al importarse por primera vez, borra nombres (tempfile, Path…) del script principal:
     // se importa antes de ejecutar la prueba.
-    const args = ["-B", "-c", "import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')", ruta];
+    // Cada 5 minutos se anota por dónde va, para localizar una prueba que se quede parada.
+    const args = ["-B", "-c", "import faulthandler;faulthandler.dump_traceback_later(300,repeat=True);import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')", ruta];
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
     if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
     correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (p.archivo.endsWith("fase2-piloto.py") ? 45 : 15) * 60 * 1000});
