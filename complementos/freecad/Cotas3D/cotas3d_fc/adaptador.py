@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import FreeCAD as App
 import Part
 from cotas3d_catalogo import CAMPOS, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
-from . import modelo
+from . import modelo, receta
 from .orientaciones import ficha
 from cotas3d_catalogo import campos_creacion
 from .contrato import NOMBRES
@@ -32,10 +32,7 @@ def compartir(doc,ident,v,tipo="placa"):
         hoja.addProperty("App::PropertyString",attr,"Cotas3D")
         setattr(hoja,attr,val)
         hoja.setEditorMode(attr,1)
-    if tipo in ("termica","organizador"):
-        hoja.addProperty("App::PropertyString","OperacionesCotas","Cotas3D")
-        hoja.OperacionesCotas=json.dumps([[o.Name for o in body.Group] for body in doc.findObjects("PartDesign::Body")])
-        hoja.setEditorMode("OperacionesCotas",1)
+    if receta.cuerpos(doc):receta.registrar(doc)
     doc.recompute()
 
 def compartir_solidos(doc):
@@ -73,9 +70,14 @@ def medidas_step(meta):
     return {"envolvente_mm":dimensiones,"volumen_mm3":sum(f.Volume for f in formas),
             "solidos":sum(len(f.Solids) for f in formas)}
 
+def receta_intacta(doc,tipo,v):
+    try:return modelo.verificar(doc,tipo,v)
+    except ValueError as exc:
+        raise ErrorOrden("regeneracion_fallida",str(exc)+" Si has cambiado una operación de Cotas3D en FreeCAD, deshazlo con Ctrl+Z y haz el cambio con una operación nueva al final del árbol.") from exc
+
 def medir(doc,v):
-    modelo.verificar(doc,"placa",v)
-    forma=doc.Cuerpo.Shape
+    receta_intacta(doc,"placa",v)
+    forma=receta.forma(doc,doc.Cuerpo)
     b=envolvente(forma)
     aros=[e.Curve for e in forma.Edges if isinstance(e.Curve,Part.Circle)]
     centros={(round(c.Center.x,5),round(c.Center.y,5)) for c in aros
@@ -84,7 +86,7 @@ def medir(doc,v):
     esperado=prevision(v)
     if max(abs(a-b) for a,b in zip(resultado["envolvente_mm"],esperado["envolvente_mm"]))>.01 or len(centros)!=esperado["taladros"]:
         raise ValueError("El B-rep no coincide con la simulación a 0,01 mm.")
-    return resultado
+    return receta.completar(doc,resultado)
 
 def actualizar(doc,antes,v,pila,orden):
     hoja=doc.Parametros
@@ -94,19 +96,19 @@ def actualizar(doc,antes,v,pila,orden):
         # Si cambia la topología, reconstruir solo las operaciones de mecanizado.
         topologia=lambda p:(p["cols"]>1,p["rows"]>1,p["sink"]>p["bore"])
         reconstruir=topologia(antes)!=topologia(v)
-        if reconstruir:
-            for nombre in ("Matriz","PatronColumnas","PatronFilas","Taladro","Centros"):
-                if doc.getObject(nombre):doc.removeObject(nombre)
-            doc.Cuerpo.Tip=doc.Base
+        rotas={o.Name for o in receta.rotas(doc)}
         for k,n in v.items():
             if orden.get("herramienta")=="adoptar_hoja":continue
             hoja.set(hoja.getCellFromAlias(PARAM[k]),str(int(n)) if k in ("cols","rows") else str(n)+" mm")
         doc.recompute()
         if reconstruir:
-            tip=modelo.mecanizar_placa(doc,doc.Cuerpo,v)
-            doc.Cuerpo.Tip=tip
-            if App.GuiUp:
-                for obj in doc.Cuerpo.Group:obj.ViewObject.Visibility=(obj==tip)
+            ajenas=receta.propias(doc,doc.Cuerpo)
+            borrar=[o for o in receta.operaciones(doc,doc.Cuerpo) if o not in (doc.Perfil,doc.Base)]
+            receta.rehacer(doc,doc.Cuerpo,borrar,lambda:modelo.mecanizar_placa(doc,doc.Cuerpo,v))
+            receta.registrar(doc,ajenas)
+            doc.recompute()
+            if App.GuiUp:receta.mostrar_final(doc.Cuerpo)
+        receta.comprobar_propias(doc,rotas)
         if modelo.valores_actuales(doc,"placa")!=v:raise ValueError("Las cotas nativas difieren del contrato.")
         medidas=medir(doc,v)
         hoja.ContratoCotas=json.dumps(v)

@@ -43,6 +43,7 @@ const PRUEBAS = [
   ["pruebas/creacion-taller.mjs", "base", "Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm."],
   ["pruebas/fase-b-enlaces.mjs", "base", "19 altas simuladas en el banco abren en el Taller con UUID y revisión."],
   ["pruebas/llavero-web.mjs", "base", "Llavero con todos los caracteres admitidos en el Taller, en Chromium.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/cabecera-movil.mjs", "base", "Cabecera y menú del Taller en móvil: dos filas, sin desbordar, en siete anchos.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/movil-web.mjs", "base", "Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión.", "Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real."],
   ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché."],
   ["pruebas/taller-actualizacion.mjs", "base", "Aviso y recarga única de la PWA al publicar una versión."],
@@ -113,6 +114,7 @@ const PRUEBAS = [
   ["pruebas/aula-140.py", "freecad", "Controlador del aula con Qt: estados, menú y asistente."],
   ["pruebas/reconocimiento-140.py", "freecad", "«Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir."],
   ["pruebas/fase2-piloto.py", "freecad", "Fase 2 (piloto): escuadra, carril y corredera sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0.", "Necesita git y Node.js 22 para comparar con el Taller."],
+  ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
   // --- Solo Windows ---
   ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],
   ["pruebas/permisos-windows-140.py", "windows", "Permisos (DACL) privados de las carpetas y claves en disco."],

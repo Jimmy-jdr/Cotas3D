@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (55)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (56)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -18,6 +18,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/creacion-taller.mjs` | Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm. |  |
 | `pruebas/fase-b-enlaces.mjs` | 19 altas simuladas en el banco abren en el Taller con UUID y revisión. |  |
 | `pruebas/llavero-web.mjs` | Llavero con todos los caracteres admitidos en el Taller, en Chromium. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/cabecera-movil.mjs` | Cabecera y menú del Taller en móvil: dos filas, sin desbordar, en siete anchos. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/movil-web.mjs` | Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión. | Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real. |
 | `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché. |  |
 | `pruebas/taller-actualizacion.mjs` | Aviso y recarga única de la PWA al publicar una versión. |  |
@@ -81,7 +82,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (12)
+## Necesita FreeCAD (se indica con --freecad) (13)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -97,6 +98,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/aula-140.py` | Controlador del aula con Qt: estados, menú y asistente. |  |
 | `pruebas/reconocimiento-140.py` | «Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir. |  |
 | `pruebas/fase2-piloto.py` | Fase 2 (piloto): escuadra, carril y corredera sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. |
+| `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 
 ## Solo en Windows (2)
 

@@ -119,15 +119,17 @@ def verificar(doc,pieza,v):
     if hasattr(doc.Cuerpo,"Hoja"):
         from .regenerador import verificar as verificar_modelo
         return verificar_modelo(doc.Cuerpo.Shape,pieza,v)["volumen_mm3"]
-    for obj in doc.Objects:
+    # Lo que añade el alumno no entra en esta comprobación; receta.completar informa de ello.
+    from . import receta
+    for obj in receta.vigiladas(doc):
         if "Invalid" in obj.State:
             raise ValueError("Error al recalcular "+obj.Label)
         if obj.TypeId=="Sketcher::SketchObject" and not obj.FullyConstrained:
             raise ValueError("Croquis sin definir por completo: "+obj.Label)
     if pieza in AMPLIADAS:
         medidas=[]
-        for body in doc.findObjects("PartDesign::Body"):
-            shape=body.Shape
+        for body in receta.cuerpos(doc):
+            shape=receta.forma(doc,body)
             if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1:
                 raise ValueError("Sólido incorrecto en "+body.Label)
             b=envolvente(shape)
@@ -141,7 +143,7 @@ def verificar(doc,pieza,v):
                 if abs(vol-ref_vol)>max(.01,ref_vol*1e-5) or max(abs(x-y) for x,y in zip(caja,ref_caja))>.001:
                     raise ValueError("Medidas fuera de tolerancia en "+nombre)
         return sum(m[0] for m in medidas)
-    shape=doc.Cuerpo.Shape
+    shape=receta.forma(doc,doc.Cuerpo)
     if shape.isNull() or len(shape.Solids)!=1 or not shape.isValid():
         raise ValueError("El cuerpo debe contener un sólido válido.")
     esperado=volumen(pieza,v)

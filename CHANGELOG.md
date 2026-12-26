@@ -1,3 +1,13 @@
+# Sin publicar · Fase 2 · Modificar la pieza por dentro en FreeCAD
+
+El objetivo de la fase 2 pasa a ser que todas las plantillas se puedan modificar por dentro en FreeCAD (`VERIFICACION/fase2-objetivo.md`). Primer paso: aceptar los cambios propios.
+
+- Las operaciones que el alumno añade a la pieza en FreeCAD se conservan. Taller y Claude comprueban solo la parte de Cotas3D. Antes, un taladro propio bastaba para que rechazaran la pieza con «Volumen fuera de tolerancia».
+- Funciona en las 12 plantillas que llegan con su árbol de operaciones, al medir, cambiar cotas, deshacer, guardar y reabrir. En las 7 que llegan como bloque se conservan los cuerpos propios apoyados en él.
+- Las medidas son las de la pieza final. Taller indica qué se ha añadido, y Claude recibe además las medidas de la parte de Cotas3D.
+- Si una operación propia impide un cambio de cotas, el cambio se deshace entero y el aviso dice qué operación es.
+- Los documentos creados con el banco 1.4.0 también admiten operaciones propias.
+
 # Sin publicar · Fase 2 (piloto) · Escuadra, carril y corredera sin Node.js
 
 Solo cambia el banco de FreeCAD, en la rama de trabajo; la web y el MCP no cambian. El ZIP del banco y `descargas/cotas3d-estable.json` de esta rama ya lo incluyen. Al fusionarla con `main`, el actualizador reinstalará el banco una vez en cada ordenador, porque cambia su huella.

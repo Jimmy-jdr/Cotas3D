@@ -22,6 +22,8 @@ with patch.dict(sys.modules,{"FreeCAD":NS(Vector=None),"Sketcher":NS(Constraint=
         forma=NS(BoundBox=caja("malla"),optimalBoundingBox=lambda triangular:caja("malla" if triangular else "exacta"),
                  Solids=[1],Volume=fila["volumen"],isNull=lambda:False,isValid=lambda:True,
                  Faces=[NS(Surface=Cilindro(v[k])) for k in ("bore","outer") if k in v])
-        doc=NS(recompute=lambda:None,Objects=[],Cuerpo=NS(Shape=forma))
+        base=NS(Name="Base",Label="Base",TypeId="PartDesign::Pad",State=[],Shape=forma,BaseFeature=None,isDerivedFrom=lambda t:t=="PartDesign::Feature")
+        cuerpo=NS(Name="Cuerpo",Label="Cuerpo",PlantillaCotas3D=fila["id"],Group=[base],Tip=base,Shape=forma)
+        doc=NS(recompute=lambda:None,Objects=[base,cuerpo],Cuerpo=cuerpo,findObjects=lambda t:[cuerpo],getObject=lambda n:None)
         modelo.verificar(doc,fila["id"],v)
         print(fila["id"],"verificación correcta tras triangular")
