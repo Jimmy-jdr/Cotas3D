@@ -99,16 +99,45 @@ def medir(doc,tipo,v):
         resultado["compartimentos"]=len(bolsillos)
     return receta.completar(doc,resultado)
 
-def estructura(tipo,v):
-    """Texto de las operaciones con sus expresiones. Si no cambia, basta con recalcular la hoja."""
-    if tipo=="termica":
-        from .operaciones import plan
-        return plan(tipo,v)
+def firma(ops,v):
+    """Texto de las operaciones con sus expresiones y qué coordenadas valen cero, que se dibujan sobre los ejes.
+    Si no cambia, basta con recalcular la hoja."""
+    from .operaciones import Cota
+    return ops,[Cota(x,v,'').n==0 for op in ops for punto in op[5] for x in punto]
+
+def compartimentos(v):
     return [[(a,b) for _,_,a,b in intervalos(v,eje,n)] for eje,n in (("length","cols"),("width","rows"))]
+
+def rehacer_cuerpos(doc,tipo,antes,v,cuerpos,ajenas):
+    """Rehace solo los cuerpos cuyas operaciones cambian; añade o quita los que tocan (platos de la garita)."""
+    from . import modelo
+    from .operaciones import plan, plan_local
+    from .secciones import construir_cuerpo, nuevo_cuerpo, situar_cuerpo
+    viejos=plan_local(tipo,antes);nuevos=plan_local(tipo,v)
+    if len(cuerpos)!=len(viejos):raise ValueError("El número de cuerpos nativos ha cambiado.")
+    conocidos={nombre:(body,ops,origen) for body,(nombre,ops,origen) in zip(cuerpos,viejos)}
+    sobran=[body for nombre,(body,_,_) in conocidos.items() if nombre not in {n for n,_,_ in nuevos}]
+    if sobran:receta.retirar(doc,sobran,ajenas)
+    lista=[]
+    for (nombre,ops,origen),(_,globales) in zip(nuevos,plan(tipo,v)):
+        if nombre not in conocidos:
+            body=nuevo_cuerpo(doc,tipo,nombre)
+            situar_cuerpo(body,origen,v)
+            construir_cuerpo(doc,v,ops,body)
+        else:
+            body,ops_antes,origen_antes=conocidos[nombre]
+            # Los cuerpos anteriores a esta versión tienen el origen de la placa de impresión dentro de sus croquis.
+            local=origen==('0','0') or hasattr(body,"OrigenX")
+            if local and origen!=origen_antes:situar_cuerpo(body,origen,v)
+            if firma(ops_antes,antes)!=firma(ops,v):
+                receta.rehacer(doc,body,receta.operaciones(doc,body),lambda:construir_cuerpo(doc,v,ops if local else globales,body))
+                if modelo.App.GuiUp:receta.mostrar_final(body)
+        lista.append(body)
+    receta.registrar(doc,ajenas,lista)
 
 def aplicar(doc,tipo,v,historial,pila,orden):
     from . import modelo
-    from .secciones import construir_cuerpo
+    from .operaciones import AMPLIADAS, plan_local
     h=doc.Parametros
     doc.UndoMode=1
     doc.openTransaction("Cotas3D · Regenerar "+tipo)
@@ -117,9 +146,12 @@ def aplicar(doc,tipo,v,historial,pila,orden):
         rotas={o.Name for o in receta.rotas(doc)}
         cuerpos=receta.cuerpos(doc)
         ajenas=[o for body in cuerpos for o in receta.propias(doc,body)]
-        # Con operaciones propias, la receta solo se rehace si cambian sus operaciones y no solo sus cotas.
-        rehacer=tipo in ("termica","organizador") and (not ajenas or estructura(tipo,antes)!=estructura(tipo,v))
-        if rehacer and len(cuerpos)!=(3 if tipo=="termica" else 1):raise ValueError("El número de cuerpos nativos ha cambiado.")
+        # La receta solo se rehace si cambian sus operaciones y no solo sus cotas.
+        # Los bloques creados por el banco 1.4.0 no tienen cuerpos: se regeneran solos al cambiar la hoja.
+        if tipo in AMPLIADAS and cuerpos:
+            partes=lambda x:[(nombre,firma(ops,x),origen) for nombre,ops,origen in plan_local(tipo,x)]
+            rehacer=partes(antes)!=partes(v)
+        else:rehacer=tipo=="organizador" and (not ajenas or compartimentos(antes)!=compartimentos(v))
         for k,x in v.items():
             if x==antes[k] or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
@@ -128,14 +160,13 @@ def aplicar(doc,tipo,v,historial,pila,orden):
         # Antes de rehacer basta con la hoja: las operaciones antiguas se van a sustituir.
         h.recompute() if rehacer else doc.recompute()
         if rehacer:
-            for indice,body in enumerate(cuerpos):
-                fijas=(doc.Perfil.Name,doc.Base.Name) if tipo=="organizador" else ()
-                borrar=[o for o in receta.operaciones(doc,body) if o.Name not in fijas]
-                if tipo=="organizador":nueva=lambda:modelo.vaciar_organizador(doc,body,v,doc.Base)
-                else:nueva=lambda:construir_cuerpo(doc,tipo,v,indice,body)
-                receta.rehacer(doc,body,borrar,nueva)
+            if tipo=="organizador":
+                body=doc.Cuerpo
+                borrar=[o for o in receta.operaciones(doc,body) if o not in (doc.Perfil,doc.Base)]
+                receta.rehacer(doc,body,borrar,lambda:modelo.vaciar_organizador(doc,body,v,doc.Base))
                 if modelo.App.GuiUp:receta.mostrar_final(body)
-            receta.registrar(doc,ajenas)
+                receta.registrar(doc,ajenas)
+            else:rehacer_cuerpos(doc,tipo,antes,v,cuerpos,ajenas)
             doc.recompute()
         receta.comprobar_propias(doc,rotas)
         if modelo.valores_actuales(doc,tipo)!=v:raise ValueError("La hoja nativa difiere del contrato.")

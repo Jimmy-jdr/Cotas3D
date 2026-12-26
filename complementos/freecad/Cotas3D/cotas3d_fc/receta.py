@@ -13,18 +13,26 @@ def registro(doc):
     hoja=doc.getObject("Parametros")
     return json.loads(getattr(hoja,"OperacionesCotas","") or "null")
 
-def registrar(doc,ajenas=()):
-    """Anota qué operaciones son de la receta. Todo lo que no esté en «ajenas» lo ha creado el banco."""
+def registrar(doc,ajenas=(),lista=None):
+    """Anota qué operaciones son de la receta. Todo lo que no esté en «ajenas» lo ha creado el banco.
+    «lista» son los cuerpos en el orden de la receta, si han cambiado."""
     hoja=doc.Parametros
     if not hasattr(hoja,"OperacionesCotas"):
         hoja.addProperty("App::PropertyString","OperacionesCotas","Cotas3D")
         hoja.setEditorMode("OperacionesCotas",1)
     fuera={o.Name for o in ajenas}
-    hoja.OperacionesCotas=json.dumps([[o.Name for o in b.Group if o.Name not in fuera] for b in cuerpos(doc)])
+    hoja.OperacionesCotas=json.dumps([{"cuerpo":b.Name,"operaciones":[o.Name for o in b.Group if o.Name not in fuera]} for b in lista or cuerpos(doc)])
 
 def cuerpos(doc):
+    """Cuerpos de la receta, en su orden."""
     marcados=[b for b in doc.findObjects("PartDesign::Body") if hasattr(b,"PlantillaCotas3D")]
     anotados=registro(doc)
+    if anotados and isinstance(anotados[0],dict):
+        por_nombre={b.Name:b for b in marcados}
+        if any(a["cuerpo"] not in por_nombre for a in anotados):
+            raise ValueError("Falta un cuerpo de Cotas3D en el documento. Recupéralo con Ctrl+Z.")
+        return [por_nombre[a["cuerpo"]] for a in anotados]
+    # La caja térmica del banco 1.4.0 anotaba solo las operaciones.
     return marcados[:len(anotados)] if anotados else marcados
 
 def operaciones(doc,body):
@@ -32,6 +40,7 @@ def operaciones(doc,body):
     anotados=registro(doc)
     if not anotados:return [o for o in body.Group if NOMBRES_RECETA.fullmatch(o.Name)]
     nombres=anotados[[b.Name for b in cuerpos(doc)].index(body.Name)]
+    if isinstance(nombres,dict):nombres=nombres["operaciones"]
     faltan=set(nombres)-{o.Name for o in body.Group}
     if faltan:raise ValueError("Faltan operaciones de Cotas3D en «"+body.Label+"»: "+", ".join(sorted(faltan))+".")
     return [o for o in body.Group if o.Name in nombres]
@@ -62,7 +71,11 @@ def punta(doc,body):
     return ultima
 
 def forma(doc,body):
-    return punta(doc,body).Shape
+    """Pieza de la receta en su sitio de la placa de impresión, aunque el alumno haya movido el cuerpo."""
+    solido=punta(doc,body).Shape
+    if not hasattr(body,"OrigenX"):return solido
+    from FreeCAD import Vector
+    return solido.translated(Vector(body.OrigenX.Value,body.OrigenY.Value,0))
 
 def _de_cotas3d(doc):
     nombres={"Parametros","Cuerpo"}
@@ -145,6 +158,20 @@ def rehacer(doc,body,borrar,construir):
     if ajenas and final in ajenas:body.Tip=final
     elif punta_nueva is not None:body.Tip=punta_nueva
     return body.Tip
+
+def retirar(doc,sobran,ajenas):
+    """Quita los cuerpos enteros que las cotas nuevas ya no necesitan, salvo que el alumno use alguno."""
+    for body in sobran:
+        ops=propias(doc,body)
+        if ops:raise ValueError("Con estas medidas sobra «"+body.Label+"», donde has añadido «"+ops[-1].Label+"». Bórralo o deja la cantidad como estaba.")
+        grupo=list(body.Group);nombres={o.Name for o in grupo}|{body.Name}
+        for dep in [d for o in grupo+[body] for d in o.InList]:
+            if dep.Name not in nombres and dep.isDerivedFrom("Part::Feature"):
+                raise ValueError("Con estas medidas sobra «"+body.Label+"», y «"+dep.Label+"» se apoya en ese cuerpo. Bórralo o deja la cantidad como estaba.")
+    registrar(doc,ajenas,[b for b in cuerpos(doc) if b not in sobran])
+    for body in sobran:
+        body.removeObjectsFromDocument()
+        doc.removeObject(body.Name)
 
 def mostrar_final(body):
     """En pantalla queda solo la última operación, como hace FreeCAD."""

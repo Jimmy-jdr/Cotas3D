@@ -14,12 +14,13 @@ from cotas3d_fc.conexion import Sesion
 
 V = App.Vector
 NATIVAS_CON_ARBOL = ["arandela", "casquillo", "hex", "viga", "puente", "abrazadera", "organizador", "placa",
-                     "escuadra", "carril", "corredera", "termica"]
-BLOQUES = ["bisagra", "llavero"]
+                     "escuadra", "carril", "corredera", "termica", "bisagra", "caja", "carcasa", "garita"]
+BLOQUES = ["engranaje", "llavero", "calibre"]
 CAMBIO = {"arandela": {"height": 3}, "casquillo": {"height": 14}, "hex": {"height": 14}, "viga": {"length": 125},
           "puente": {"height": 22}, "abrazadera": {"wall": 3.5}, "organizador": {"height": 32}, "placa": {"pitch": 17},
           "escuadra": {"length": 64}, "carril": {"width": 14}, "corredera": {"height": 28}, "termica": {"gap": .35},
-          "bisagra": {"height": 34}, "llavero": {"height": 3.4}}
+          "bisagra": {"height": 34}, "caja": {"length": 70}, "carcasa": {"margin": 10}, "garita": {"dia": 80},
+          "engranaje": {"height": 9}, "llavero": {"height": 3.4}, "calibre": {"height": 5}}
 
 
 class Pieza:
@@ -57,7 +58,7 @@ class Pieza:
 
 def punto_interior(forma, r):
     b = forma.BoundBox
-    for z in (.5, .3, .1, .7):
+    for z in (.5, .3, .1, .7, .04):
         for i in range(1, 30):
             for j in range(1, 30):
                 p = V(b.XMin + b.XLength * i / 30, b.YMin + b.YLength * j / 30, b.ZMin + b.ZLength * z)
@@ -153,6 +154,62 @@ def reconstruccion(carpeta):
         print(f"{tipo} {cambio}: receta rehecha con el taladro propio al final.", flush=True)
 
 
+def cuerpos_separados(carpeta):
+    """Tapas y platos: lo añadido va con su cuerpo, y los cuerpos se añaden o se quitan con las cotas."""
+    def taladro_en_tapa(p, op, tapa):
+        """El taladro sigue en el mismo punto de la tapa, esté donde esté la tapa."""
+        centro = op.Profile[0].Geometry[0].Center
+        x, y = tapa.OrigenX.Value + centro.x, tapa.OrigenY.Value + centro.y
+        assert not tapa.Shape.isInside(V(x, y, .5), 1e-3, False), "No hay taladro en su sitio de la tapa"
+        assert tapa.Shape.isInside(V(x + 1, y, .5), 1e-3, False), "La tapa no está donde debe"
+        return x
+
+    for tipo, cambio, otro in [("caja", {"length": 90}, {"closure": "Tornillos"}), ("corredera", {"length": 90}, None),
+                               ("carcasa", {"margin": 14}, {"mount": "Orejetas"})]:
+        p = Pieza(tipo, carpeta)
+        tapa = next(o for o in p.doc.Objects if o.Label.startswith("Tapa") and o.TypeId == "PartDesign::Body")
+        op = taladrar(p.doc, tapa, punto=V(6, 6, 1))
+        antes = taladro_en_tapa(p, op, tapa)
+        e = p.enviar(**cambio)
+        assert e["medidas"]["operaciones_propias"] == ["MiTaladro"] and taladro_en_tapa(p, op, tapa) > antes + 5, e
+        if otro:
+            e = p.enviar(**otro)
+            assert e["medidas"]["operaciones_propias"] == ["MiTaladro"] and tapa.Tip is op, e
+            taladro_en_tapa(p, op, tapa)
+        d = p.orden("deshacer", revision=e["revision"])
+        assert "error" not in d and d["medidas"]["operaciones_propias"] == ["MiTaladro"], d
+        sin_errores(p.doc)
+        p.cerrar()
+        print(f"{tipo}: el taladro de la tapa se mueve con ella.", flush=True)
+
+    p = Pieza("garita", carpeta)
+    platos = lambda: [o.Label for o in p.doc.Objects if o.TypeId == "PartDesign::Body"]
+    techo = next(o for o in p.doc.Objects if o.Label == "Techo")
+    op = taladrar(p.doc, techo, punto=V(3, 3, 1))
+    total = len(p.doc.Objects)
+    for n in (6, 2, 4):
+        e = p.enviar(count=n)
+        assert e["medidas"]["solidos"] == n + 2 and len(platos()) == n + 2, (n, e, platos())
+        assert p.doc.getObject(techo.Name) is techo and techo.Tip is op
+        taladro_en_tapa(p, op, techo)
+    sin_errores(p.doc)
+    assert len(p.doc.Objects) == total, "Quedan restos de los platos quitados"
+    ultimo = next(o for o in p.doc.Objects if o.Label == "Plato 4")
+    taladrar(p.doc, ultimo, "Taladro del plato", punto=V(p.diseno["values"]["dia"] / 2 - 12.5, 6, 1))
+    nombres = [o.Name for o in p.doc.Objects]
+    try:
+        p.enviar(count=3); raise AssertionError("Debía rechazarse")
+    except ErrorOrden as x:
+        assert "«Plato 4»" in str(x) and "«Taladro del plato»" in str(x), x
+    assert [o.Name for o in p.doc.Objects] == nombres and p.orden("medir")["medidas"]["solidos"] == 6
+    g = p.orden("guardar"); p.cerrar(); App.openDocument(g["archivo"])
+    p.estado = p.orden("estado_pieza"); p.diseno["values"]["count"] = 4
+    e = p.enviar(count=5)
+    assert sorted(e["medidas"]["operaciones_propias"]) == ["MiTaladro", "Taladro del plato"], e
+    p.cerrar()
+    print("garita: platos añadidos y quitados sin tocar lo propio.", flush=True)
+
+
 def limites(carpeta):
     # Un redondeo apoyado en operaciones que habría que rehacer: se rechaza sin tocar nada y se dice cuál es.
     p = Pieza("placa", carpeta)
@@ -222,8 +279,9 @@ def main():
     pedidas = sys.argv[1:]
     with tempfile.TemporaryDirectory() as temp:
         carpeta = Path(temp)
-        for tipo in pedidas or NATIVAS_CON_ARBOL + BLOQUES + ["reconstruccion", "limites"]:
+        for tipo in pedidas or NATIVAS_CON_ARBOL + BLOQUES + ["reconstruccion", "cuerpos_separados", "limites"]:
             if tipo == "reconstruccion": reconstruccion(carpeta)
+            elif tipo == "cuerpos_separados": cuerpos_separados(carpeta)
             elif tipo == "limites": limites(carpeta)
             else: (bloque if tipo in BLOQUES else arbol)(tipo, carpeta)
     print("Operaciones propias del alumno: correctas.", flush=True)

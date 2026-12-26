@@ -1,23 +1,39 @@
 import FreeCAD as App
 import Part,Sketcher
-from .operaciones import Cota,plan,PLANOS
+from .operaciones import Cota,plan_local,PLANOS
 
 def construir(doc,pieza,v):
     cuerpos=[]
-    for indice,(nombre,_) in enumerate(plan(pieza,v)):
-        body=doc.addObject("PartDesign::Body","Cuerpo")
-        body.Label=nombre
-        body.addProperty("App::PropertyString","PlantillaCotas3D","Cotas3D")
-        construir_cuerpo(doc,pieza,v,indice,body)
+    for nombre,ops,origen in plan_local(pieza,v):
+        body=nuevo_cuerpo(doc,pieza,nombre)
+        situar_cuerpo(body,origen,v)
+        construir_cuerpo(doc,v,ops,body)
         cuerpos.append(body)
     return cuerpos
 
-def construir_cuerpo(doc,pieza,v,indice,body):
-    """Añade a un cuerpo vacío las operaciones de la receta. Devuelve la última."""
-    from .modelo import poligono,cota
-    _,ops=plan(pieza,v)[indice]
+def nuevo_cuerpo(doc,pieza,nombre):
+    body=doc.addObject("PartDesign::Body","Cuerpo")
+    body.Label=nombre
+    body.addProperty("App::PropertyString","PlantillaCotas3D","Cotas3D")
     body.PlantillaCotas3D=pieza
     body.setEditorMode("PlantillaCotas3D",1)
+    return body
+
+def situar_cuerpo(body,origen,v):
+    """Coloca el cuerpo en la placa de impresión con la hoja. Sus operaciones se dibujan respecto a este origen."""
+    if origen==('0','0') and not hasattr(body,"OrigenX"):return
+    for eje,texto in zip("XY",origen):
+        nombre="Origen"+eje
+        if not hasattr(body,nombre):
+            body.addProperty("App::PropertyDistance",nombre,"Cotas3D")
+            body.setEditorMode(nombre,1)
+        expresion=Cota(texto,v,'Parametros.').expr
+        body.setExpression(nombre,expresion)
+        body.setExpression("Placement.Base."+eje.lower(),expresion)
+
+def construir_cuerpo(doc,v,ops,body):
+    """Añade a un cuerpo vacío las operaciones de la receta. Devuelve la última."""
+    from .modelo import poligono,cota
     for titulo,cortar,plano,z,altura,contorno,radio in ops:
         def dim(x):return Cota(x,v,'Parametros.')
         sk=body.newObject('Sketcher::SketchObject','Perfil')

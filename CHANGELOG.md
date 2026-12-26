@@ -1,9 +1,15 @@
 # Sin publicar · Fase 2 · Modificar la pieza por dentro en FreeCAD
 
-El objetivo de la fase 2 pasa a ser que todas las plantillas se puedan modificar por dentro en FreeCAD (`VERIFICACION/fase2-objetivo.md`). Primer paso: aceptar los cambios propios.
+El objetivo de la fase 2 pasa a ser que todas las plantillas se puedan modificar por dentro en FreeCAD (`VERIFICACION/fase2-objetivo.md`).
+
+- Bisagra, caja, carcasa y garita llegan a FreeCAD con sus croquis y operaciones, no como un bloque, y ya no necesitan Node.js. Con ellas son 16 de 19. Quedan engranaje, llavero y calibre.
+- Al cambiar una opción o el número de platos solo se rehacen los cuerpos afectados.
+- En las piezas con tapa o platos aparte, lo que el alumno añade a un cuerpo se mueve con él cuando cambian las cotas.
+- La plantilla «Placa identificativa» pasa a llamarse «Llavero». Los diseños, enlaces y QR existentes se abren igual.
+- Las piezas de esas cuatro plantillas creadas con el banco 1.4.0 siguen siendo un bloque y necesitan Node.js para cambiar sus cotas. Para tener el árbol de operaciones, envía el diseño de nuevo como pieza nueva.
 
 - Las operaciones que el alumno añade a la pieza en FreeCAD se conservan. Taller y Claude comprueban solo la parte de Cotas3D. Antes, un taladro propio bastaba para que rechazaran la pieza con «Volumen fuera de tolerancia».
-- Funciona en las 12 plantillas que llegan con su árbol de operaciones, al medir, cambiar cotas, deshacer, guardar y reabrir. En las 7 que llegan como bloque se conservan los cuerpos propios apoyados en él.
+- Funciona en las 16 plantillas que llegan con su árbol de operaciones, al medir, cambiar cotas, deshacer, guardar y reabrir. En las 3 que llegan como bloque se conservan los cuerpos propios apoyados en él.
 - Las medidas son las de la pieza final. Taller indica qué se ha añadido, y Claude recibe además las medidas de la parte de Cotas3D.
 - Si una operación propia impide un cambio de cotas, el cambio se deshace entero y el aviso dice qué operación es.
 - Los documentos creados con el banco 1.4.0 también admiten operaciones propias.

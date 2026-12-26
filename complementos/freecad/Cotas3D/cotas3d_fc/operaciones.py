@@ -35,9 +35,22 @@ class Cota:
         self.variable=any(isinstance(n,ast.Name) for n in ast.walk(arbol))
 
 def plan(pieza,v):
+    """Operaciones de cada cuerpo en las coordenadas de la placa de impresión, como en el Taller."""
+    return [(nombre,ops) for nombre,ops,_ in _plan(pieza,v)]
+
+def plan_local(pieza,v):
+    """Las mismas operaciones respecto al origen de cada cuerpo, y las expresiones X e Y de ese origen.
+    Así lo que el alumno añade a una tapa se mueve con ella."""
+    return _plan(pieza,v,True)
+
+def _plan(pieza,v,local=False):
     partes=[]
     def parte(nombre):
-        seq=[];partes.append((nombre,seq));return seq
+        seq=[];partes.append((nombre,seq,('0','0')));return seq
+    def situar(x,y):
+        """Origen del último cuerpo. Devuelve lo que hay que sumar a sus coordenadas."""
+        partes[-1]=(*partes[-1][:2],(x,y))
+        return ('0','0') if local else (x,y)
     def caja(nombre,x,y,z,w,d,h,quitar=False):
         seq.append((nombre,quitar,'XY',z,h,[(x,y),(f'({x})+({w})',y),(f'({x})+({w})',f'({y})+({d})'),(x,f'({y})+({d})')],None))
     def cilindro(nombre,x,y,z,radio,h,quitar=False,plano='XY'):
@@ -52,7 +65,8 @@ def plan(pieza,v):
         for y in ["wall/2","width-wall"]:
             caja("Guía",-0.1,y,"height-2*wall-gap","length-wall+0.1","wall/2+0.05","wall+2*gap",True)
         seq=parte("Tapa deslizante")
-        caja("Tapa","length+6",0,0,"length-wall-gap","width-wall-2*gap","wall")
+        dx,_=situar('length+6','0')
+        caja("Tapa",dx,0,0,"length-wall-gap","width-wall-2*gap","wall")
     elif pieza=='bisagra':
         r='(pin/2)';R='(pin/2+gap+wall)';libre='(height-2*(wall+gap))'
         seq=parte("Hoja con eje")
@@ -111,7 +125,7 @@ def plan(pieza,v):
             sep=f'(wall+{rad}-0.4)'
             for x in [sep,'length-'+sep]:
                 for y in [sep,'width-'+sep]:
-                    if tapa:cilindro('Paso de tornillo','length+12+'+x,y,-1,(dia+.4)/2,'wall+2',True)
+                    if tapa:cilindro('Paso de tornillo',dx+'+'+x,y,-1,(dia+.4)/2,'wall+2',True)
                     else:
                         cilindro('Pilar roscado',x,y,'wall',rad,'height-wall')
                         cilindro('Alojamiento',x,y,'height-'+prof,'('+piloto+')/2',prof+'+1',True)
@@ -129,7 +143,7 @@ def plan(pieza,v):
                 caja('Ranura',x+'-1.5','width/2',-1,3,5,'wall+2',True)
                 cilindro('Fondo de llave',x,'width/2+5',-1,1.5,'wall+2',True)
         seq=parte("Tapa")
-        dx='length+12'
+        dx,_=situar('length+12','0')
         caja('Tapa',dx,0,0,'length','width','wall')
         if v['closure']=='Labio':
             caja('Labio',dx+'+wall+gap','wall+gap','wall','length-2*(wall+gap)','width-2*(wall+gap)',2)
@@ -183,6 +197,7 @@ def plan(pieza,v):
             seq=parte(nombre)
             x=f'({i%cols}*(dia+4))'
             y=f'({i//cols}*(dia+4))'
+            if i:x,y=situar(x,y)
             if i==0:
                 cilindro('Base',0,0,0,'dia/2-8','thick')
             else:
@@ -243,7 +258,7 @@ def plan(pieza,v):
         else:
             for y in ['-.2',D+'-wall-.2']:caja('Ventana de cierre',xx+'-3-gap',y,H+'-6.7-gap','6+2*gap','wall+.4','3.2+2*gap',True)
         seq=parte("Tapa superior ventilada")
-        dy='('+D+'+13)'
+        _,dy=situar('0','('+D+'+13)')
         caja('Tapa',0,dy,0,W,D,'wall')
         if v['fasten']=='M3 con insertos':
             for x in X:
@@ -269,7 +284,7 @@ def plan(pieza,v):
                         pts=[('0',b),(a,b+'/2'),(a,'-'+b+'/2'),('0','-'+b),('-'+a,'-'+b+'/2'),('-'+a,b+'/2')]
                         seq.append(('Rejilla hexagonal',True,'XY',-1,'wall+2',[(x+'+('+u+')',y+'+('+w+')') for u,w in pts],None))
         seq=parte("Tapa interior ESP32")
-        dy='(2*'+D+'+19)';inset='(wall+gap)'
+        _,dy=situar('0','(2*'+D+'+19)');inset='(wall+gap)'
         caja('Cubierta interior',inset,dy+'+'+inset,0,divide+'-wall-2*gap',D+'-2*'+inset,'wall')
         if v['fasten']=='M3 con insertos':
             cut=off+'+'+R+'+gap'
@@ -284,10 +299,11 @@ def plan(pieza,v):
         D=max(p['y']+p['component']['d' if p['turn']%180==0 else 'w'] for p in coloc)-miny
         H=max(p['component']['h'] for p in coloc)
         dim={'length':f'({W}+2*(wall+margin))','width':f'({D}+2*(wall+margin))','height':f'(wall+stand+{H}+headroom)'}
-        partes=plan('caja',dict(v,window=0,pcb='Sin postes'))
+        partes=_plan('caja',dict(v,window=0,pcb='Sin postes'),local)
         def sustituir(expr):
             return re.sub(r'\b(length|width|height)\b',lambda m:dim[m.group()],str(expr))
-        for _,ops in partes:
+        partes=[(nombre,ops,tuple(sustituir(x) for x in origen)) for nombre,ops,origen in partes]
+        for _,ops,_ in partes:
             for i,(titulo,corte,pl,z,h,pts,radio) in enumerate(ops):
                 ops[i]=(titulo,corte,pl,sustituir(z),sustituir(h),[(sustituir(x),sustituir(y)) for x,y in pts],None if radio is None else sustituir(radio))
         seq=partes[0][1]
@@ -321,8 +337,13 @@ def _ejecutar(pieza,contenido):
     for nombre,ops in plan(pieza,v):
         forma=None
         for titulo,cortar,plano,z,altura,contorno,radio in ops:
-            if plano=='REV':raise ValueError("La previsión nativa no admite revoluciones.")
             def mm(x):return Cota(x,v,'').n
+            if plano=='REV':
+                x,y=map(mm,altura)
+                puntos=[App.Vector(x+mm(r),y,mm(z)) for r,z in contorno]
+                bloque=Part.Face(Part.makePolygon(puntos+puntos[:1])).revolve(App.Vector(x,y,0),App.Vector(0,0,1),360)
+                forma=bloque if forma is None else (forma.cut(bloque) if cortar else forma.fuse(bloque))
+                continue
             if radio is None:
                 puntos=[App.Vector(mm(x),mm(y),0) for x,y in contorno]
                 cara=Part.Face(Part.makePolygon(puntos+puntos[:1]))

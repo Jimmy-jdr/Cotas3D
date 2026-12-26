@@ -1,14 +1,16 @@
-"""Fase 2 (piloto): escuadra, carril y corredera sin Node.js.
+"""Fase 2: escuadra, carril, corredera, bisagra, caja, carcasa y garita con su árbol nativo, sin Node.js.
 
 1. La receta nativa coincide con el motor del Taller (Node) en mínimos, máximos y valores al azar.
-2. «Probar las 19 plantillas» sin Node: las tres plantillas piloto y las nueve nativas pasan;
-   las siete que siguen dependiendo de Node fallan con el aviso de Node, como hoy.
-3. Los FCStd de escuadra, carril y corredera creados con el banco 1.4.0 se abren y se editan con Node,
+2. «Probar las 19 plantillas» sin Node: estas siete plantillas y las nueve nativas de siempre pasan;
+   las tres que siguen dependiendo de Node fallan con el aviso de Node, como hoy.
+3. Los FCStd de esas siete plantillas creados con el banco 1.4.0 se abren y se editan con Node,
    y sin Node conservan su geometría y explican qué falta.
 
-Uso: python fase2-piloto.py CARPETA_DE_SALIDA  (con el Python de FreeCAD; necesita git y Node.js 22).
+Uso: python fase2-piloto.py CARPETA_DE_SALIDA [PARTE ...]  (con el Python de FreeCAD; necesita git y Node.js 22).
+Partes: nombres de plantilla, «sin-node» (punto 2) y «documentos» (punto 3). Sin partes, se ejecuta todo.
 """
 import FreeCAD as App
+import Part
 import json
 import os
 import random
@@ -22,37 +24,71 @@ from unittest.mock import patch
 RAIZ = Path(__file__).resolve().parents[1]
 BANCO = RAIZ / "complementos/freecad/Cotas3D"
 sys.path.insert(0, str(BANCO))
-from cotas3d_catalogo import NATIVAS, REQUIEREN_NODE, REGENERABLES, PLANTILLAS_EDITABLES
-from cotas3d_fc import modelo, node, operaciones, parametricas, prueba19, regenerador, servidor
+from cotas3d_catalogo import ErrorOrden, NATIVAS, REQUIEREN_NODE, REGENERABLES, PLANTILLAS_EDITABLES
+from cotas3d_fc import modelo, node, operaciones, parametricas, prueba19, receta, regenerador, servidor
+from cotas3d_fc.adaptador import compartir
 from cotas3d_fc.contrato import SCHEMA
 from cotas3d_fc.medicion import envolvente
 
 EDICION_140 = "ea1cc6a"  # main publicada: banco de FreeCAD 1.4.0
-PILOTO = ("escuadra", "carril", "corredera")
+PILOTO = ("escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita")
 SIN_NODE = dict(ok=False, ruta=None, version=None,
                 detalle="Se necesita Node.js 22 o posterior. (Simulación de equipo sin Node.)")
 destino = Path(sys.argv[1]).resolve()
 destino.mkdir(parents=True, exist_ok=True)
-assert set(PILOTO) == NATIVAS and len(REQUIEREN_NODE) == 7 and set(REQUIEREN_NODE) | NATIVAS == set(REGENERABLES)
+PARTES = sys.argv[2:] or [*PILOTO, "sin-node", "documentos"]
+assert set(PILOTO) == NATIVAS and len(REQUIEREN_NODE) == 3 and set(REQUIEREN_NODE) | NATIVAS == set(REGENERABLES)
 assert node.detectar()["ok"], "Esta prueba compara con el motor del Taller: necesita Node.js 22 o posterior."
 
 
 def diseno(tipo, v):
+    v = dict(v)
+    extra = {"placements": json.loads(v.pop("Distribucion"))} if tipo == "carcasa" else {}
     return dict(schema=1, units="mm", templateRevision=1, id=tipo, values=v, plate="X1 / P1",
-                bed=[256, 256, 256], rotation=0, tolerance=.2, nozzle=.4, layer=.2, material="PLA")
+                bed=[256, 256, 256], rotation=0, tolerance=.2, nozzle=.4, layer=.2, material="PLA", **extra)
+
+
+def distribucion(azar):
+    """De uno a tres componentes, girados y desplazados."""
+    base = json.loads((BANCO / "ensayos-c/carcasa.json").read_text(encoding="utf-8"))["placements"][0]
+    return json.dumps([dict(base, x=i * 90, y=azar.choice([0, 10, -20]), turn=azar.choice([0, 90, 180, 270]))
+                       for i in range(azar.randint(1, 3))])
 
 
 def casos(tipo, n, azar):
-    reglas = next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"] == tipo)
-    rangos = {k: (p["minimum"], p["maximum"]) for k, p in reglas["properties"]["values"]["properties"].items()}
-    lista = [{k: a for k, (a, b) in rangos.items()}, {k: b for k, (a, b) in rangos.items()}]
-    lista += [{k: round(azar.uniform(a, b), 2) for k, (a, b) in rangos.items()} for _ in range(n)]
+    """Mínimos, máximos y n diseños al azar, con todas las opciones. Descarta los que el Taller no admite."""
+    reglas = next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"] == tipo)["properties"]["values"]["properties"]
+    reparto = distribucion(azar)
+
+    def valor(p, modo):
+        if "enum" in p:
+            return azar.choice(p["enum"])
+        if modo != "azar":
+            return p[modo]
+        return azar.randint(p["minimum"], p["maximum"]) if p["type"] == "integer" else round(azar.uniform(p["minimum"], p["maximum"]), 2)
+
+    lista = []
+    modos = ["minimum", "maximum"] + ["azar"] * n
+    for intento in range(4000):
+        if not modos:
+            break
+        v = {k: valor(p, modos[0]) for k, p in reglas.items()}
+        if tipo == "carcasa":
+            v["Distribucion"] = reparto
+        try:
+            lista.append(parametricas.comprobar(tipo, v))
+        except ErrorOrden:
+            # Los extremos solo se reintentan mientras tengan opciones que variar.
+            if modos[0] == "azar" or intento < 200:
+                continue
+        modos.pop(0)
+    assert len(lista) >= n, (tipo, "faltan diseños admitidos", len(lista))
     return lista
 
 
 def cuerpos(doc):
     datos = []
-    for body in doc.findObjects("PartDesign::Body"):
+    for body in receta.cuerpos(doc):
         s = body.Shape
         assert not s.isNull() and s.isValid() and len(s.Solids) == 1, body.Label
         b = envolvente(s)
@@ -70,7 +106,7 @@ def igual(medidas, referencia, que):
 # 1. Receta nativa frente al motor del Taller --------------------------------------------
 azar = random.Random(20261213)
 referencias = {}
-for tipo in PILOTO:
+for tipo in [t for t in PILOTO if t in PARTES]:
     lista = casos(tipo, 10, azar)
     for i, v in enumerate(lista):
         ref, _ = regenerador.calcular(tipo, v)
@@ -88,7 +124,7 @@ def generar_vigilado(tipo, contenido):
 with patch.object(regenerador, "detectar", return_value=SIN_NODE), \
         patch.object(regenerador, "generar", generar_vigilado), \
         patch.object(servidor, "detectar", return_value=SIN_NODE):
-    for tipo in PILOTO:
+    for tipo in [t for t in PILOTO if t in PARTES]:
         lista = casos(tipo, 4, random.Random(tipo))
         for i, v in enumerate(lista):
             ruta = destino / f"{tipo}-{i}.json"
@@ -98,11 +134,13 @@ with patch.object(regenerador, "detectar", return_value=SIN_NODE), \
                 with patch.object(regenerador, "detectar", node.detectar):
                     ref, _ = regenerador.calcular(tipo, v)
                 igual(cuerpos(doc), ref, f"pieza enviada {tipo} {v}")
-                # Cambiar una cota en la hoja también reproduce la geometría del Taller.
-                w = lista[(i + 3) % len(lista)]
-                for k, x in w.items():
-                    doc.Parametros.set(doc.Parametros.getCellFromAlias(modelo.PARAM[k]), str(x) + " mm")
-                doc.recompute()
+                # Cambiar todas las cotas y opciones de la pieza también reproduce la geometría del Taller.
+                w = dict(lista[(i + 3) % len(lista)])
+                v = modelo.valores_actuales(doc, tipo)
+                if tipo == "carcasa":
+                    w["Distribucion"] = v["Distribucion"]
+                compartir(doc, f"{tipo}-{i}", v, tipo)
+                parametricas.aplicar(doc, tipo, w, [], [], {"herramienta": "aplicar_cambio"})
                 with patch.object(regenerador, "detectar", node.detectar):
                     ref, _ = regenerador.calcular(tipo, w)
                 igual(cuerpos(doc), ref, f"edición {tipo} {v} -> {w}")
@@ -114,18 +152,22 @@ with patch.object(regenerador, "detectar", return_value=SIN_NODE), \
     llamadas.clear()
 
     # 2. Probar las 19 plantillas sin Node ------------------------------------------------
-    carpeta = prueba19.ejecutar(destino)
-    informe = prueba19.leer(carpeta / "resultados.json")
-    estados = {t: c["estado"] for t, c in informe["plantillas"].items()}
-    nativas = [t for t in PLANTILLAS_EDITABLES if t not in REQUIEREN_NODE]
-    assert all(estados[t] == "OK" for t in nativas), {t: informe["plantillas"][t].get("detalle") for t in nativas if estados[t] != "OK"}
-    for t in REQUIEREN_NODE:
-        assert estados[t] == "ERROR" and "Node.js" in informe["plantillas"][t]["detalle"], (t, informe["plantillas"][t])
-    assert not set(llamadas) & NATIVAS, llamadas
-    print(f"Sin Node: {informe['correctas']}/19. Pasan las 12 nativas (incluidas {', '.join(PILOTO)});"
-          f" las 7 que requieren Node avisan de que falta: {', '.join(REQUIEREN_NODE)}.", flush=True)
+    if "sin-node" in PARTES:
+        carpeta = prueba19.ejecutar(destino)
+        informe = prueba19.leer(carpeta / "resultados.json")
+        estados = {t: c["estado"] for t, c in informe["plantillas"].items()}
+        nativas = [t for t in PLANTILLAS_EDITABLES if t not in REQUIEREN_NODE]
+        assert all(estados[t] == "OK" for t in nativas), {t: informe["plantillas"][t].get("detalle") for t in nativas if estados[t] != "OK"}
+        for t in REQUIEREN_NODE:
+            assert estados[t] == "ERROR" and "Node.js" in informe["plantillas"][t]["detalle"], (t, informe["plantillas"][t])
+        assert not set(llamadas) & NATIVAS, llamadas
+        print(f"Sin Node: {informe['correctas']}/19. Pasan las 16 nativas (incluidas {', '.join(PILOTO)});"
+              f" las 3 que requieren Node avisan de que falta: {', '.join(REQUIEREN_NODE)}.", flush=True)
 
 # 3. Documentos creados con el banco 1.4.0 ------------------------------------------------
+if "documentos" not in PARTES:
+    print("Partes correctas:", ", ".join(PARTES))
+    sys.exit()
 antiguo = destino / "banco-1.4.0"
 if not antiguo.exists():
     datos = subprocess.run(["git", "archive", EDICION_140, "complementos/freecad/Cotas3D"], cwd=RAIZ,
@@ -147,7 +189,7 @@ from cotas3d_fc import prueba19
 from pathlib import Path
 s = Sesion.__new__(Sesion); s.adaptador = Adaptador(Path({str(fcstd)!r})); s.doc = None
 salida = {{}}
-for tipo in {list(PILOTO)!r}:
+for tipo in {[*PILOTO, "termica"]!r}:
     ident = str(uuid.uuid4())
     d = prueba19.leer(prueba19.BANCO / "ensayos-c" / (tipo + ".json"))
     e = s.contrato({{"protocolo": "1.0", "cad": "freecad", "pieza_id": ident, "revision": None, "accion": "enviar", "diseno": d}})
@@ -168,6 +210,7 @@ def orden(nombre, ident, **extra):
     return adaptador.ejecutar({"protocolo": "1.0", "herramienta": nombre,
                                "argumentos": dict(extra, cad="freecad", pieza_id=ident)})
 
+termica = creados.pop("termica")
 for tipo, dato in creados.items():
     campo, nuevo = prueba19.CAMBIOS[tipo]
     # Sin Node: se abre, conserva la forma guardada y explica qué falta.
@@ -189,4 +232,28 @@ for tipo, dato in creados.items():
     prueba19.comprobar_medidas(res["medidas"], sim["previsto"])
     App.closeDocument(doc.Name)
 print("FCStd del banco 1.4.0: sin Node se abren y conservan la forma; con Node se editan como antes.")
-print("Fase 2 (piloto): correcta.")
+
+# La caja térmica ya tenía árbol en la 1.4.0, con la posición de las tapas dentro de los croquis.
+with patch.object(regenerador, "detectar", return_value=SIN_NODE):
+    doc = App.openDocument(termica["archivo"])
+    ident = termica["pieza_id"]
+    tapa = receta.cuerpos(doc)[1]
+    assert not hasattr(tapa, "OrigenX") and tapa.Label.startswith("Tapa superior"), tapa.Label
+    caja = tapa.Shape.BoundBox
+    croquis = tapa.newObject("Sketcher::SketchObject", "Sketch")
+    croquis.addGeometry(Part.Circle(App.Vector(caja.XMin + 20, caja.YMin + 15, 0), App.Vector(0, 0, 1), .8))
+    taladro = tapa.newObject("PartDesign::Pocket", "Pocket")
+    taladro.Profile, taladro.Type, taladro.Midplane = croquis, 1, True
+    doc.recompute()
+    revision = 0
+    for cambios in ({"holgura_mm": .35}, {"cierre": "A presión"}, {"cierre": "M3 con insertos"}):
+        sim = orden("simular_cambio", ident, cambios=cambios)
+        assert "error" not in sim, sim
+        res = orden("aplicar_cambio", ident, simulacion_id=sim["simulacion_id"])
+        revision += 1
+        assert "error" not in res and res["revision"] == revision, res
+        assert res["medidas"]["operaciones_propias"] == [taladro.Label] and tapa.Tip is taladro, res["medidas"]
+    assert not hasattr(tapa, "OrigenX")
+    App.closeDocument(doc.Name)
+print("Caja térmica del banco 1.4.0: se edita con operaciones propias en la tapa.")
+print("Fase 2, plantillas nativas: correcta.")

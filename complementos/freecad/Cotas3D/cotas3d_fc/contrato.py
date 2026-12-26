@@ -13,7 +13,7 @@ PARAM = {'length':'Largo', 'width':'Ancho', 'height':'Altura', 'outer':'Diametro
 
 PARAM.update({'boardL': 'LongitudPCB', 'boardW': 'AnchoPCB', 'boardH': 'AlturaPCB', 'sensorL': 'LargoSensor', 'sensorW': 'AnchoSensor', 'sensorH': 'AlturaSensor', 'air': 'CamaraAire', 'usbW': 'AnchoUSB', 'usbH': 'AltoUSB', 'usbZ': 'NivelUSB', 'usbY': 'DescentroUSB', 'glandD': 'DiametroPasacables', 'opening': 'Abertura', 'pilotD': 'PilotoInserto', 'pilotL': 'ProfundidadInserto', 'pass': 'PasoHilos'})
 
-NOMBRES.update(llavero="Placa identificativa",calibre="Galga de holguras")
+NOMBRES.update(llavero="Llavero",calibre="Galga de holguras")
 PARAM.update(font="TamanoLetra",depth="ProfundidadTexto")
 
 def numero(v):

@@ -97,7 +97,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/envio-activo-136.py` | Envío desde el Taller y destino por pieza activa. |  |
 | `pruebas/aula-140.py` | Controlador del aula con Qt: estados, menú y asistente. |  |
 | `pruebas/reconocimiento-140.py` | «Probar las 19 plantillas»: enviar, medir, editar, guardar, cerrar y reabrir. |  |
-| `pruebas/fase2-piloto.py` | Fase 2 (piloto): escuadra, carril y corredera sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. |
+| `pruebas/fase2-piloto.py` | Siete plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 
 ## Solo en Windows (2)

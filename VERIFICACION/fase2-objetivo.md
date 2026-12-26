@@ -16,14 +16,13 @@ Quitar Node.js deja de ser la meta: es una consecuencia del punto 2.
 
 | Plantillas | 1. Parámetros | 2. Árbol abierto | 3. Cambios propios |
 |---|---|---|---|
-| Arandela, casquillo, distanciador hexagonal, viga, puente, abrazadera, organizador, placa, térmica, escuadra, carril, corredera | Sí | Sí | Sí, en el mismo cuerpo |
-| Bisagra, caja, carcasa, garita | Sí | No: bloque | Solo en un cuerpo propio apoyado en el bloque |
+| Arandela, casquillo, distanciador hexagonal, viga, puente, abrazadera, organizador, placa, térmica, escuadra, carril, corredera, bisagra, caja, carcasa, garita | Sí | Sí | Sí, en el mismo cuerpo |
 | Engranaje, llavero, calibre | Sí | No: bloque | Solo en un cuerpo propio apoyado en el bloque |
 
 ## Pasos
 
 1. **Aceptar los cambios propios.** Hecho. Prueba: `pruebas/cambios-propios.py`.
-2. **Abrir bisagra, caja, carcasa y garita.** Sus recetas con croquis ya existen. Falta usarlas al enviar desde el Taller y rehacerlas cuando un cambio altera el árbol. Quedarían 16 de 19.
+2. **Abrir bisagra, caja, carcasa y garita.** Hecho: 16 de 19. Prueba: `pruebas/fase2-piloto.py`, que compara cada pieza con el motor del Taller al crearla y al cambiar todas sus cotas y opciones.
 3. **Engranaje, llavero y calibre.** Difíciles: la receta del engranaje tarda más de 9 minutos y el texto no coincide con el del Taller. Resultado sin asegurar.
 
 ## Cómo funciona el paso 1
@@ -32,11 +31,15 @@ Quitar Node.js deja de ser la meta: es una consecuencia del punto 2.
 
 - **Cambio solo de cotas:** se recalcula la hoja y las operaciones propias siguen a la pieza.
 - **Cambio que altera el árbol** (columnas de la placa, compartimentos, opciones de la térmica): se rehacen las operaciones de Cotas3D y las propias vuelven al final, en su orden.
+- **Cuerpos aparte** (tapas, platos): cada uno se dibuja respecto a su propio origen (`OrigenX`, `OrigenY`), que depende de la hoja. Lo que el alumno añade se mueve con su cuerpo.
+- **Cantidad de cuerpos** (platos de la garita): se añaden o se quitan sin tocar los demás. Un plato con operaciones propias no se quita: el cambio se rechaza con un aviso.
 - **Operación propia apoyada en una cara o arista que hay que rehacer, o que falla con las cotas nuevas:** el cambio se deshace entero y el aviso la nombra.
 - **Operación de Cotas3D modificada o cambiada de sitio:** se rechaza, con la indicación de deshacer y usar una operación nueva.
 
 ## Limitaciones
 
+- Las piezas de estas plantillas creadas como bloque con el banco 1.4.0 no se convierten solas: hay que enviar el diseño como pieza nueva.
+- Una tapa no se puede arrastrar a otro sitio: su posición la fija la hoja.
 - Las operaciones propias intercaladas entre las de Cotas3D no se admiten: tienen que ir al final del árbol.
 - Los documentos con cambios propios no se pueden seguir usando con el banco 1.4.0 publicado, que los rechaza. Hay que actualizar todos los equipos a la vez.
 - Probado en Linux con FreeCAD 26.3 y 1.1.3. Falta probarlo en Windows.
