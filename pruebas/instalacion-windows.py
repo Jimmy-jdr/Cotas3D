@@ -46,7 +46,9 @@ def instalar_freecad(version):
     datos = json.loads(subprocess.check_output(["gh", "release", "view", version, "--repo", "FreeCAD/FreeCAD", "--json", "assets"]))["assets"]
     print("Descargas de FreeCAD", version + ":", *(d["name"] for d in datos), sep="\n  ")
     de_windows = [d for d in datos if "windows" in d["name"].lower() and not any(x in d["name"].lower() for x in ("arm64", "aarch64"))]
-    instalador = next(d for d in de_windows if d["name"].lower().endswith(".exe"))
+    instaladores = [d for d in de_windows if d["name"].lower().endswith(".exe")]
+    assert instaladores, "No hay instalador de Windows en esa versión"
+    instalador = instaladores[0]
     correr(["gh", "release", "download", version, "--repo", "FreeCAD/FreeCAD", "--pattern", instalador["name"], "--dir", str(TEMP)])
     archivo = TEMP / instalador["name"]
     if instalador.get("digest"):

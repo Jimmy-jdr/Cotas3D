@@ -12,7 +12,7 @@ concurrency:
   group: prueba-windows-${{ github.ref }}
   cancel-in-progress: true
 env:
-  FREECAD: "26.3.0"
+  FREECAD: "26.3"
   PYTHONUTF8: "1"
   PYTHONDONTWRITEBYTECODE: "1"
 
