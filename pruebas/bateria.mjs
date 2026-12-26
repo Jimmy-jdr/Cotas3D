@@ -207,8 +207,10 @@ let entornoFreeCAD = null, versionFreeCAD = null, motivoFreeCAD = "Indica el pyt
 if (freecadPython) {
   const bin = dirname(resolve(freecadPython));
   const rutas = [bin, join(bin, "..", "lib"), process.env.PYTHONPATH].filter(Boolean).join(delimiter);
-  // Con «offscreen», el FreeCAD de Windows se queda parado al crear la aplicación Qt.
-  entornoFreeCAD = {...entornoBase, PYTHONPATH: rutas, QT_QPA_PLATFORM: process.env.QT_QPA_PLATFORM ?? (windows ? "windows" : "offscreen")};
+  entornoFreeCAD = {...entornoBase, PYTHONPATH: rutas, QT_QPA_PLATFORM: process.env.QT_QPA_PLATFORM ?? "offscreen", QT_FORCE_STDERR_LOGGING: "1"};
+  // El python.exe suelto de FreeCAD para Windows busca los complementos de Qt en otra carpeta y se queda parado.
+  const complementosQt = join(bin, "..", "lib", "qt6", "plugins");
+  if (windows && existsSync(complementosQt)) entornoFreeCAD.QT_PLUGIN_PATH ??= complementosQt;
   const r = spawnSync(freecadPython, ["-c", "import FreeCAD;print('.'.join(FreeCAD.Version()[:3]))"], {env: entornoFreeCAD, encoding: "utf8"});
   if (r.status === 0) versionFreeCAD = r.stdout.trim();
   else { entornoFreeCAD = null; motivoFreeCAD = "No se pudo importar FreeCAD con " + freecadPython + "."; }
