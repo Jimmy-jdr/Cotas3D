@@ -5,6 +5,9 @@
 //   node pruebas/bateria.mjs --freecad RUTA       además, las pruebas con FreeCAD real
 //                                                 (RUTA = el python que trae FreeCAD)
 //   node pruebas/bateria.mjs --salida CARPETA     guarda informes y registros en CARPETA
+//   node pruebas/bateria.mjs --categorias A,B   solo esas categorías (base, dependencias, freecad…)
+//   node pruebas/bateria.mjs --solo PATRON      solo los archivos cuyo nombre cumple el patrón
+//   node pruebas/bateria.mjs --excluir PATRON   todos menos esos
 //   node pruebas/bateria.mjs --inventario         escribe el inventario en Markdown y termina
 //
 // Los lanzadores pruebas/bateria.sh (Linux y macOS) y pruebas/bateria.cmd (Windows)
@@ -124,6 +127,7 @@ const PRUEBAS = [
   ["pruebas/actualizacion-real.py", "manual", "Relevo real de caché entre una edición anterior y la actual.", "python3 pruebas/actualizacion-real.py CARPETA_EDICION_ANTERIOR y abrir la dirección que muestra."],
   ["pruebas/actualizacion-real.html", "manual", "Página que usa actualizacion-real.py.", "No se abre sola."],
   ["Claude Desktop real", "manual", "Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota.", "Lo ejecuta Jaime en Windows y en macOS."],
+  ["pruebas/instalacion-windows.py", "manual", "Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial.", "La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml)."],
   // --- Auxiliares ---
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
   ["pruebas/motor-aislado.mjs", "auxiliar", "Construye diseños con un motor concreto para las comparaciones entre ediciones."],
@@ -245,7 +249,13 @@ console.log(`Cotas3D · batería de pruebas · ${new Date().toLocaleString("es-E
 console.log(`Node ${process.version} · Python ${versionPython} · FreeCAD ${versionFreeCAD ?? "no indicado"} · ${process.platform}`);
 console.log(`Informes en ${salida}\n`);
 
-for (const p of PRUEBAS) {
+const categorias = opcion("--categorias")?.split(","), solo = opcion("--solo"), excluir = opcion("--excluir");
+const desconocida = categorias?.find(c => !CATEGORIAS[c]);
+if (desconocida) { console.error("Categoría desconocida: " + desconocida); process.exit(2); }
+const elegidas = PRUEBAS.filter(p => (!categorias || categorias.includes(p.categoria))
+  && (!solo || new RegExp(solo).test(p.archivo)) && !(excluir && new RegExp(excluir).test(p.archivo)));
+
+for (const p of elegidas) {
   const ruta = join(raiz, p.archivo);
   if (p.categoria === "auxiliar") continue;
   if (p.categoria === "manual") { omitir(p, p.nota ?? "Manual.", "MANUAL"); continue; }

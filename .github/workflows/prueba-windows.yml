@@ -1,0 +1,82 @@
+# Prueba de Cotas3D en ordenadores con Windows de GitHub, con el FreeCAD oficial.
+# Solo lee el repositorio: no publica nada ni cambia ninguna rama.
+name: Prueba en Windows
+on:
+  push:
+    branches: [freecad-solo]
+    paths: [".github/workflows/prueba-windows.yml", "complementos/**", "descargas/**", "js/**", "vendor/**", "pruebas/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prueba-windows-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FREECAD: "26.3.0"
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  windows:
+    name: ${{ matrix.parte }}
+    runs-on: windows-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: instalacion desde cero
+            instalacion: true
+          - parte: general
+            bateria: --categorias base,dependencias,historial,windows
+          - parte: freecad
+            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios
+          - parte: cambios propios
+            bateria: --categorias freecad --solo cambios-propios
+          - parte: fase 2, documentos y sin Node
+            piloto: sin-node documentos
+          - parte: fase 2, engranaje y galga
+            piloto: engranaje calibre
+          - parte: fase 2, resto
+            piloto: escuadra carril corredera bisagra caja carcasa garita llavero
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Los zips y las huellas se comparan byte a byte: sin convertir los saltos de línea.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar FreeCAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python pruebas/instalacion-windows.py freecad "$FREECAD"
+      - name: Instalar desde cero, como en el aula
+        if: matrix.instalacion
+        run: python pruebas/instalacion-windows.py aula
+      - uses: actions/setup-node@v4
+        if: ${{ !matrix.instalacion }}
+        with:
+          node-version: 22
+      - name: Dependencias
+        if: ${{ !matrix.instalacion }}
+        run: npm ci
+      - name: Batería
+        if: matrix.bateria
+        env:
+          OPCIONES: ${{ matrix.bateria }}
+        run: node pruebas/bateria.mjs --freecad "$COTAS3D_FREECAD_PYTHON" --salida "$RUNNER_TEMP/bateria" $OPCIONES
+      - name: Registros de los fallos
+        if: failure() && matrix.bateria
+        run: |
+          grep '^| FALLO' "$RUNNER_TEMP/bateria/resumen.md" || true
+          node -e 'const f=require("fs"),d=process.argv[1];for(const r of JSON.parse(f.readFileSync(d+"/resultados.json")).resultados)if(r.estado==="FALLO")try{console.log("\n===== "+r.archivo+"\n"+f.readFileSync(d+"/registros/"+r.archivo.replace(/[\\/: ]/g,"_")+".log","utf8").slice(-3500))}catch{}' "$RUNNER_TEMP/bateria"
+      - name: Fase 2
+        if: matrix.piloto
+        env:
+          PARTES: ${{ matrix.piloto }}
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          "$COTAS3D_FREECAD_PYTHON" -B -c "import os,sys;sys.path.insert(0,os.path.dirname(sys.executable));import FreeCAD,runpy;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')" pruebas/fase2-piloto.py "$RUNNER_TEMP/fase2" $PARTES

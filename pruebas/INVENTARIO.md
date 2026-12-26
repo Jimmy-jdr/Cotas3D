@@ -108,7 +108,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase-a-configurar-windows.py` | Lanzador Configurar-Claude-Windows.cmd con py y con python. | Necesita py y python en carpetas distintas. |
 | `pruebas/permisos-windows-140.py` | Permisos (DACL) privados de las carpetas y claves en disco. |  |
 
-## Manual, en navegador o en un equipo concreto (no automatizada) (4)
+## Manual, en navegador o en un equipo concreto (no automatizada) (5)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -116,6 +116,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/actualizacion-real.py` | Relevo real de caché entre una edición anterior y la actual. | python3 pruebas/actualizacion-real.py CARPETA_EDICION_ANTERIOR y abrir la dirección que muestra. |
 | `pruebas/actualizacion-real.html` | Página que usa actualizacion-real.py. | No se abre sola. |
 | `Claude Desktop real` | Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota. | Lo ejecuta Jaime en Windows y en macOS. |
+| `pruebas/instalacion-windows.py` | Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml). |
 
 ## No es una prueba: la usa otra prueba de la lista (8)
 
