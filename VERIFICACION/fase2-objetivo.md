@@ -46,4 +46,4 @@ Quitar Node.js deja de ser la meta: es una consecuencia del punto 2.
 - Los documentos con cambios propios no se pueden seguir usando con el banco 1.4.0 publicado, que los rechaza. Hay que actualizar todos los equipos a la vez.
 - El dentado y el texto se editan desde la hoja, no punto a punto en un croquis.
 - El engranaje es la plantilla más lenta: hasta unos 16 s por cambio en el mayor admitido con chavetero, en FreeCAD 26.3. El límite de espera de Taller y Claude es de 180 s.
-- Probado en Linux con FreeCAD 26.3 y 1.1.3. Falta probarlo en Windows.
+- Probado en Linux con FreeCAD 26.3 y 1.1.3, y en Windows Server 2025 con FreeCAD 26.3 en ordenadores de GitHub (`.github/workflows/prueba-windows.yml`): instalación desde cero, 19 plantillas sin Node.js y batería completa. Falta probar en un PC del aula los avisos de Windows, Claude Desktop y el envío desde el navegador.

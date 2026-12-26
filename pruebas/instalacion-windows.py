@@ -96,7 +96,7 @@ fallos = {{k: v.get("detalle") for k, v in datos["plantillas"].items() if v["est
 if fallos: sys.exit(str(fallos))
 """
     salida.mkdir(parents=True)
-    correr([str(python), "-B", "-c", guion], timeout=2400, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+    correr([str(python), "-B", "-c", guion], timeout=2400)
 
 
 def probar_ventana(exe):
