@@ -1,3 +1,14 @@
+# 1.4.0 · 27 de diciembre de 2026 · Pestañas, ventilación y medidas grandes
+
+Actualiza todos los ordenadores a la vez: el banco anterior no conoce estas cotas. Los diseños guardados dan la misma pieza.
+
+- **Caja ESP32 + DHT22:** sujeción con dos pestañas flexibles, además de las bridas, y cota **Altura de la caja**. Los apoyos, las pestañas y la ventana USB suben en proporción.
+- **Pieza nueva:** operación **Pestaña** para sujetar cualquier placa en una cara horizontal. No se admite una pestaña que se partiría, y se avisa según el material si es rígida.
+- **Ventilación:** ranuras giradas en la Caja ESP32, la caja con tapa, la carcasa y Pieza nueva, con 45° como máximo en paredes. También texto calado de hasta 12 caracteres, con tiras que sujetan las islas de las letras. Se muestra la superficie abierta en mm².
+- **Medidas hasta la cama:** el máximo de cada cota depende de la impresora elegida y del giro. Holguras, ganchos y dientes conservan sus límites. Avisos de piezas que solo caben sueltas y de piezas altas y estrechas.
+- Las cotas nuevas están en la hoja de FreeCAD y Claude puede cambiarlas. Claude dice en qué impresoras cabe la pieza.
+- Si el banco es anterior, Taller pide actualizarlo antes de enviar una pieza con estas novedades.
+
 # 1.4.0 · 27 de diciembre de 2026 · Pieza nueva
 
 Actualiza todos los ordenadores a la vez: el banco anterior no conoce las piezas nuevas. Las 19 plantillas y las piezas guardadas siguen igual.
