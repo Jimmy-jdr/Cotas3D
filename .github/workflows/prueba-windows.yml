@@ -3,7 +3,7 @@
 name: Prueba en Windows
 on:
   push:
-    branches: [freecad-solo]
+    branches: [freecad-solo, pieza-nueva]
     paths: [".github/workflows/prueba-windows.yml", "complementos/**", "descargas/**", "js/**", "vendor/**", "pruebas/**"]
   workflow_dispatch:
 permissions:
@@ -30,7 +30,9 @@ jobs:
           - parte: general
             bateria: --categorias base,dependencias,historial,windows
           - parte: freecad
-            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios
+            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva
+          - parte: pieza nueva
+            bateria: --categorias freecad --solo pieza-nueva
           - parte: cambios propios
             bateria: --categorias freecad --solo cambios-propios
           - parte: fase 2, documentos y sin Node

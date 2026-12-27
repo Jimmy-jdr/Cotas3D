@@ -20,6 +20,9 @@ def describir(tipo):
     return datos
 
 def comprobar(tipo,v):
+    if tipo=="libre":
+        try:return validar_cotas(tipo,v)
+        except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
     for k,r in reglas(tipo).items():
         x=v[k]
         if r.get("type") in ("number","integer"):
@@ -35,6 +38,9 @@ def comprobar(tipo,v):
     except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
 
 def previsto(tipo,v):
+    if tipo=="libre":
+        from . import libre
+        return libre.prevision(v)
     if tipo in NATIVAS:
         from .operaciones import prevision
         return prevision(tipo,v)
@@ -74,6 +80,14 @@ def medir(doc,tipo,v):
         return receta.completar(doc,regenerador.verificar(doc.Cuerpo.Shape,tipo,v))
     from .adaptador import receta_intacta
     receta_intacta(doc,tipo,v)
+    if tipo=="libre":
+        from . import libre
+        forma=receta.forma(doc,doc.Cuerpo);b=envolvente(forma);dims=[b.XLength,b.YLength,b.ZLength]
+        resultado={"envolvente_mm":dims,"cuerpos":[{"nombre":doc.Cuerpo.Label,"envolvente_mm":dims,"volumen_mm3":forma.Volume}],
+                   "solidos":len(forma.Solids),"volumen_mm3":forma.Volume}
+        cambios=libre.cambios_de_forma(doc,v,forma)
+        if cambios:resultado["operaciones_modificadas"]=cambios
+        return receta.completar(doc,resultado)
     partes=[];cajas=[]
     for body in receta.cuerpos(doc):
         forma=receta.forma(doc,body)
@@ -138,19 +152,32 @@ def aplicar(doc,tipo,v,historial,pila,orden):
     from .operaciones import AMPLIADAS, plan_local
     h=doc.Parametros
     doc.UndoMode=1
-    doc.openTransaction("Cotas3D · Regenerar "+tipo)
+    from .adaptador import ADOPTAR
+    doc.openTransaction(ADOPTAR if orden.get("herramienta")=="adoptar_hoja" else "Cotas3D · Regenerar "+tipo)
     try:
         antes=json.loads(h.ContratoCotas)
+        if tipo=="libre":
+            from . import libre
+            previas=libre.podar(doc,antes)
         rotas={o.Name for o in receta.rotas(doc)}
         cuerpos=receta.cuerpos(doc)
         ajenas=[o for body in cuerpos for o in receta.propias(doc,body)]
         # La receta solo se rehace si cambian sus operaciones y no solo sus cotas.
         # Los bloques creados por el banco 1.4.0 no tienen cuerpos: se regeneran solos al cambiar la hoja.
-        if tipo in AMPLIADAS and cuerpos:
+        if tipo=="libre":
+            if orden.get("herramienta")!="adoptar_hoja":libre.actualizar_hoja(h,antes,v)
+            else:
+                libre.ordenar_hoja(h,v);h.recompute()
+                libre.actualizar_hoja(h,libre.leer_hoja(h),v) # Lo que se ha borrado en el árbol sigue en la hoja.
+            h.recompute()
+            libre.actualizar(doc,previas,v,ajenas)
+            libre.limpiar_hoja(h,v)
+            rehacer=False
+        elif tipo in AMPLIADAS and cuerpos:
             partes=lambda x:[(nombre,firma(ops,x),origen) for nombre,ops,origen in plan_local(tipo,x)]
             rehacer=partes(antes)!=partes(v)
         else:rehacer=tipo=="organizador" and (not ajenas or compartimentos(antes)!=compartimentos(v))
-        for k,x in v.items():
+        for k,x in v.items() if tipo!="libre" else ():
             if x==antes[k] or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
             unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k=="angle" else " mm")
@@ -187,24 +214,31 @@ def ejecutar(motor,n,a,doc,tipo):
     from . import modelo
     h=doc.Parametros;ident=a["pieza_id"];revision=int(h.RevisionCotas)
     v=json.loads(h.ContratoCotas)
-    campos=PLANTILLAS_EDITABLES[tipo]
+    campos=PLANTILLAS_EDITABLES.get(tipo,{})
+    if tipo=="libre":from . import libre_ordenes
+    externos=lambda x:libre_ordenes.externo(x) if tipo=="libre" else {k:x[key] for k,key in campos.items()}
     base={"pieza_id":ident,"revision":revision,"plantilla":tipo,"modo_aula":motor.modo}
     if n=="describir_parametros":
         from .orientaciones import ficha
+        if tipo=="libre":return {**base,"parametros":libre_ordenes.describir(v),"catalogo":libre_ordenes.catalogo(v["base"]),**ficha(tipo)}
         return {**base,"parametros":describir(tipo),**ficha(tipo)}
     if n!="simular_cambio" and modelo.valores_actuales(doc,tipo)!=v:raise ErrorOrden("datos_incoherentes","La hoja ha cambiado fuera del contrato. Usa Adoptar cambios de la hoja en FreeCAD.")
     if n=="simular_cambio":
         cambios=a["cambios"];sup=a.get("supuestos",{})
         if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica qué cota quieres cambiar.")
-        if set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
+        # Taller envía entera una «Pieza nueva»; Claude, solo lo que cambia.
+        if tipo=="libre":
+            if set(cambios)=={"pieza"}:nuevo=comprobar(tipo,cambios["pieza"]);sup={}
+            else:nuevo,sup=libre_ordenes.cambiar(v,cambios,sup,motor.modo)
+        elif set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
             raise ErrorOrden("datos_incoherentes","Consulta describir_parametros y revisa los supuestos.")
-        if sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
-        nuevo=comprobar(tipo,{**v,**{campos[k]:x for k,x in cambios.items()}})
+        elif sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
+        else:nuevo=comprobar(tipo,{**v,**{campos[k]:x for k,x in cambios.items()}})
         sid=str(uuid.uuid4())
         if len(motor.simulaciones)>=256:del motor.simulaciones[next(iter(motor.simulaciones))]
         motor.simulaciones[sid]=(ident,revision,v,nuevo,motor.modo)
         return {**base,"simulacion_id":sid,"previsto":previsto(tipo,nuevo),"supuestos":sup,
-                "parametros":{k:nuevo[key] for k,key in campos.items()}}
+                "parametros":externos(nuevo)}
     if n in ("aplicar_cambio","deshacer"):
         pila=json.loads(h.DeshacerCotas)
         if n=="aplicar_cambio":
@@ -223,4 +257,4 @@ def ejecutar(motor,n,a,doc,tipo):
         if n=="guardar":
             motor.guardar(doc,ident)
             base["archivo"]=doc.FileName
-    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":{k:v[key] for k,key in campos.items()},"medidas":medidas}
+    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":externos(v),"medidas":medidas}

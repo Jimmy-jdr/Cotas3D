@@ -1,0 +1,90 @@
+# Prueba de Cotas3D en ordenadores Mac de GitHub, con el FreeCAD oficial.
+# Solo lee el repositorio: no publica nada ni cambia ninguna rama.
+name: Prueba en macOS
+on:
+  push:
+    branches: [pieza-nueva]
+    paths: [".github/workflows/prueba-mac.yml", "complementos/**", "descargas/**", "js/**", "vendor/**", "pruebas/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prueba-mac-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FREECAD: "26.3"
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  mac:
+    name: ${{ matrix.parte }}
+    runs-on: ${{ matrix.equipo || 'macos-latest' }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      # GitHub tiene pocos Mac con chip de Apple y anula lo que espera demasiado: de tres en tres, y parte en Mac con Intel.
+      max-parallel: 3
+      matrix:
+        include:
+          - parte: instalacion desde cero
+            instalacion: true
+          - parte: instalacion desde cero, Mac Intel
+            equipo: macos-15-intel
+            instalacion: true
+          - parte: general
+            bateria: --categorias base,dependencias,historial
+          - parte: freecad
+            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva
+          - parte: pieza nueva
+            bateria: --categorias freecad --solo pieza-nueva
+          - parte: cambios propios
+            equipo: macos-15-intel
+            bateria: --categorias freecad --solo cambios-propios
+          - parte: fase 2, documentos y sin Node
+            equipo: macos-15-intel
+            piloto: sin-node documentos
+          - parte: fase 2, engranaje y galga
+            piloto: engranaje calibre
+          - parte: fase 2, resto
+            equipo: macos-15-intel
+            piloto: escuadra carril corredera bisagra caja carcasa garita llavero
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar FreeCAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 pruebas/instalacion-mac.py freecad "$FREECAD"
+      - name: Instalar desde cero, como en el aula
+        if: matrix.instalacion
+        run: python3 pruebas/instalacion-mac.py aula
+      - uses: actions/setup-node@v4
+        if: ${{ !matrix.instalacion }}
+        with:
+          node-version: 22
+      - name: Dependencias
+        if: ${{ !matrix.instalacion }}
+        run: npm ci
+      - name: Batería
+        if: matrix.bateria
+        env:
+          OPCIONES: ${{ matrix.bateria }}
+        run: node pruebas/bateria.mjs --freecad "$COTAS3D_FREECAD_PYTHON" --salida "$RUNNER_TEMP/bateria" $OPCIONES
+      - name: Registros de los fallos
+        if: failure() && matrix.bateria
+        run: |
+          grep '^| FALLO' "$RUNNER_TEMP/bateria/resumen.md" || true
+          node -e 'const f=require("fs"),d=process.argv[1];for(const r of JSON.parse(f.readFileSync(d+"/resultados.json")).resultados)if(r.estado==="FALLO")try{console.log("\n===== "+r.archivo+"\n"+f.readFileSync(d+"/registros/"+r.archivo.replace(/[\\/: ]/g,"_")+".log","utf8").slice(-3500))}catch{}' "$RUNNER_TEMP/bateria"
+      - name: Fase 2
+        if: matrix.piloto
+        env:
+          PARTES: ${{ matrix.piloto }}
+        run: |
+          B="$(dirname "$COTAS3D_FREECAD_PYTHON")"; export PYTHONPATH="$B:$B/../lib" QT_QPA_PLATFORM=offscreen
+          "$COTAS3D_FREECAD_PYTHON" -B -c "import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')" pruebas/fase2-piloto.py "$RUNNER_TEMP/fase2" $PARTES

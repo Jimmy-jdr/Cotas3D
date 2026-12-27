@@ -26,6 +26,12 @@ for(const e of readdirSync("complementos/freecad/Cotas3D",{recursive:true,withFi
  if(e.isFile()&&!nombre.includes("__pycache__"))assert.ok(archivos[nombre],"Falta en el banco publicado: "+nombre);
 }
 
+// Servidor de Claude suelto: sus archivos son los del banco.
+for(const [nombre,datos] of Object.entries(unzipSync(new Uint8Array(readFileSync(`descargas/Cotas3D-MCP-${m.version}.zip`))))){
+ const propio=readFileSync("complementos/freecad/Cotas3D/"+nombre),texto=b=>nombre.endsWith(".cmd")?Buffer.from(b).toString("latin1").replaceAll("\r\n","\n"):Buffer.from(b).toString("latin1");
+ assert.ok(nombre.endsWith("/")||texto(datos)===texto(propio),"El servidor de Claude publicado difiere del repositorio: "+nombre);
+}
+
 // Actualizador: la huella es la de actualizar.py dentro de su ZIP, idéntico al del repositorio.
 const actualizador=unzipSync(new Uint8Array(readFileSync("descargas/Cotas3D-Actualizador-escritorio.zip")));
 const script=actualizador["actualizador/actualizar.py"];

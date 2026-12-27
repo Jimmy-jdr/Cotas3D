@@ -29,13 +29,14 @@ class Cotas3DWorkbench(Gui.Workbench):
         Gui.addCommand("Cotas3D_ComprobarNode", interfaz.ComprobarNode())
         Gui.addCommand("Cotas3D_Ajustes",Orden("Preferencias…",self.aula.preferencias))
         Gui.addCommand("Cotas3D_AdoptarHoja",interfaz.AdoptarHoja())
+        Gui.addCommand("Cotas3D_Imprimir",interfaz.Imprimir())
         diario = ["Cotas3D_Importar","Cotas3D_Verificar","Cotas3D_Conectar"]
         self.appendToolbar("Cotas3D", diario)
         from cotas3d_fc.prueba19 import Probar19
         Gui.addCommand("Cotas3D_Probar19", Probar19())
         self.appendMenu("Cotas3D", diario)
         self.appendMenu(["Cotas3D","IA: Preguntar"], list(IA))
-        self.appendMenu("Cotas3D", ["Cotas3D_AdoptarHoja","Cotas3D_Ajustes"])
+        self.appendMenu("Cotas3D", ["Cotas3D_Imprimir","Cotas3D_AdoptarHoja","Cotas3D_Ajustes"])
         self.appendMenu(["Cotas3D","Herramientas de prueba"], ["Cotas3D_Probar19","Cotas3D_ProbarPlaca",
                         "Cotas3D_Ensayar","Cotas3D_ComprobarNode","Cotas3D_CompartirSolidos"])
 

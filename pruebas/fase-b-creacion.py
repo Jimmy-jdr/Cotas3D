@@ -23,16 +23,20 @@ def compartir(doc,ident,v,tipo="placa"):
 links={}
 with tempfile.TemporaryDirectory() as carpeta, patch.object(adaptador,"compartir",compartir),patch.object(adaptador,"medir",return_value={}),patch.object(parametricas,"medir",return_value={}):
     motor=adaptador.Adaptador(carpeta)
-    for tipo,campos in adaptador.PLANTILLAS_EDITABLES.items():
+    for tipo in adaptador.EDITABLES:
         def orden(n,**a):
             r=motor.ejecutar({"protocolo":"1.0","herramienta":n,"argumentos":{"cad":"freecad",**a}})
             assert "error" not in r,r
             return r
         info=orden("listar_plantillas")
-        assert len(info["plantillas"])==19
+        assert len(info["plantillas"])==20
         ident=info["pieza_id"]
         ejemplo=json.loads((root/f"ejemplos/intercambio/{tipo}.json").read_text())
-        p={k:ejemplo["values"][alias] for k,alias in campos.items()}
+        if tipo=="libre":
+            from cotas3d_fc.libre_ordenes import externo
+            p=externo(ejemplo["values"])
+            for o in p["operaciones"]:del o["operacion"]
+        else:p={k:ejemplo["values"][alias] for k,alias in adaptador.PLANTILLAS_EDITABLES[tipo].items()}
         if tipo=="carcasa":p["componentes"]=ejemplo["placements"]
         r=orden("crear_pieza",pieza_id=ident,plantilla=tipo,parametros=p)
         assert r["revision"]==0 and docs[tipo].Parametros.PiezaId==ident

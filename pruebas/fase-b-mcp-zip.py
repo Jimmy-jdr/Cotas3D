@@ -16,5 +16,5 @@ with tempfile.TemporaryDirectory() as tmp:
     herramientas=lista["result"]["tools"]
     crear=next(t for t in herramientas if t["name"]=="crear_pieza")
     assert negociacion["result"]["serverInfo"]["version"]=="1.4.0"
-    assert len(herramientas)==11 and len(crear["inputSchema"]["properties"]["plantilla"]["enum"])==19
-print("Servidor MCP extraído por separado: initialize, tools/list, 11 herramientas y 19 plantillas.")
+    assert len(herramientas)==11 and len(crear["inputSchema"]["properties"]["plantilla"]["enum"])==20
+print("Servidor MCP extraído por separado: initialize, tools/list, 11 herramientas, 19 plantillas y «Pieza nueva».")

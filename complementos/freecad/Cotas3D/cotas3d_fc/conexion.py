@@ -138,7 +138,7 @@ class Sesion:
             raise
 
     def contrato(self,datos):
-        from cotas3d_catalogo import PLANTILLAS_EDITABLES, validar, ErrorOrden
+        from cotas3d_catalogo import EDITABLES, PLANTILLAS_EDITABLES, validar, ErrorOrden
         from .adaptador import compartir
         if datos.get("protocolo")!="1.0":raise ErrorOrden("version_incompatible","El Taller requiere el protocolo 1.0.")
         args={k:datos.get(k) for k in ("cad","pieza_id")}
@@ -154,7 +154,7 @@ class Sesion:
             archivo=Path(carpeta)/"placa.json"
             archivo.write_text(json.dumps(datos.get("diseno")),encoding="utf-8")
             tipo,v=leer(archivo)
-            if tipo not in PLANTILLAS_EDITABLES:raise ErrorOrden("datos_incoherentes","Plantilla sin edición paramétrica.")
+            if tipo not in EDITABLES:raise ErrorOrden("datos_incoherentes","Plantilla sin edición paramétrica.")
             try:doc=self.adaptador.documento(ident)
             except ErrorOrden as exc:
                 if exc.codigo!="pieza_desconocida" or datos.get("revision") is not None:raise
@@ -174,7 +174,8 @@ class Sesion:
                 raise ErrorOrden("datos_incoherentes","El UUID pertenece a una plantilla distinta.")
             actual=orden("estado_pieza")
             if tipo=="carcasa" and json.loads(doc.Parametros.OpcionDistribucion)!=json.loads(v["Distribucion"]):raise ErrorOrden("datos_incoherentes","La distribución de componentes ha cambiado. Envía el nuevo montaje como otra pieza.")
-            cambios={k:v[key] for k,key in PLANTILLAS_EDITABLES[tipo].items() if v[key]!=actual["parametros"][k]}
+            if tipo=="libre":cambios={"pieza":v} if v!=actual["valores_taller"] else {}
+            else:cambios={k:v[key] for k,key in PLANTILLAS_EDITABLES[tipo].items() if v[key]!=actual["parametros"][k]}
             if cambios:
                 if datos.get("revision")!=actual["revision"]:raise ErrorOrden("datos_incoherentes","Hay cotas más recientes. Recupera la pieza de FreeCAD o comparte una copia.")
                 sim=orden("simular_cambio",cambios=cambios)
@@ -278,8 +279,8 @@ class CompartirSolidos:
                 raise ValueError("Abre el FCStd de sólidos que enviaste desde Taller.")
             hoja=doc.getObject("Parametros")
             tipo=getattr(doc.getObject("Cuerpo"),"PlantillaCotas3D",None)
-            from cotas3d_catalogo import PLANTILLAS_EDITABLES
-            if tipo in PLANTILLAS_EDITABLES and hoja and not getattr(hoja,"PiezaId",None):
+            from cotas3d_catalogo import EDITABLES
+            if tipo in EDITABLES and hoja and not getattr(hoja,"PiezaId",None):
                 from . import adaptador, parametricas
                 v=modelo.valores_actuales(doc,tipo)
                 if tipo=="placa":adaptador.medir(doc,v)

@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (56)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (59)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -16,9 +16,11 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/parametricas-133.mjs` | Previsiones del banco (arandela, térmica) frente al B-rep del Taller. |  |
 | `pruebas/seis-plantillas-135.mjs` | Previsiones del banco (6 plantillas) frente al B-rep del Taller. |  |
 | `pruebas/creacion-taller.mjs` | Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm. |  |
-| `pruebas/fase-b-enlaces.mjs` | 19 altas simuladas en el banco abren en el Taller con UUID y revisión. |  |
+| `pruebas/fase-b-enlaces.mjs` | 20 altas simuladas en el banco, con «Pieza nueva», abren en el Taller con UUID y revisión. |  |
 | `pruebas/llavero-web.mjs` | Llavero con todos los caracteres admitidos en el Taller, en Chromium. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/cabecera-movil.mjs` | Cabecera y menú del Taller en móvil: dos filas, sin desbordar, en siete anchos. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/libre-reglas.mjs` | «Pieza nueva»: reglas, avisos, operaciones y volumen exacto de las ranuras. |  |
+| `pruebas/pieza-nueva-web.mjs` | «Pieza nueva» en el Taller, en ordenador y iPhone 13 emulado: crear, añadir, editar, quitar, compartir y exportar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/movil-web.mjs` | Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión. | Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real. |
 | `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché. |  |
 | `pruebas/taller-actualizacion.mjs` | Aviso y recarga única de la PWA al publicar una versión. |  |
@@ -47,9 +49,10 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase-b-adopcion-deshacer.py` | Adopción de una hoja editada a mano y deshacer. |  |
 | `pruebas/fase-b-arranque.py` | Arranque del banco: conexión automática, modo IA y rotación de clave. |  |
 | `pruebas/fase-b-catalogo.py` | 19 contratos MCP, supuestos y valores nominales. |  |
+| `pruebas/pieza-nueva-ordenes.py` | «Pieza nueva» en las órdenes de Claude: nombres, preguntas, supuestos, cambios y avisos, sin FreeCAD. |  |
 | `pruebas/fase-b-cola.py` | Aprobación del emparejamiento en FreeCAD y revocación. |  |
 | `pruebas/fase-b-hoja.py` | Adopción explícita de cotas manuales con validación. |  |
-| `pruebas/fase-b-mcp-zip.py` | Servidor MCP extraído de su ZIP: 11 herramientas y 19 plantillas. |  |
+| `pruebas/fase-b-mcp-zip.py` | Servidor MCP extraído de su ZIP: 11 herramientas, 19 plantillas y «Pieza nueva». |  |
 | `pruebas/fase-b-preferencias.py` | Preferencias en ~/.cotas3d, huellas de credenciales y revocación. |  |
 | `pruebas/flujo-103b.py` | Creación de una placa por MCP con adaptador simulado. |  |
 | `pruebas/mcp.py` | Cliente MCP 1.2.1 por stdio y permisos de solo lectura. |  |
@@ -82,7 +85,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (14)
+## Necesita FreeCAD (se indica con --freecad) (19)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -100,6 +103,11 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/letras-taller.py` | El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente. | Necesita Node.js 22 para la referencia. |
 | `pruebas/fase2-piloto.py` | Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
+| `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
+| `pruebas/pieza-nueva-uso.py` | «Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON. |  |
+| `pruebas/pieza-nueva-cotas.py` | «Pieza nueva»: cada cota y cada opción cambiadas a mano en la hoja, en las cinco bases, con el resultado del Taller. | Admite nombres de base para ejecutarla por partes. |
+| `pruebas/pieza-nueva-claude.py` | «Pieza nueva» creada y cambiada por Claude con el servidor MCP: preguntar, proponer, editar, añadir, quitar, deshacer y seguir con Taller y con lo que añade el alumno. |  |
+| `pruebas/pieza-nueva-arbol.py` | «Pieza nueva» cambiada en el árbol: borrar, suprimir, editar croquis, intercalar operaciones y exportar para imprimir. |  |
 
 ## Solo en Windows (2)
 
@@ -108,7 +116,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase-a-configurar-windows.py` | Lanzador Configurar-Claude-Windows.cmd con py y con python. | Necesita py y python en carpetas distintas. |
 | `pruebas/permisos-windows-140.py` | Permisos (DACL) privados de las carpetas y claves en disco. |  |
 
-## Manual, en navegador o en un equipo concreto (no automatizada) (5)
+## Manual, en navegador o en un equipo concreto (no automatizada) (6)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -117,12 +125,14 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/actualizacion-real.html` | Página que usa actualizacion-real.py. | No se abre sola. |
 | `Claude Desktop real` | Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota. | Lo ejecuta Jaime en Windows y en macOS. |
 | `pruebas/instalacion-windows.py` | Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml). |
+| `pruebas/instalacion-mac.py` | Instalación desde cero en un Mac limpio, con el lanzador de macOS y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama pieza-nueva (.github/workflows/prueba-mac.yml). |
 
-## No es una prueba: la usa otra prueba de la lista (8)
+## No es una prueba: la usa otra prueba de la lista (9)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/motor-publicado.mjs` | Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs. | Fija la huella SHA-256 de js/engine.js. |
+| `pruebas/pieza-nueva-casos.mjs` | Diseños al azar de «Pieza nueva» que consume pieza-nueva.py. |  |
 | `pruebas/motor-aislado.mjs` | Construye diseños con un motor concreto para las comparaciones entre ediciones. |  |
 | `pruebas/fase-a-extremos.mjs` | Medidas OCCT que consume fase-a-verificar.py. |  |
 | `pruebas/plan-cad.py` | Plan geométrico que consume ejecutar-recetas.mjs. |  |

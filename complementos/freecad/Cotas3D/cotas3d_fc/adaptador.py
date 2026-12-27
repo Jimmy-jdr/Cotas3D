@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import FreeCAD as App
 import Part
-from cotas3d_catalogo import CAMPOS, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
+from cotas3d_catalogo import CAMPOS, EDITABLES, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
 from . import modelo, receta
 from .orientaciones import ficha
 from cotas3d_catalogo import campos_creacion
@@ -91,7 +91,7 @@ def medir(doc,v):
 def actualizar(doc,antes,v,pila,orden):
     hoja=doc.Parametros
     doc.UndoMode=1
-    doc.openTransaction("Cotas3D · Aplicar contrato")
+    doc.openTransaction(ADOPTAR if orden.get("herramienta")=="adoptar_hoja" else "Cotas3D · Aplicar contrato")
     try:
         # Si cambia la topología, reconstruir solo las operaciones de mecanizado.
         topologia=lambda p:(p["cols"]>1,p["rows"]>1,p["sink"]>p["bore"])
@@ -150,7 +150,36 @@ def adoptar_hoja(doc):
         parametricas.aplicar(doc,tipo,actual,json.loads(h.HistorialCotas),pila,orden)
     return True
 
+ADOPTAR="Cotas3D · Adoptar cambios"
+_vistas={} # Última revisión que ha visto Taller de cada pieza abierta.
+
+def _tras_deshacer(doc):
+    """Ctrl+Z sobre un cambio ya adoptado solo deshace que se adoptara. Aquí se deshace también el cambio, para que no
+    vuelva a adoptarse, y la pieza toma una revisión nueva: Taller no hace caso de las anteriores."""
+    h=doc.Parametros
+    if not getattr(doc,"RedoCount",0):return
+    def difiere():
+        try:return modelo.valores_actuales(doc,getattr(h,"PlantillaContrato","placa"))!=json.loads(h.ContratoCotas)
+        except Exception:return True
+    revision=h.RevisionCotas
+    if doc.RedoNames[0]==ADOPTAR:
+        while doc.UndoCount and difiere():
+            doc.undo();doc.recompute()
+            if h.RevisionCotas!=revision:
+                doc.redo();doc.recompute()
+                break
+    vista=_vistas.get(h.PiezaId,0)
+    if int(h.RevisionCotas)<vista:h.RevisionCotas=str(vista+1)
+
 def adoptar_automaticamente(doc):
+    try:
+        if hasattr(getattr(doc,"Parametros",None),"ContratoCotas"):_tras_deshacer(doc)
+        return _adoptar(doc)
+    finally:
+        h=getattr(doc,"Parametros",None)
+        if hasattr(h,"RevisionCotas"):_vistas[h.PiezaId]=max(_vistas.get(h.PiezaId,0),int(h.RevisionCotas))
+
+def _adoptar(doc):
     """Registra como revisión los cambios hechos a mano en la hoja antes de atender a Taller o a Claude.
     Así ninguna orden se rechaza solo porque el alumno haya retocado una cota en FreeCAD."""
     try:return adoptar_hoja(doc)
@@ -231,8 +260,9 @@ class Adaptador:
             ident=uuid_nuevo()
             if len(self.reservas)>=256:del self.reservas[next(iter(self.reservas))]
             self.reservas[ident]=True
-            return {"plantillas":[{"id":tipo,"nombre":NOMBRES[tipo],"parametros":campos_creacion(tipo),
-                                   **ficha(tipo)} for tipo in PLANTILLAS_EDITABLES],
+            from .libre_ordenes import catalogo
+            return {"plantillas":[{"id":tipo,"nombre":NOMBRES[tipo],"parametros":catalogo() if tipo=="libre" else campos_creacion(tipo),
+                                   **ficha(tipo)} for tipo in EDITABLES],
                     "pieza_id":ident,"modo_aula":self.modo}
         if n=="crear_pieza":
             from .creacion import resolver, crear_documento
@@ -254,7 +284,7 @@ class Adaptador:
         tipo=getattr(h,"PlantillaContrato","placa")
         # Simular y describir no leen el CAD: el cambio manual se adopta en la siguiente orden que sí lo usa.
         if getattr(h,"TipoCotas","")!="solido_step" and n not in ("simular_cambio","describir_parametros"):adoptar_automaticamente(doc)
-        if tipo in PLANTILLAS_EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
+        if tipo in EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
             from .parametricas import ejecutar
             return ejecutar(self,n,a,doc,tipo)
         if getattr(h,"TipoCotas",None)=="solido_step":

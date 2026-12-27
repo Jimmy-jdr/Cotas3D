@@ -11,8 +11,16 @@ function permisoNavegador(agente){
 }
 // Lo que el alumno ha añadido en FreeCAD. Los bancos anteriores no lo declaran.
 export function textoPropias(medidas){
-  const propias=[...(medidas?.operaciones_propias||[]),...(medidas?.cuerpos_propios||[])];
-  return (propias.length?" · Se conserva lo añadido en FreeCAD: "+propias.join(", "):"")+(medidas?.aviso?" · "+medidas.aviso:"");
+  const propias=[...(medidas?.operaciones_propias||[]),...(medidas?.cuerpos_propios||[])],cambiadas=medidas?.operaciones_modificadas||[];
+  return (propias.length?" · Se conserva lo añadido en FreeCAD: "+propias.join(", "):"")+
+    (cambiadas.length?" · Se conserva lo cambiado en FreeCAD: "+cambiadas.join(", "):"")+(medidas?.aviso?" · "+medidas.aviso:"");
+}
+// Taller exporta su diseño. Lo que solo existe en FreeCAD hay que imprimirlo desde allí.
+export function avisoImpresion(medidas){
+  const lista=[...(medidas?.operaciones_modificadas||[]),...(medidas?.operaciones_propias||[]),...(medidas?.cuerpos_propios||[])];
+  if(!lista.length)return "";
+  const nombres=lista.slice(0,3).map(x=>"«"+x+"»").join(", ")+(lista.length>3?" y "+(lista.length-3)+" más":"");
+  return "Estos archivos no llevan lo que has cambiado en FreeCAD: "+nombres+". Para imprimirlo, usa en FreeCAD Cotas3D → Exportar para imprimir.";
 }
 function compararVersion(a,b) {
   const partes=v=>String(v||"0").split(".").map(x=>parseInt(x,10)||0);
@@ -80,6 +88,15 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
     return data;
   }
   const conflicto=porId("conflictoCAD");
+  // Se recuerda con su pieza, para que siga al recargar la página o cerrar FreeCAD.
+  const claveAviso="cotas3d-cambios-freecad",aviso=porId("avisoFreeCAD");
+  function avisar(id,medidas){
+    try{
+      if(medidas){const texto=avisoImpresion(medidas);if(texto)localStorage.setItem(claveAviso,JSON.stringify({id,texto}));else localStorage.removeItem(claveAviso);}
+      const g=JSON.parse(localStorage.getItem(claveAviso)||"null"),suyo=Boolean(g&&id&&g.id===id);
+      if(aviso){const texto=suyo?g.texto:"";if(aviso.textContent!==texto)aviso.textContent=texto;aviso.hidden=!suyo;}
+    }catch{ /* Sin almacenamiento no se recuerda el aviso. */ }
+  }
   let comparacion=null;
   function cerrarComparacion(){
     comparacion=null;
@@ -133,6 +150,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
     const datos=await contrato("leer",id,{},signal);
     const ahora=taller.actual();
     if(ahora.pieza_id!==id||boton.dataset.enviando||datos.revision<(ahora.revision_cad??-1))return;
+    avisar(id,datos.medidas);
     if(!forzar&&datos.revision===ahora.revision_cad){cerrarComparacion();return;}
     if(taller.aceptar(id,datos,antes,forzar)){
       cerrarComparacion();
@@ -310,8 +328,9 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         if(taller&&versionBanco!=="1.2.1"&&versionBanco!=="1.2.0"){
           const diseno=JSON.parse(texto),ident=taller.identificar();
           const datos=await contrato("enviar",ident,{revision:taller.actual().revision_cad??null,diseno},controller.signal);
+          avisar(ident,datos.medidas);
           if(taller.aceptar(ident,datos,diseno.values,false))
-            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.join(" × ")+" mm · Revisión "+datos.revision+textoPropias(datos.medidas);
+            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.map(x=>String(Math.round(x*100)/100).replace(".",",")).join(" × ")+" mm · Revisión "+datos.revision+textoPropias(datos.medidas);
           else salida.textContent="Pieza enviada. Se han conservado las ediciones posteriores del Taller.";
           return;
         }
@@ -330,6 +349,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
         e instanceof TypeError ? "No se pudo conectar. Abre FreeCAD en este ordenador, activa Conectar Taller y revisa el permiso de conexión local del navegador." : e.message;
     } finally { delete boton.dataset.enviando; actualizarBotones(); }
   };
+  return {avisar};
 }
 
 export function iniciarActualizacion(version, prepararRecarga) {

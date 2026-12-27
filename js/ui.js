@@ -13,7 +13,9 @@ import {qualityReady,qualityPending,saveFit} from "./quality.js";
 import {sheetsForArchive,openSheet,geometryReady,receiveSheet,invalidateSheet} from "./plano.js";
 import {resetAnalysis,updateAnalysis} from "./phase2.js";
 import {PROJECT as P} from "./config.js";
-import {templates,defaults} from "./templates.js";
+import {templates,plantilla,defaults} from "./templates.js";
+import {visibles} from "./libre.js";
+import {panelLibre} from "./libre-ui.js";
 import {createView} from "./view.js";
 import {save,stl,threeMF,glb,archive} from "./exports.js";
 const $=id=>document.getElementById(id), el=tag=>document.createElement(tag);
@@ -55,11 +57,11 @@ let sheetWait=null;
 let previous=[],future=[],rev=0,valid=false,stepWait=null,installEvent,meshes=[],lastFit=false,arUrl;
 const view=createView($("viewport")),worker=new Worker("./js/engine.js",{type:"module"});
 function status(s){$("status").textContent=s}
-function tCurrent(){return templates.find(t=>t.id===state.id)}
+function tCurrent(){return plantilla(state.id,state.values)}
 function commit(next, redraw=true){try{checked(next)}catch(e){status(e.message);return false}previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=next;refresh(redraw);return true}
 function change(fn){const next=structuredClone(state);fn(next);commit(next)}
 function pick(t){panelMovil("cotas");ultimoCampo=null;const v=defaults(t);
- const {pieza_id,cad,revision_cad,cotas_cad,...ajustes}=state;
+ const {pieza_id,cad,revision_cad,cotas_cad,ultima_operacion,...ajustes}=state;
  commit({...ajustes,placements:t.id==="carcasa"?[firstPlacement()]:undefined,id:t.id,values:v,rotation:0,drawing:{...state.drawing,index:0,scale:"auto"}});tab("Diseño");window.scrollTo(0,0)}
 const compRender=componentPanel(()=>state,commit,on=>{
  componentPending=on;
@@ -67,7 +69,7 @@ const compRender=componentPanel(()=>state,commit,on=>{
  else if(!candidate)$("draftState").textContent="";
  buttons();
 });
-for(const t of [...templates].sort((a,b)=>a.level-b.level)){const b=el("button");b.className="card";b.dataset.nivel=String(t.level);const img=el("img");img.src="./icons/"+t.id+(t.level>1?".png":t.id==="viga"||t.id==="puente"?".svg":".png");img.alt="";const title=el("strong"),desc=el("span");title.textContent=t.name;desc.textContent="Nivel "+t.level+" · "+t.goal;b.append(img,title,desc);b.onclick=()=>pick(t);$("cards").append(b)}
+for(const t of [plantilla("libre"),...[...templates].sort((a,b)=>a.level-b.level)]){const b=el("button");b.className="card";b.dataset.nivel=String(t.level);const img=el("img");img.src="./icons/"+t.id+(["viga","puente","libre"].includes(t.id)?".svg":".png");img.alt="";const title=el("strong"),desc=el("span");title.textContent=t.name;desc.textContent=t.id==="libre"?"Elige una base y añade taladros, huecos, rejillas y bordes.":"Nivel "+t.level+" · "+t.goal;b.append(img,title,desc);b.onclick=()=>pick(t);$("cards").append(b)}
 let ultimoCampo=null;
 function panelMovil(nombre){
  $("diseño").dataset.panel=nombre;
@@ -111,7 +113,7 @@ function validarEntrada(input,p,value,write,confirmar) {
  if(!confirmar)return;
  if(JSON.stringify(candidate)===JSON.stringify(state)){candidate=null;buttons();return;}
  const next=candidate;
- const structural=["pcb","window","closure","insert","key","gland","fasten"].some(k=>state.values[k]!==next.values[k])||state.plate!==next.plate;
+ const structural=["pcb","window","closure","insert","key","gland","fasten"].some(k=>state.values[k]!==next.values[k])||state.plate!==next.plate||state.id==="libre"&&visibles(state.values)!==visibles(next.values);
  commit(next,structural);
 }
 function field(host,p,value,write){
@@ -141,11 +143,13 @@ function field(host,p,value,write){
  if(["height","outer","bore","flat"].includes(p.id))wrap.onfocusin=()=>view.highlight(p.id==="height"?"z":"x",Number(input.value));
  host.append(wrap)
 }
+const libre=panelLibre({host:$("fields"),getState:()=>state,commit,field,marcar:view.outline,avisar:status});
 const thermalSections=new Set(["boardL"]);
 function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level!==2&&t.level!==3;$("guide6").hidden=t.level!==4;$("pieceName").textContent=t.name;$("goal").textContent=t.goal;$("fields").replaceChildren();$("settings").replaceChildren();
  let target=$("fields");
+ if(t.id==="libre")libre.dibujar();else view.outline();
  const starts={boardL:"Alojamiento del ESP32",sensorL:"Alojamiento del sensor",wall:"Paredes y cámara de aire",usbW:"Conectores y cableado",grille:"Rejilla del sensor",fasten:"Cierre y montaje"};
- for(const p of t.params.filter(p=>!((p.id==="glandD"&&state.values.gland!=="Pasacables")||(["pilotD","pilotL"].includes(p.id)&&state.values.fasten!=="M3 con insertos")||(["screw","insert"].includes(p.id)&&state.values.closure!=="Tornillos")||(["insertD","insertL"].includes(p.id)&&(state.values.closure!=="Tornillos"||state.values.insert!=="Inserto térmico"))||(t.id==="caja"&&["pitchX","pitchY","pilot","stand"].includes(p.id)&&state.values.pcb!=="Cuatro postes")||(p.id==="windowH"&&!state.values.window)||(p.id==="keyW"&&state.values.key!=="Chavetero")||(p.id==="keyD"&&state.values.key==="Circular")))){
+ for(const p of t.id==="libre"?[]:t.params.filter(p=>!((p.id==="glandD"&&state.values.gland!=="Pasacables")||(["pilotD","pilotL"].includes(p.id)&&state.values.fasten!=="M3 con insertos")||(["screw","insert"].includes(p.id)&&state.values.closure!=="Tornillos")||(["insertD","insertL"].includes(p.id)&&(state.values.closure!=="Tornillos"||state.values.insert!=="Inserto térmico"))||(t.id==="caja"&&["pitchX","pitchY","pilot","stand"].includes(p.id)&&state.values.pcb!=="Cuatro postes")||(p.id==="windowH"&&!state.values.window)||(p.id==="keyW"&&state.values.key!=="Chavetero")||(p.id==="keyD"&&state.values.key==="Circular")))){
  if(t.id==="termica"&&starts[p.id]){
  const section=el("details"),summary=el("summary");summary.textContent=starts[p.id];section.append(summary);
  section.open=thermalSections.has(p.id);section.ontoggle=()=>{if(section.isConnected){if(section.open)thermalSections.add(p.id);else thermalSections.delete(p.id)}};
@@ -157,10 +161,12 @@ function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level
  if(state.plate==="Personalizada")["Ancho X","Fondo Y","Altura Z"].forEach((label,i)=>field($("settings"),{id:"bed"+i,label:label+" (mm)",min:10,max:1000,step:1},state.bed[i],(s,v)=>s.bed[i]=v));
  $("undo").disabled=!previous.length;$("redo").disabled=!future.length;
 }
+let avisarFreeCAD;
 function buttons(){
+ avisarFreeCAD?.(state.pieza_id);
  const blocked=Boolean(candidate)||componentPending||!valid;
  $("piezaCompartida").textContent=state.pieza_id?"Pieza compartida · "+state.pieza_id:"";
- $("recuperarCAD").hidden=!state.pieza_id||!["placa","termica","arandela","casquillo","hex","viga","puente","abrazadera","organizador","escuadra","carril","bisagra","corredera","caja","engranaje","garita","carcasa","llavero","calibre"].includes(state.id);
+ $("recuperarCAD").hidden=!state.pieza_id;
  $("recuperarCAD").disabled=blocked||exporting;
  for(const id of ["makeShare","ficha","ar","enviarFreeCAD"])$(id).disabled=blocked;
  $("enviarFreeCAD").disabled=blocked||$("enviarFreeCAD").dataset.enviando==="si";
@@ -179,7 +185,7 @@ function showSize(size){
 }
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
- $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw)renderForm();else{$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
+ $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
  $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
@@ -192,7 +198,7 @@ worker.onmessage=({data})=>{
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
  if(data.type==="error"){valid=false;$("envelope").textContent="Geometría pendiente";$("draftState").textContent=data.message;buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);lastFit=size.every((v,i)=>v<=state.bed[i]+.001);$("fit").textContent=lastFit?"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.":"La pieza supera el volumen de la impresora. Cambia las cotas o la placa.";showSize(size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
+ if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);lastFit=size.every((v,i)=>v<=state.bed[i]+.001);$("fit").textContent=lastFit?"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.":"La pieza supera el volumen de la impresora. Cambia las cotas o la placa.";showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));
@@ -209,7 +215,7 @@ for(const b of $("exports").querySelectorAll("[data-format]")){const format=b.da
  if(format==="JSON")blob=json;else if(format==="STL")blob=stl(view.group);else if(format==="3MF")blob=threeMF(view.group);else if(format==="STEP")blob=await step();else{const entries={[base+".json"]:json,[base+".stl"]:stl(view.group),[base+".3mf"]:threeMF(view.group),[base+".step"]:await step()};if(rev!==snapshot)throw Error("El diseño ha cambiado. Repite la descarga.");const pages=reportPages(state,tCurrent());Object.assign(entries,await allSheets(projects=>({...sheetsForArchive(projects),"ficha-tecnica.pdf":fichaPDF(pages,reportDrawings(projects))})));blob=await archive(entries)}
  if(snapshot===rev&&!candidate&&!componentPending)save(blob,base+"."+format.toLowerCase());else status("El diseño ha cambiado. Repite la descarga.");
  }catch(err){status(err.message)}finally{exporting=false;buttons()}}}
-$("ar").onclick=async()=>{try{await import(new URL("./vendor/model-viewer.min.js",document.baseURI).href);const mv=document.querySelector("model-viewer");const standard=tCurrent().level===1&&!["viga","puente"].includes(state.id)&&JSON.stringify(state.values)===JSON.stringify(defaults(tCurrent()))&&state.rotation===0;
+$("ar").onclick=async()=>{try{await import(new URL("./vendor/model-viewer.min.js",document.baseURI).href);const mv=document.querySelector("model-viewer");const standard=tCurrent().level===1&&!["viga","puente","libre"].includes(state.id)&&JSON.stringify(state.values)===JSON.stringify(defaults(tCurrent()))&&state.rotation===0;
  view.explode(false);$("explode").checked=false;const local=await glb(view.group);if(arUrl)URL.revokeObjectURL(arUrl);arUrl=URL.createObjectURL(local);
  mv.setAttribute("ar-modes",standard?"webxr scene-viewer quick-look":"webxr quick-look");mv.src=standard?"./models/"+state.id+".glb":arUrl;
  $("arDialog").showModal();$("arStatus").textContent="Comprobando compatibilidad…";
@@ -258,15 +264,15 @@ iniciarActualizacion(P.version,()=>{
     currentPage==="Calidad"||currentPage==="Cálculos"||currentPage==="Plano"||$("resultadoFreeCAD").textContent==="Esperando a FreeCAD…")return false;
  try{sessionStorage.setItem(returnKey,JSON.stringify({design:state,page:currentPage}));return true;}catch{return false;}
 });
-iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
+const conexion=iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
  step,actual(){return state;},
  identificar(){
    if(!state.pieza_id){state.pieza_id=crypto.randomUUID();state.cad="freecad";guardarVinculo();}
    return state.pieza_id;
  },
  aceptar(ident,datos,antes,forzar){
-   if(!["placa","termica","arandela","casquillo","hex","viga","puente","abrazadera","organizador","escuadra","carril","bisagra","corredera","caja","engranaje","garita","carcasa","llavero","calibre"].includes(state.id)||state.pieza_id!==ident||candidate||componentPending||exporting||!valid)return false;
-   const mismo=(a,b)=>a&&b&&Object.keys(state.values).every(k=>a[k]===b[k]);
+   if(state.pieza_id!==ident||candidate||componentPending||exporting||!valid)return false;
+   const mismo=(a,b)=>a&&b&&[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>!Object.hasOwn(state.values,k)&&state.id!=="libre"||a[k]===b[k]);
    if(!mismo(state.values,antes))return false;
    const v=datos.parametros;
    const valores=datos.valores_taller??{cols:v.columnas,rows:v.filas,pitch:v.paso_mm,bore:v.taladro_mm,sink:v.avellanado_mm,height:v.altura_mm};
@@ -276,4 +282,5 @@ iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera
    state=nuevo;guardarVinculo();return true;
  }
 });
+avisarFreeCAD=conexion.avisar;avisarFreeCAD(state.pieza_id);
 function guardarVinculo(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}buttons();}

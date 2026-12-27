@@ -17,7 +17,7 @@ if cargado!=banco:
             raise RuntimeError("Hay otra versión del banco cargada. Instala el banco de la Fase A y reinicia FreeCAD.")
 fallos=[]
 rutas=sorted((raiz/"ejemplos/intercambio").glob("*.json"))
-assert len(rutas)==19
+assert len(rutas)==20 # Las 19 plantillas y «Pieza nueva».
 for ruta in rutas:
     doc=None
     try:
@@ -34,5 +34,5 @@ for ruta in rutas:
         traceback.print_exc()
     finally:
         if doc is not None:App.closeDocument(doc.Name)
-print("FreeCAD",App.Version()[:3],"·",19-len(fallos),"/19. Fallos:",fallos)
+print("FreeCAD",App.Version()[:3],"·",len(rutas)-len(fallos),"de",len(rutas),"· Fallos:",fallos)
 if fallos:raise RuntimeError("Fallaron "+", ".join(fallos))

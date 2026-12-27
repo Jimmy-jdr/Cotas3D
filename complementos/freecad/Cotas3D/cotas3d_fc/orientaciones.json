@@ -7,6 +7,16 @@
     "fuente": "https://help.prusa3d.com/es/article/modelado-con-impresion-3d-en-mente_164135"
   },
   "plantillas": {
+    "libre": {
+      "reglas": [
+        "Usa una «Pieza nueva» cuando ninguna de las otras plantillas sirva. Se compone de una base y de hasta 20 operaciones; su orden no cambia el resultado.",
+        "Cada operación se coloca en una cara. x_mm e y_mm se miden en esa cara y van al centro de la operación; mira caras para saber hacia dónde crecen.",
+        "Entre cada operación y el borde de su cara, y entre lo que sobresale y las demás, quedan al menos 0,4 mm. Para imprimir es mejor dejar 0,8 mm o más.",
+        "Lo que no se indica no se añade: sin bordes, sin avellanar, macizo y sin repetir.",
+        "Lo que el alumno añade o cambia a mano en FreeCAD se conserva y figura en operaciones_propias y operaciones_modificadas al medir."
+      ],
+      "orientacion": "Apoya la cara inferior de la base. Evita salientes en las caras laterales si no quieres soportes."
+    },
     "placa": {
       "reglas": [
         "Largo = columnas × paso; ancho = filas × paso. Taladro ≤ avellanado < paso. La profundidad del avellanado debe ser menor que la altura."

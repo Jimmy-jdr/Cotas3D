@@ -1,3 +1,14 @@
+# 1.4.0 · 27 de diciembre de 2026 · Pieza nueva
+
+Actualiza todos los ordenadores a la vez: el banco anterior no conoce las piezas nuevas. Las 19 plantillas y las piezas guardadas siguen igual.
+
+- **Pieza nueva** en el Taller: una base (placa, cilindro, hexágono, perfil en L o caja abierta) y hasta 20 operaciones (taladro, hueco o ranura, rejilla, saliente y texto), cada una en la cara que se elija. Se exporta para imprimir como las demás.
+- En FreeCAD llega con su árbol y todas sus cotas en la hoja. Se pueden borrar operaciones, editar croquis y añadir otras. Lo cambiado a mano se conserva, y **Cotas3D → Exportar para imprimir** lo incluye.
+- Claude puede crearla y cambiarla: `crear_pieza` admite la plantilla `libre`, con su base y su lista de operaciones, y `simular_cambio` edita, añade y quita operaciones. En Preguntar pide lo que falte; en Proponer declara cada valor supuesto.
+- En macOS, `Cotas3D-macOS.command` y `Configurar-Claude-macOS.command` usan el Python que trae FreeCAD. Antes necesitaban `python3`, que un Mac nuevo no tiene hasta instalar las herramientas de Apple. El lanzador no se renueva solo: en los Mac con el actualizador anterior hay que descargarlo otra vez.
+- Prueba automática en macOS (`.github/workflows/prueba-mac.yml`), con FreeCAD 26.3 en Mac con chip de Apple y con Intel.
+- `scripts/publicar-escritorio.py` pone al día también el ZIP suelto del servidor de Claude.
+
 # 1.4.0 · 27 de diciembre de 2026 · Fase 2 · Modificar la pieza por dentro en FreeCAD
 
 Actualiza todos los ordenadores a la vez: el banco anterior rechaza las piezas con operaciones propias y no puede cambiar las cotas de las creadas con este.

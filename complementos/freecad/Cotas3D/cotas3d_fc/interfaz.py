@@ -41,11 +41,15 @@ class Verificar:
                 from .uso import diferencias
                 from .adaptador import adoptar_hoja
                 from .contrato import PARAM
+                nombre=lambda k:PARAM.get(k,k)
                 cambios=diferencias(json.loads(doc.Parametros.ContratoCotas),v)
                 if cambios:
-                    texto="\n".join(f"{PARAM.get(k,k)}: {a} → {b}" for k,a,b in cambios)
+                    if pieza=="libre":
+                        from .libre import describir
+                        texto=describir(json.loads(doc.Parametros.ContratoCotas),v)
+                    else:texto="\n".join(f"{nombre(k)}: {a} → {b}" for k,a,b in cambios)
                     respuesta=QtWidgets.QMessageBox.question(Gui.getMainWindow(),"Comprobar pieza",
-                        texto+"\n\n¿Adoptar estos cambios de la hoja?",QtWidgets.QMessageBox.Yes|QtWidgets.QMessageBox.Cancel,
+                        texto+"\n\n¿Adoptar estos cambios?",QtWidgets.QMessageBox.Yes|QtWidgets.QMessageBox.Cancel,
                         QtWidgets.QMessageBox.Cancel)
                     if respuesta!=QtWidgets.QMessageBox.Yes:
                         return
@@ -94,6 +98,28 @@ class ComprobarNode:
         estado = detectar()
         mostrar = QtWidgets.QMessageBox.information if estado["ok"] else QtWidgets.QMessageBox.warning
         mostrar(Gui.getMainWindow(),"Node.js · Cotas3D",estado["detalle"])
+
+
+class Imprimir:
+    def GetResources(self):
+        return {"MenuText":"Exportar para imprimir (3MF)…","ToolTip":"Guardar la pieza tal como está en FreeCAD, con tus cambios, para abrirla en Bambu Studio"}
+
+    def IsActive(self):
+        return bool(App.ActiveDocument and App.ActiveDocument.Objects)
+
+    def Activated(self):
+        from .impresion import exportar
+        try:
+            doc=App.ActiveDocument
+            doc.recompute()
+            carpeta=Path(doc.FileName).parent if doc.FileName else Path.home()
+            ruta,filtro=QtWidgets.QFileDialog.getSaveFileName(Gui.getMainWindow(),"Exportar para imprimir",str(carpeta/(doc.Label+".3mf")),"3MF (*.3mf);;STL (*.stl)")
+            if not ruta:return
+            if Path(ruta).suffix.lower() not in (".3mf",".stl"):ruta+=".stl" if "stl" in filtro else ".3mf"
+            exportar(doc,ruta)
+            Gui.getMainWindow().statusBar().showMessage("Archivo guardado: "+ruta,10000)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(Gui.getMainWindow(),"Exportar para imprimir","No se pudo exportar la pieza.\n"+str(exc))
 
 
 class AdoptarHoja:
