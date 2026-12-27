@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as carpeta:
         return json.loads(res["content"][0]["text"])
     with patch.object(adaptador.modelo,"valores_actuales",lambda d,t:json.loads(d.Parametros.ContratoCotas),create=True),patch.object(adaptador,"medir",lambda d,v:{"solidos":1}),patch.object(adaptador,"medidas_step",lambda h:{"solidos":2}),patch.object(parametricas,"medir",lambda d,t,v:{"solidos":1}):
         piezas=[documento(p.stem) for p in (ROOT/"ejemplos/intercambio").glob("*.json")]
-        assert len(piezas)==19
+        assert len(piezas)==20
         for d in piezas:
             app.ActiveDocument=d
             res=llamar("medir")

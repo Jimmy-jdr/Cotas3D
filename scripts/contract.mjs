@@ -51,6 +51,7 @@ const schema = {$schema:"https://json-schema.org/draft/2020-12/schema",
     ...(t.id==="carcasa"?{placements:array({$ref:"#/$defs/placement"},1,12)}:{})
   })),libre]};
 output("intercambio/design-1.schema.json",schema);
+output("complementos/freecad/Cotas3D/cotas3d_fc/design-1.schema.json",schema); // El banco lleva una copia.
 for (const t of templates) output("ejemplos/intercambio/"+t.id+".json",sample(t));
 const pieza=["Taladro","Rejilla"].reduce((v,tipo)=>anadir(v,tipo).values,{...nueva(),corner:"Redondeo",cornerR:4,top:"Chaflán"});
 Object.assign(pieza,{op1_place:"En las esquinas"});
