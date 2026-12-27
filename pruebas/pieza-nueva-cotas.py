@@ -54,7 +54,9 @@ def distintas(v, clave, p):
 
 if len(sys.argv) == 1:
     def una(b):
-        return b, subprocess.run([sys.executable, "-B", os.path.abspath(__file__), b], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        # FreeCAD 26.3, al importarse por primera vez, borra nombres del script principal: se importa antes.
+        lanzar = "import FreeCAD,runpy,sys;sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')"
+        return b, subprocess.run([sys.executable, "-B", "-c", lanzar, os.path.abspath(__file__), b], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     with ThreadPoolExecutor(max(1, min(4, os.cpu_count() or 1))) as grupo: salidas = list(grupo.map(una, sorted(PIEZAS, key=lambda b: b != "Placa")))
     for b, r in salidas: print(r.stdout.strip() if r.returncode == 0 else "%s: FALLO\n%s\n%s" % (b, r.stdout, r.stderr[-3000:]), flush=True)
     sys.exit(any(r.returncode for _, r in salidas))
