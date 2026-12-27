@@ -1,6 +1,13 @@
 # Postura de impresión, tareas, corrección y modo guiado: diseño
 
-27 de diciembre de 2026. **Pendiente de aprobación.** Rama `aula-entregas`, desde `main` en 3ecc54a. No hay nada programado.
+27 de diciembre de 2026. **Aprobado** por el docente. Rama `aula-entregas`, desde `main` en 3ecc54a.
+
+| Fase | Estado |
+|---|---|
+| 1 · Postura de impresión | Programada, sin cerrar: faltan pruebas («Cierre de la fase 1»), tu visto bueno y abrir los tres 3MF en Bambu Studio |
+| 2 a 5 | Sin empezar |
+
+Para seguir en otra conversación, lee «Cierre de la fase 1» y «Para empezar la fase 2», al final de la fase 1.
 
 Marcas de este documento: **[F]** sale de una fuente, citada al final · **[C]** es criterio de la app y se puede cambiar ·
 **[M]** lo he medido en un ensayo desechable, fuera del repositorio.
@@ -17,9 +24,9 @@ de Taller: lo que el alumno añada a mano en FreeCAD no viaja en ella.
 **Sería un fracaso** que un diseño guardado diera otra pieza, que la app dijera «sin soportes» y no fuera cierto, que un
 archivo dañado borrara trabajo, o que el nombre de un alumno acabara en un archivo.
 
-## Decisiones que necesito de ti
+## Decisiones aprobadas
 
-1. **El archivo de entrega.** Propongo un solo PDF que se lee en cualquier sitio y lleva los datos dentro (Fase 2, «Entregar»).
+1. **El archivo de entrega:** opción A, un solo PDF que se lee en cualquier sitio y lleva los datos dentro (Fase 2, «Entregar»).
 2. **Tres ajustes en el orden de decisión de la postura** (Fase 1, «Orden de decisión»). Seguido al pie de la letra, tu orden pone
    los platos de la garita de canto, sin apoyo, y un hexágono de 11 mm de grueso a 97 mm de alto para ahorrar 6 mm² de soporte.
 
@@ -27,14 +34,14 @@ archivo dañado borrara trabajo, o que el nombre de un alumno acabara en un arch
 
 # Fase 1 · Postura de impresión
 
-## Lo que hay hoy (confirmado en el código)
+## Lo que había antes (confirmado en el código)
 
 - `js/view.js` solo gira el conjunto sobre Z, y `exports.js` exporta ese grupo al STL y al 3MF.
 - El selector `up` de `js/phase2.js` alimenta la vista de capas, los avisos y la masa. No llega ni al STL ni al 3MF.
-- El 3MF sale centrado en el origen, con coordenadas negativas. La norma pide que quede en la zona positiva, con el origen en la
-  esquina delantera izquierda de la cama **[F1]**.
+- El 3MF salía ya centrado en la cama y en la zona positiva, como pide la norma, con el origen en la esquina delantera izquierda **[F1]**.
+  (La primera versión de este documento decía lo contrario. Era un error mío.)
 - Si dos cuerpos de un 3MF ajeno no comparten la misma Z mínima, Bambu Studio los funde en un solo objeto sin preguntar **[F2]**.
-  Hoy todos la comparten; con la postura automática hay que garantizarlo cuerpo a cuerpo.
+  Antes todos la compartían; con la postura automática se garantiza cuerpo a cuerpo.
 - Bambu Studio conserva el giro y las separaciones de un 3MF ajeno, y recentra el conjunto en la cama **[F2]**.
 
 ## Lo que dice el ensayo
@@ -46,7 +53,7 @@ He medido las seis posturas de cada cuerpo de las 19 plantillas en valores nomin
   se podía construir). Solo cambian dos casos extremos: el llavero
   de 256 mm de alto y el clip de carril de 256 mm de ancho. En las plantillas lo que se gana es la colocación, los avisos y la explicación.
 - **Donde la postura automática cambia algo es en «Pieza nueva»**: 7 de 80. Ejemplo: una placa pasa de 196 mm² de soporte a cero al darle la vuelta.
-- **Necesitan soportes en su mejor postura:** los platos y el techo de la garita (unos 1360 mm² cada uno), la base de la Caja ESP32 (205 mm²) y
+- **Necesitan soportes en su mejor postura:** los platos y el techo de la garita (1534 mm² cada uno), la base de la Caja ESP32 (204 mm²) y
   la caja con una ventana de más de 20 mm.
 
 ## Cómo se ve
@@ -57,18 +64,18 @@ Sustituye al selector «Eje vertical», debajo de la vista 3D:
  Para imprimir                         Placa 1 de 2  [<] [>]
  ┌───────────────────────────────────────────────────────┐
  │  Base de dos cámaras                                   │
- │  ▲ Necesita soportes: 205 mm², a 22,5 mm de altura.    │
+ │  ▲ Necesita soportes: 204 mm², a 22,5 mm de altura.    │
  │    Es la zona naranja de la vista.                     │
  │    Ninguna postura lo evita; esta es la que menos pide.│
- │    [Ver la zona]  [Cambiar postura]                    │
+ │    [Ver la zona]  [Comparar y cambiar la postura]      │
  │                                                        │
  │  Tapa interior ESP32                                   │
  │  ✓ Apoyada en esta cara porque no necesita soportes.   │
- │    [Por qué]  [Cambiar postura]                        │
+ │    [Comparar y cambiar la postura]                     │
  └───────────────────────────────────────────────────────┘
 ```
 
-«Cambiar postura» abre la lista con lo que cuesta cada una:
+«Comparar y cambiar la postura» abre la lista con lo que cuesta cada una. Reúne en un solo botón los dos del primer diseño, que abrían la misma lista:
 
 ```
  Cara que va sobre la cama
@@ -79,7 +86,7 @@ Sustituye al selector «Eje vertical», debajo de la vista 3D:
  La has cambiado a mano.   [Volver a la recomendada]
 ```
 
-- «Por qué» muestra la misma lista, para que sirva en clase.
+- Con 1 a 10 mm² en el aire no dice «no necesita soportes», sino «casi no necesita soportes», y manda mirarlo en Bambu Studio.
 - En modo ejercicio la explicación se oculta, igual que hoy se ocultan las comparaciones que dan la respuesta.
 - Las lecciones siguen usando el cálculo por ejes de siempre: sus resultados no cambian. La ficha dirá la postura real de cada cuerpo.
 
@@ -105,9 +112,10 @@ Sustituye al selector «Eje vertical», debajo de la vista 3D:
 | | Valor | De dónde sale |
 |---|---|---|
 | Voladizo | más de 45° desde la vertical | **[F3]**. Es más prudente que Bambu Studio, que por defecto pone soporte a partir de 60° **[F4]** |
-| Puente sin aviso | hasta 10 mm | **[F4]**: Bambu Studio no lo soporta |
+| Puente sin aviso | hasta 10 mm | **[F4]**: Bambu Studio no lo soporta. Tampoco justifica dejar la postura del diseño **[C]** |
 | Puente con aviso | de 10 a 20 mm | **[C]**; 20 mm es el límite que ya usa la app |
 | Puente que pide soporte | más de 20 mm | **[C]** |
+| Isla: superficie que empieza en el aire | desde 0,5 mm² pide soporte siempre | **[C]** |
 | Repisa tolerada | hasta 1,5 mm de ancho | **[C]**. Bambu Studio deja sin soporte franjas de hasta unos 2,1 mm **[F4]**. Es más estricto a propósito y está sin ensayar |
 | «Necesita soportes» | desde 10 mm² | **[C]** |
 | Separación entre cuerpos | 5 mm | **[C]** |
@@ -117,9 +125,9 @@ Sustituye al selector «Eje vertical», debajo de la vista 3D:
 - **`js/postura.js`**, sin DOM: recibe las mallas ya calculadas y devuelve la postura de cada cuerpo, las medidas y la zona con soporte.
   Mira la pieza por columnas en una rejilla fija, así que el mismo diseño da siempre el mismo resultado. **El motor no cambia**, ni su huella.
 - **Candidatas:** los seis sentidos de los ejes y, en «Pieza nueva», las caras planas de la base que pueden apoyar (los seis lados del hexágono).
-- **Se calcula en un proceso aparte** del navegador. Mientras tanto se ve la postura del diseño y las descargas esperan. En el ensayo tardó 0,7 s
-  de media por «Pieza nueva» y 19 s en la peor, un organizador de 256 mm, con el ordenador ocupado **[M]**. Hay que acelerarlo: objetivo, menos de 1 s en una
-  pieza normal en iPhone. Si no se logra, lo diré al cerrar la fase.
+- **Se calcula en un proceso aparte** del navegador. Mientras tanto se ve la postura del diseño y las descargas esperan. Una «Pieza nueva» tarda de media entre 40 y
+  80 ms y la peor, un organizador de 256 mm, unos 5 s **[M]**, en este servidor. No está medido en un iPhone real.
+- **Solo las caras planas sirven de apoyo.** Un cilindro tumbado no cuenta como apoyado.
 - **Colocación:** cuerpos en filas, centrados. Giro en planta de 0°, 90° o, si no cabe, el menor que quepa. Lo que no cabe pasa a otra placa. La garita
   nominal cabe en una placa de la X1 y necesita dos en la A1 mini **[M]**.
 - **La esquina de 18 × 28 mm** delantera izquierda de X1/P1 no se puede usar **[F5]**. Si la pieza la ocupa, se avisa.
@@ -141,7 +149,7 @@ Sustituye al selector «Eje vertical», debajo de la vista 3D:
 ### Qué se guarda
 
 - La postura recomendada **no se guarda**. La cambiada a mano va en un dato opcional: `"postura":[{"cuerpo":"Techo","arriba":"-Z"}]`, también en el enlace.
-- El banco actual acepta datos opcionales que no conoce. Lo comprobaré enviando un diseño con postura a la versión publicada.
+- La versión publicada de Taller y la del banco abren un diseño con `postura` y lo ignoran. Comprobado con las dos.
 - El «Giro en placa» guardado se respeta tal cual. El antiguo `analysis.up` se sigue leyendo y no se convierte en postura: nunca llegó al STL.
 
 ## Las reglas que suponen la pieza apoyada en su base
@@ -150,7 +158,7 @@ Ranuras de pared hasta 45°, texto recto en pared y pestañas solo en caras hori
 
 **Propongo mantenerlas.** Garantizan que siempre haya una postura buena, la de diseño, y esa postura siempre compite. La automática solo la
 sustituye si la pieza real, medida ya con sus ranuras y su texto, sale mejor en otra. Así las reglas no tienen que ser ciertas en la postura nueva: lo comprueba la medida.
-Lo que cambia es el texto del motivo: «Con más de 45°, la ranura necesitaría soportes con la pieza apoyada en su base».
+La app añade al motivo de los 45°: «Vale para la pieza apoyada en su base». El motor y el banco conservan su texto, porque cambiarlo obligaría a cambiar la huella del motor.
 
 Descarto que las reglas dependan de la postura. La postura depende de la geometría y la geometría de las reglas: una ranura válida podría dejar de serlo al añadir un taladro,
 los diseños guardados podrían rechazarse y FreeCAD tendría que conocer la postura.
@@ -164,17 +172,17 @@ los diseños guardados podrían rechazarse y FreeCAD tendría que conocer la pos
 | C. Ejecutar el JavaScript con Node | Un solo código | Vuelve a exigir Node, que ya se quitó |
 
 Con A, la orden pregunta la impresora (la recuerda), escribe un 3MF por placa y dice lo mismo que Taller. Una casilla permite exportar «tal como está». Respeta la postura cambiada a mano
-que venga en el diseño. Los sólidos del documento no se mueven.
+que venga en el diseño. Los sólidos del documento no se mueven. Si faltara numpy, guarda la pieza tal como está y lo dice; FreeCAD 26.3 y 1.1.3 lo traen. En «Pieza nueva», FreeCAD no dice qué operación pide el soporte: eso solo lo sabe Taller.
 
 ## Garita y Caja ESP32: cambios de diseño, sin aplicar
 
-**Garita.** El alero baja 5 mm en 8: 58° desde la vertical. Con **desnivel 8 y paso vertical 11** queda a 45° y el soporte pasa de 1360 mm² por plato a **cero [M]**. El canal de aire entre
+**Garita.** El alero baja 5 mm en 8: 58° desde la vertical. Con **desnivel 8 y paso vertical 11** queda a 45° y el soporte pasa de 1534 mm² por plato a **cero [M]**. El canal de aire entre
 platos queda parecido (de 7,0 a 6,5 mm, calculado) y cada plato mide 1 mm más de paso.
 No basta con cambiar los valores de partida: los enlaces `#d1` solo guardan lo que difiere de ellos, y una garita ya compartida cambiaría de forma. Propongo un botón
 «Evitar soportes» que ponga esas dos cotas, o un valor inicial distinto del valor de partida, solo para diseños nuevos.
 
 **Base de la Caja ESP32.** Son dos repisas interiores de 2 mm a lo largo de las paredes largas, a 22,5 mm de altura, donde se apoya la tapa interior. Ninguna cota las reduce. Propongo un chaflán de
-45° por debajo. Cambia la geometría, así que sería una opción nueva («Repisa: recta o con chaflán») y los diseños guardados seguirían con la recta. Toca el motor y el banco. La ventana USB es un puente de 11,7 mm: se avisa y se
+45° por debajo. Cambia la geometría, así que sería una opción nueva («Repisa: recta o con chaflán») y los diseños guardados seguirían con la recta. Toca el motor y el banco. La ventana USB es un puente de 12 mm: se avisa y se
 imprime sin soporte.
 
 **Caja con ventana.** Hasta 20 mm es un puente; con 22 mm ya pide soporte **[M]**. El aviso dirá «ventana de 20 mm o menos».
@@ -187,6 +195,53 @@ imprime sin soporte.
 - Taller y FreeCAD eligen la misma postura. Diseños, enlaces y retos antiguos, igual que ahora.
 - Recorrido en iPhone y ordenador: cambiar, volver a la recomendada, recargar, enlace, placas.
 - **Tres 3MF para ti:** una «Pieza nueva» que se da la vuelta, la Caja ESP32 (tres cuerpos) y la garita (seis).
+
+---
+
+## Cierre de la fase 1
+
+**Hecho.** Todo lo de esta fase, salvo los cambios de diseño de la garita y la Caja ESP32, que esperan tu decisión.
+
+**Comprobado**
+
+- Batería sin FreeCAD, en Linux: **81 correctas y 0 con fallo** (las 78 de antes y 3 nuevas). Se omite `esquema.cjs`, porque falta ajv.
+- Archivos exportados: 246 archivos 3MF y STL con 303 cuerpos. Todos tocan la cama, caben, no se solapan y son cerrados.
+- FreeCAD y Taller eligen lo mismo: 60 diseños en FreeCAD 26.3 y 19 en la 1.1.3.
+- La ventana «Exportar para imprimir», abierta en las dos versiones con la garita.
+- La huella de `js/engine.js` no ha cambiado.
+
+**En marcha, sin resultado todavía:** la batería completa de FreeCAD 26.3 y 1.1.3 con el código nuevo. **Sin lanzar:** Windows y Mac con el código nuevo.
+
+**Lo que conviene saber**
+
+- Al seguir tu orden, soporte antes que altura, un hexágono de 112 mm se pone de canto para evitar 85 mm² de soporte. La app avisa de que queda alto y estrecho. Si prefieres lo contrario, se cambia en `elegir` (`js/postura.js`) y en su copia de `postura.py`.
+- La máquina en la que falle el proceso aparte calcula la postura en la propia página: tarda lo mismo, pero la pantalla se para ese rato.
+
+**Queda por tu parte**
+
+1. Abrir los tres 3MF en Bambu Studio y decir si hay que girar algo.
+2. Decidir los cambios de la garita y de la Caja ESP32 («cambios de diseño, sin aplicar»).
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `js/postura.js` | Medir, elegir y colocar. Sin DOM. `REGLAS` tiene los umbrales |
+| `js/postura-textos.js` | Frases, consejo de qué cota cambiar y `preparada(medidas, diseño)`, que lo reúne todo |
+| `js/postura-worker.js` → `js/posturas.js` | Proceso aparte; el segundo lo genera `npm run build` |
+| `js/postura-ui.js`, `js/ui.js` | Panel «Para imprimir», placas y descargas |
+| `js/view.js`, `js/exports.js` | `piezas(r, placa)` da los cuerpos colocados y los exportadores los reciben así |
+| `cotas3d_fc/postura.py`, `impresion.py` | Copia de las reglas y exportación por placas en FreeCAD. **Si cambias un umbral, cámbialo en los dos** |
+| `pruebas/postura*.{mjs,py}` | Pruebas de la fase, ya en `INVENTARIO.md` |
+
+## Para empezar la fase 2
+
+- **Ya decidido:** entrega en un PDF con los datos dentro. No hace falta volver a preguntarlo.
+- **Orden propuesto:** formato `cotas3d-tarea-1` y su lectura sin DOM; reparto de datos por número; editor del profesor; pantalla del alumno con guardado propio; PDF de entrega.
+- **Se apoya en la fase 1:** el criterio «sin soportes» sale de `preparada(…).cuerpos[i].medidas`, con `pide` a cero en la postura elegida. Los criterios se recalculan en la fase 3 desde el diseño, así que la comprobación va en un módulo sin DOM.
+- **Antes de tocar nada:** `pruebas/bateria.sh` en verde. FreeCAD se instala desde conda-forge (26.3 y 1.1.3) y se indica con `--freecad`. Con cuatro procesadores, repártela con `--solo` y `--excluir` en copias del repositorio.
+- **Después de tocar:** `npm run build`; si cambia el banco, antes `python3 scripts/publicar-escritorio.py`. La huella de `js/engine.js` no debe cambiar.
+- **Mac:** una subida nueva cancela la prueba en marcha.
 
 ---
 
@@ -378,8 +433,9 @@ te pediré permiso para publicar.
 
 - `cajas-pestanas` está publicada en `main` (PR 7, 3ecc54a).
 - Batería sin FreeCAD, en Linux con Node 22.24: **78 correctas y 0 con fallo**. Se omiten `esquema.cjs`, porque falta ajv, y las que piden FreeCAD o Windows.
-- Batería con FreeCAD 26.3 y 1.1.3: en marcha.
-- Windows y Mac: se lanzan al subir esta rama, ya añadida a los dos archivos de prueba.
+- Batería con FreeCAD 26.3 y 1.1.3, antes de programar: 23 correctas en cada una y 0 con fallo.
+- Windows, antes de programar: todo correcto. Una parte se repitió porque falló una descarga por la red.
+- Mac, antes de programar: todo correcto en las partes que han terminado. Falta una («fase 2, resto») y otra no llegó a empezar porque GitHub no tenía máquinas («instalación desde cero», con chip de Apple).
 
 # Para quien lo programe
 
@@ -396,6 +452,7 @@ te pediré permiso para publicar.
 
 - No he abierto ningún 3MF en Bambu Studio: he leído su código. Lo confirmarás tú con los tres archivos.
 - No he impreso nada. Los umbrales marcados [C] son de partida.
+- No he probado la app en un iPhone real: las pruebas usan un iPhone 13 emulado.
 - No he podido abrir las webs de Prusa ni de Bambu desde aquí. El dato de 45° es la cita que ya tenía la app. Los de Bambu salen de su código.
 - Falta tu resultado de la probeta de la pestaña. Si llega, ajusto los valores de partida.
 
