@@ -1,0 +1,515 @@
+{
+  "maxOperaciones": 20,
+  "maxAgujeros": 200,
+  "pared": 0.4,
+  "bases": {
+    "Placa": [
+      {
+        "id": "length",
+        "label": "Largo",
+        "value": 80,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Largo",
+        "help": "Medida en X."
+      },
+      {
+        "id": "width",
+        "label": "Ancho",
+        "value": 50,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Ancho",
+        "help": "Medida en Y."
+      },
+      {
+        "id": "height",
+        "label": "Altura",
+        "value": 5,
+        "min": 0.6,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Altura",
+        "help": "Distancia entre la cara inferior y la superior."
+      },
+      {
+        "id": "corner",
+        "label": "Esquinas",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "cornerR",
+        "label": "Esquinas · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "Esquinas"
+      },
+      {
+        "id": "top",
+        "label": "Borde superior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "topR",
+        "label": "Borde superior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeSuperior"
+      },
+      {
+        "id": "bottom",
+        "label": "Borde inferior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "bottomR",
+        "label": "Borde inferior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeInferior"
+      }
+    ],
+    "Cilindro": [
+      {
+        "id": "outer",
+        "label": "Diámetro exterior",
+        "value": 50,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "DiametroExterior",
+        "help": "Mide de borde a borde pasando por el centro."
+      },
+      {
+        "id": "height",
+        "label": "Altura",
+        "value": 5,
+        "min": 0.6,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Altura",
+        "help": "Distancia entre la cara inferior y la superior."
+      },
+      {
+        "id": "top",
+        "label": "Borde superior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "topR",
+        "label": "Borde superior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeSuperior"
+      },
+      {
+        "id": "bottom",
+        "label": "Borde inferior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "bottomR",
+        "label": "Borde inferior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeInferior"
+      }
+    ]
+  },
+  "operaciones": {
+    "Taladro": [
+      {
+        "id": "d",
+        "label": "Diámetro",
+        "value": 5,
+        "min": 0.5,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Diametro"
+      },
+      {
+        "id": "end",
+        "label": "Fondo",
+        "value": "Pasante",
+        "choices": [
+          "Pasante",
+          "Ciego"
+        ]
+      },
+      {
+        "id": "depth",
+        "label": "Profundidad",
+        "value": 2,
+        "min": 0.2,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Profundidad",
+        "help": "Desde la cara superior."
+      },
+      {
+        "id": "seat",
+        "label": "Boca",
+        "value": "Sin avellanar",
+        "choices": [
+          "Sin avellanar",
+          "Avellanado"
+        ],
+        "help": "El avellanado es cónico, a 90°."
+      },
+      {
+        "id": "sink",
+        "label": "Diámetro del avellanado",
+        "value": 9,
+        "min": 0.6,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Avellanado"
+      },
+      {
+        "id": "place",
+        "label": "Colocación",
+        "value": "Centrado",
+        "choices": [
+          "Centrado",
+          "Desde los bordes",
+          "En las esquinas",
+          "Desde el centro",
+          "En círculo"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Posición X del centro",
+        "value": 20,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionX"
+      },
+      {
+        "id": "y",
+        "label": "Posición Y del centro",
+        "value": 15,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionY"
+      },
+      {
+        "id": "margin",
+        "label": "Margen hasta el centro",
+        "value": 8,
+        "min": 0.5,
+        "max": 120,
+        "step": 0.1,
+        "alias": "Margen",
+        "help": "Distancia de cada borde al centro."
+      },
+      {
+        "id": "pcd",
+        "label": "Diámetro del círculo de centros",
+        "value": 30,
+        "min": 1,
+        "max": 240,
+        "step": 0.1,
+        "alias": "CirculoCentros"
+      },
+      {
+        "id": "count",
+        "label": "Número de taladros",
+        "value": 4,
+        "min": 2,
+        "max": 36,
+        "step": 1,
+        "alias": "Numero"
+      },
+      {
+        "id": "cols",
+        "label": "Repetir en X",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Columnas"
+      },
+      {
+        "id": "px",
+        "label": "Paso X",
+        "value": 15,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "PasoX",
+        "help": "Distancia entre centros."
+      },
+      {
+        "id": "rows",
+        "label": "Repetir en Y",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Filas"
+      },
+      {
+        "id": "py",
+        "label": "Paso Y",
+        "value": 15,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "PasoY",
+        "help": "Distancia entre centros."
+      }
+    ],
+    "Hueco": [
+      {
+        "id": "w",
+        "label": "Medida en X",
+        "value": 20,
+        "min": 0.5,
+        "max": 240,
+        "step": 0.1,
+        "alias": "MedidaX"
+      },
+      {
+        "id": "l",
+        "label": "Medida en Y",
+        "value": 10,
+        "min": 0.5,
+        "max": 240,
+        "step": 0.1,
+        "alias": "MedidaY"
+      },
+      {
+        "id": "shape",
+        "label": "Extremos",
+        "value": "Rectos",
+        "choices": [
+          "Rectos",
+          "Redondeados"
+        ]
+      },
+      {
+        "id": "end",
+        "label": "Fondo",
+        "value": "Pasante",
+        "choices": [
+          "Pasante",
+          "Ciego"
+        ]
+      },
+      {
+        "id": "depth",
+        "label": "Profundidad",
+        "value": 2,
+        "min": 0.2,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Profundidad",
+        "help": "Desde la cara superior."
+      },
+      {
+        "id": "place",
+        "label": "Colocación",
+        "value": "Centrado",
+        "choices": [
+          "Centrado",
+          "Desde los bordes",
+          "En las esquinas",
+          "Desde el centro",
+          "En círculo"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Posición X del centro",
+        "value": 20,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionX"
+      },
+      {
+        "id": "y",
+        "label": "Posición Y del centro",
+        "value": 15,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionY"
+      },
+      {
+        "id": "margin",
+        "label": "Margen hasta el centro",
+        "value": 8,
+        "min": 0.5,
+        "max": 120,
+        "step": 0.1,
+        "alias": "Margen",
+        "help": "Distancia de cada borde al centro."
+      },
+      {
+        "id": "cols",
+        "label": "Repetir en X",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Columnas"
+      },
+      {
+        "id": "px",
+        "label": "Paso X",
+        "value": 15,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "PasoX",
+        "help": "Distancia entre centros."
+      },
+      {
+        "id": "rows",
+        "label": "Repetir en Y",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Filas"
+      },
+      {
+        "id": "py",
+        "label": "Paso Y",
+        "value": 15,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "PasoY",
+        "help": "Distancia entre centros."
+      }
+    ],
+    "Rejilla": [
+      {
+        "id": "w",
+        "label": "Medida en X",
+        "value": 40,
+        "min": 2,
+        "max": 240,
+        "step": 0.1,
+        "alias": "MedidaX"
+      },
+      {
+        "id": "l",
+        "label": "Medida en Y",
+        "value": 20,
+        "min": 2,
+        "max": 240,
+        "step": 0.1,
+        "alias": "MedidaY"
+      },
+      {
+        "id": "mesh",
+        "label": "Dibujo",
+        "value": "Ranuras",
+        "choices": [
+          "Ranuras",
+          "Agujeros"
+        ]
+      },
+      {
+        "id": "dir",
+        "label": "Sentido de las ranuras",
+        "value": "A lo largo de Y",
+        "choices": [
+          "A lo largo de Y",
+          "A lo largo de X"
+        ]
+      },
+      {
+        "id": "opening",
+        "label": "Abertura",
+        "value": 2.5,
+        "min": 0.4,
+        "max": 20,
+        "step": 0.1,
+        "alias": "Abertura"
+      },
+      {
+        "id": "bar",
+        "label": "Separación entre aberturas",
+        "value": 2,
+        "min": 0.4,
+        "max": 20,
+        "step": 0.1,
+        "alias": "Separacion"
+      },
+      {
+        "id": "place",
+        "label": "Colocación",
+        "value": "Centrado",
+        "choices": [
+          "Centrado",
+          "Desde los bordes",
+          "En las esquinas",
+          "Desde el centro",
+          "En círculo"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Posición X del centro",
+        "value": 20,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionX"
+      },
+      {
+        "id": "y",
+        "label": "Posición Y del centro",
+        "value": 15,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionY"
+      }
+    ]
+  }
+}

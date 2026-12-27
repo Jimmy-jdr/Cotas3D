@@ -1,0 +1,76 @@
+// «Pieza nueva» en Chromium, en ordenador y en móvil: crear, añadir, editar, avisar, quitar, deshacer, compartir y exportar.
+// Uso: node pruebas/pieza-nueva-web.mjs [CARPETA_DE_CAPTURAS]   (sin Playwright termina con código 77, «omitida»)
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {createRequire} from "node:module";
+import {readFile} from "node:fs/promises";
+import {extname,join,normalize,resolve} from "node:path";
+import {readDesign} from "../js/interchange.js";
+
+let playwright;
+try{playwright=createRequire(import.meta.url)("playwright")}
+catch{console.log("Omitida: falta Playwright (npm i -g playwright y npx playwright install chromium).");process.exit(77)}
+const raiz=resolve("."),capturas=process.argv[2];
+const tipos={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".json":"application/json",".css":"text/css",".wasm":"application/wasm",".svg":"image/svg+xml",".png":"image/png"};
+const servidor=createServer(async(req,res)=>{
+ let camino=decodeURIComponent(new URL(req.url,"http://x").pathname);if(camino.endsWith("/"))camino+="index.html";
+ const ruta=normalize(join(raiz,camino));if(!ruta.startsWith(raiz)){res.writeHead(403);res.end();return}
+ try{const cuerpo=await readFile(ruta);res.writeHead(200,{"content-type":tipos[extname(ruta)]??"application/octet-stream"});res.end(cuerpo)}catch{res.writeHead(404);res.end()}
+});
+await new Promise(ok=>servidor.listen(0,"127.0.0.1",ok));
+const origen="http://127.0.0.1:"+servidor.address().port+"/",navegador=await playwright.chromium.launch();
+const equipos={ordenador:{viewport:{width:1280,height:900}},movil:playwright.devices["iPhone 13"]};
+try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
+ const {defaultBrowserType,...o}=opciones,ctx=await navegador.newContext({...o,serviceWorkers:"block",acceptDownloads:true}),p=await ctx.newPage(),errores=[];
+ ctx.setDefaultTimeout(8000);
+ p.on("pageerror",e=>errores.push(e.message));
+ const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:12000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
+ const foto=async n=>{if(capturas)await p.screenshot({path:join(capturas,equipo+"-"+n+".png")})};
+ const poner=async(id,x)=>{const c=p.locator("#f-"+id);if(await c.evaluate(e=>e.tagName)==="SELECT")await c.selectOption(x);else{await c.fill(String(x));await c.press("Enter")}};
+ // Botones que están en otras secciones de la página.
+ const pulsar=id=>p.evaluate(id=>document.getElementById(id).click(),id);
+ const diseño=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("Cotas3D-design")));
+ await p.goto(origen);
+ await p.locator("#cards .card").first().click();await ver("80 × 50 × 5 mm");
+ assert.equal(await p.locator("#pieceName").textContent(),"Pieza nueva");await foto("1-inicio");
+ await poner("corner","Redondeo");await poner("cornerR",6);await poner("top","Chaflán");await ver("80 × 50 × 5 mm");
+ await p.getByRole("button",{name:"Añadir taladro"}).click();
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"f-op1_d");
+ await poner("op1_place","En las esquinas");
+ assert.equal(await p.locator("#f-op1_x").count(),0);assert.equal(await p.locator("#f-op1_margin").count(),1);
+ // Una cota que no cabe avisa en su campo y no toca la pieza.
+ await p.locator("#f-op1_margin").fill("2");
+ assert.match(await p.locator("#error-op1_margin").textContent(),/^Taladro 1\. No cabe en la cara superior/);
+ assert.equal((await diseño()).values.op1_margin,8);await foto("2-aviso");
+ await poner("op1_margin",9);assert.equal((await diseño()).values.op1_margin,9);
+ await p.getByRole("button",{name:"Añadir rejilla"}).click();await ver("80 × 50 × 5 mm");
+ assert.equal(await p.locator(".operaciones>li").count(),2);
+ assert.match(await p.locator('[data-operacion="1"] small').first().textContent(),/Ø 5 · 4 esquinas, a 9 mm/);
+ await foto("3-rejilla");
+ if(equipo==="movil"){await p.locator("#verVista").click();await p.waitForTimeout(300);await foto("4-vista");await p.locator("#verCotas").click()}
+ await p.getByRole("button",{name:"Quitar Rejilla 2"}).click();assert.equal(await p.locator(".operaciones>li").count(),1);
+ await p.getByRole("button",{name:"Añadir hueco o ranura"}).click();
+ assert.ok("op3_type" in (await diseño()).values,"El número de una operación quitada no se reutiliza");
+ await p.locator("#undo").click();await p.locator("#undo").click();await ver("80 × 50 × 5 mm");
+ assert.deepEqual((await diseño()).values.op2_type,"Rejilla");
+ // Enlace y archivo.
+ const antes=(await diseño()).values;
+ await pulsar("makeShare");const url=await p.locator("#shareURL").inputValue();assert.ok(url.length<2500,"El enlace debe caber en un QR: "+url.length);
+ const q=await ctx.newPage();await q.goto(url);await q.waitForFunction(()=>document.getElementById("envelope").textContent==="80 × 50 × 5 mm");
+ assert.deepEqual((await q.evaluate(()=>JSON.parse(localStorage.getItem("Cotas3D-design")))).values,antes);await q.close();
+ for(const formato of ["STL","3MF","STEP","JSON"]){
+  const b=p.locator('#exports [data-format="'+formato+'"]');if(!await b.isVisible())await p.locator("#moreExports summary").click();
+  const [d]=await Promise.all([p.waitForEvent("download"),b.click()]);const texto=await readFile(await d.path());assert.ok(texto.length>500,formato);
+  if(formato==="JSON")assert.deepEqual(readDesign(texto.toString()).values,antes);
+ }
+ const [ficha]=await Promise.all([p.waitForEvent("download"),pulsar("ficha")]);assert.ok((await readFile(await ficha.path())).length>5000);
+ // Cambiar de base conserva las operaciones.
+ await poner("base","Cilindro");await ver("50 × 50 × 5 mm");assert.equal((await diseño()).values.op1_place,"Centrado");
+ assert.equal(await p.locator("#f-corner").count(),0);
+ // El resto de la aplicación sigue funcionando con la pieza abierta y al volver a una plantilla.
+ for(const area of await p.locator("nav button").all()){await area.click();await p.waitForTimeout(80)}
+ await p.goto(origen);await p.locator("#cards .card",{hasText:"Placa perforada"}).click();await ver("45 × 30 × 4 mm");
+ assert.deepEqual(errores,[]);
+ if(equipo==="movil")assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Desborda a lo ancho");
+ await ctx.close();console.log("Pieza nueva en "+equipo+": correcta");
+}))}finally{await navegador.close();servidor.close()}

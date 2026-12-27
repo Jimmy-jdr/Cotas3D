@@ -6,6 +6,7 @@ const number=(label,value,tol,why,unit)=>({label,value,tol,why,unit});
 const choice=(label,options,correct,why)=>({label,options,correct,why});
 export function lesson(kind,{s,a,f,t,code}){
  const variant=seed(code+"|"+s.id);
+ if(kind==="quiz"&&!quizBank[s.id])return {need:"placa",message:"La pieza nueva no tiene autoevaluación. Practica con la placa perforada."};
  if(kind==="quiz")return {prompt:"Autoevaluación de "+t.name+".",items:quizBank[s.id].map(x=>choice(x.q,x.options,[x.answer],x.why))};
  if(kind==="plano"){
  if(s.id!=="placa")return {need:"placa",message:"Este ejercicio utiliza la placa perforada. Abre la probeta para estudiar sus caras y el asiento del agujero."};

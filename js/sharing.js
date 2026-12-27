@@ -1,8 +1,9 @@
 import QRCode from "./qr-lib/index.js";
-import {templates} from "./templates.js";
+import {plantilla} from "./templates.js";
+import {completar,resumida} from "./libre.js";
 const settings=["plate","rotation","layer","nozzle","material","tolerance"];
 export function shareURL(s,base){
- const t=templates.find(t=>t.id===s.id),values=Object.fromEntries(t.params.filter(p=>s.values[p.id]!==p.value).map(p=>[p.id,s.values[p.id]]));
+ const t=plantilla(s.id,s.values),values=s.id==="libre"?resumida(s.values):Object.fromEntries(t.params.filter(p=>s.values[p.id]!==p.value).map(p=>[p.id,s.values[p.id]]));
  const data={id:s.id,values,...Object.fromEntries(settings.map(k=>[k,s[k]]))};
  if(s.pieza_id&&s.cad){data.pieza_id=s.pieza_id;data.cad=s.cad;if(Number.isInteger(s.revision_cad))data.revision_cad=s.revision_cad;}
  if(s.analysis)data.analysis=studySettings(s.analysis);
@@ -20,8 +21,8 @@ export function sharedState(hash,fresh,checked){
  if(!hash.startsWith("#d1="))return null;
  if(hash.length>12100)throw Error("El enlace supera el tamaño admitido.");
  const raw=atob(hash.slice(4).replaceAll("-","+").replaceAll("_","/")),d=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0))));
- const t=templates.find(t=>t.id===d.id);if(!t)throw Error("Plantilla desconocida.");
- const s=fresh(t);s.values=Object.fromEntries(t.params.map(p=>[p.id,d.values?.[p.id]??p.value]));
+ const t=typeof d.id==="string"&&plantilla(d.id);if(!t)throw Error("Plantilla desconocida.");
+ const s=fresh(t);s.values=d.id==="libre"?completar(d.values):Object.fromEntries(t.params.map(p=>[p.id,d.values?.[p.id]??p.value]));
  for(const k of settings)if(Object.hasOwn(d,k))s[k]=d[k];
  if(d.pieza_id){s.pieza_id=d.pieza_id;s.cad=d.cad;if(d.origen==="creacion_cad")s.cotas_cad={...s.values};if(Number.isInteger(d.revision_cad))s.revision_cad=d.revision_cad;}
  if(d.analysis)s.analysis=studySettings(d.analysis);

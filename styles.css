@@ -108,3 +108,16 @@ header{height:auto;min-height:60px;padding-block:.35rem}header img{width:clamp(8
  nav button{flex:0 1 auto;min-width:min-content;padding:4px;font-size:.8rem;overflow-wrap:normal}
 }
 @media(max-width:350px){nav button{padding:4px 2px;font-size:.75rem}#nav-Taller{min-width:44px}}
+/* Pieza nueva: base, bordes y lista de operaciones. */
+.grupo-libre{min-width:0;margin:0 0 1rem;padding:.4rem .75rem .75rem;border:1px solid var(--line);border-radius:8px}
+.grupo-libre legend{font-weight:600;padding-inline:.35rem}
+.operaciones{list-style:none;margin:0;padding:0}
+.operaciones>li{padding:.5rem 0;border-bottom:1px solid var(--line)}
+.operacion{display:flex;align-items:center;gap:.4rem}
+.operacion>div{flex:1;min-width:0}.operacion small{display:block;color:var(--muted)}
+.operacion button,.anadir-libre button{min-height:44px}
+.anadir-libre{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.75rem}
+.avisos-libre{margin:.75rem 0 0;padding-inline-start:1.2rem;color:var(--muted);font-size:.92rem}.avisos-libre:empty{display:none}
+.grupo-libre .field:has(select){grid-template-columns:minmax(0,1fr)}.grupo-libre .field select{width:100%;max-width:100%}
+/* La lista puede ser larga: en pantallas anchas, la vista 3D acompaña al desplazarse. */
+@media(min-width:721px){#diseño:has(.grupo-libre) #panelVista{position:sticky;top:.5rem;align-self:start;max-height:calc(100vh - 6rem);overflow:auto}}

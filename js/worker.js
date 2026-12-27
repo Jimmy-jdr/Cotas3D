@@ -2,8 +2,9 @@ import {referenceParts} from "./reference.js";
 import {projections} from "./projection.js";
 import init from "../vendor/replicad_single.js";
 import {setOC,loadFont,exportSTEP,measureVolume} from "replicad";
-import {templates,validate} from "./templates.js";
+import {plantilla,validate} from "./templates.js";
 import {generate} from "./cad.js";
+import {totalAgujeros} from "./libre.js";
 import {filtrarContornosVacios} from "./fuente.js";
 const ready=(async()=>{
  const oc=await init({locateFile:()=>new URL("../vendor/replicad_single.wasm",self.location.href).href});
@@ -37,11 +38,15 @@ self.onmessage=async({data})=>{
  self.postMessage({type:"step",rev:current,blob});return;
  }
  const {id,values,rev}=data;
- validate(templates.find(t=>t.id===id),values);
+ validate(plantilla(id,values),values);
+ // Una rejilla de muchos agujeros con la malla fina tardaría varios segundos en el móvil.
+ const angularTolerance=id==="libre"&&totalAgujeros(values)>60?.5:.18;
  const next=generate(id,values,data.placements);
- const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance:.18})}));
+ const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance})}));
  parts.forEach(p=>p.shape.delete());parts=next;current=rev;
  const volume=parts.reduce((v,p)=>v+measureVolume(p.shape),0);
- self.postMessage({type:"mesh",rev,meshes,volume});
+ // La malla de un cilindro mide unas centésimas menos que el sólido; la pieza nueva enseña la medida exacta.
+ const caja=id==="libre"&&parts[0].shape.boundingBox;
+ self.postMessage({type:"mesh",rev,meshes,volume,...(caja?{medida:[caja.width,caja.height,caja.depth]}:{})});
  }catch(e){self.postMessage({type:"error",rev:data.rev,message:e.message||"La operación no produce un sólido válido. Revisa las cotas."})}
 };

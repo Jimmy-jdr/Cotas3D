@@ -1,5 +1,6 @@
 import {advancedCad} from "./advanced-cad.js";
 import {levelCad} from "./level-cad.js";
+import {libreCad} from "./libre-cad.js";
 import {draw,makeCylinder, makeBox, sketchCircle, sketchPolysides, sketchText} from "replicad";
 const cylinder=(r,h,x=0,y=0,z=0)=>makeCylinder(r,h,[x,y,z]);
 function lettering(text,size,thickness){return sketchText(text,{fontSize:size}).extrude(thickness)}
@@ -8,6 +9,7 @@ function centeredText(text,size,h,x,y,z){
  return shape.translate(x-center[0],y-center[1],z);
 }
 export function generate(id,v,placements){
+ if(id==="libre")return libreCad(v);
  const advanced=advancedCad(id,v) || levelCad(id,v,placements);if(advanced)return advanced;
  const h=v.height, named=(name,shape)=>[{name,shape}];
  if(["arandela","casquillo","hex"].includes(id)){

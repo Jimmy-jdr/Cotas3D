@@ -1,3 +1,4 @@
+import {descripcion,numeros,titulo} from "./libre.js";
 // All sheet coordinates are millimetres, origin at the lower left.
 export const pens={CONTORNO:.5,OCULTAS:.25,EJES:.18,COTAS:.25,CORTE:.5,RAYADO:.18,ROTULO:.25,MARCO:.5};
 export const dash={OCULTAS:[2,1],EJES:[6,1,1,1]};
@@ -32,7 +33,7 @@ export function sheet(project,state,opt){
  function vertical(x,y0,y1,off,label){const q=x+off,sign=Math.sign(off);
  for(const y of [y0,y1])line([x+sign,y],[q+sign,y]);line([q,y0],[q,y1]);arrow([q,y0],0,1);arrow([q,y1],0,-1);text(q+1,(y0+y1)/2+.5,label,2.8,"COTAS")}
  const notes=[];const plate=id==="placa",pin=id==="calibre"&&opt.index===1;
- const round=["arandela","casquillo"].includes(id)||pin;
+ const round=["arandela","casquillo"].includes(id)||pin||id==="libre"&&v.base==="Cilindro";
  view("top",top);
  if(plate){
  const holes=Array.from({length:v.cols},(_,i)=>(i+.5)*v.pitch);
@@ -73,7 +74,7 @@ export function sheet(project,state,opt){
  text(x,fy+h*s+(plate?13:5),plate?"Corte A-A":"Alzado",2.7);
  text(x,base+d*s+4,"Planta",2.7);
  vertical(x+w*s,fy,fy+h*s,5,fmt(h));
- if(round){horizontal(x,x+w*s,fy,-7,"Ø"+fmt(w));notes.push(pin?"Pasador cilíndrico de la galga.":"Taladro central pasante Ø"+fmt(v.bore)+" mm.");}
+ if(round){horizontal(x,x+w*s,fy,-7,"Ø"+fmt(w));if(id!=="libre")notes.push(pin?"Pasador cilíndrico de la galga.":"Taladro central pasante Ø"+fmt(v.bore)+" mm.");}
  else if(id==="hex"){
  if(Math.abs(w-v.flat)<.001)horizontal(x,x+w*s,base+d*s/2,-d*s/2-6,fmt(v.flat));
  else if(Math.abs(d-v.flat)<.001)vertical(x+w*s/2,base,base+d*s,w*s/2+5,fmt(v.flat));
@@ -92,6 +93,11 @@ export function sheet(project,state,opt){
  if(id==="termica")notes.push(...(opt.index===0?["Cámara entre tabiques "+fmt(v.air)+" mm · paso de hilos "+fmt(v.pass)+" × 3,5 mm.","Ventana USB "+fmt(v.usbW)+" × "+fmt(v.usbH)+" mm."]:opt.index===1?["Rejilla de "+v.grille.toLowerCase()+" · abertura "+fmt(v.opening)+" mm.","Cierre "+v.fasten+"."]:["Tapa interior independiente · espesor "+fmt(v.wall)+" mm."]));
  if(id==="garita")notes.push("Tres pasos Ø"+fmt(v.rod)+" mm a 120° sobre círculo Ø"+fmt(v.dia-23)+" mm.","Conjunto: "+v.count+" platos intermedios · paso vertical "+fmt(v.spacing)+" mm.");
  if(id==="carril")notes.push("Carril medido "+fmt(v.rail)+" mm · ala "+fmt(v.lip)+" mm.","Holgura por lado "+fmt(v.gap)+" mm · solape del diente "+fmt(v.catch)+" mm.");
+ if(id==="libre"){
+ const bordes=[["corner","esquinas"],["top","borde superior"],["bottom","borde inferior"]].filter(([k])=>v[k]&&v[k]!=="Sin borde").map(([k,t])=>v[k].toLowerCase()+" de "+fmt(v[k+"R"])+" mm en "+t);
+ const lineas=[...(bordes.length?["Bordes: "+bordes.join("; ")+"."]:[]),...numeros(v).map(n=>titulo(v,n)+": "+descripcion(v,n)+".")];
+ notes.push(...(lineas.length>4?[...lineas.slice(0,3),"Hay "+(lineas.length-3)+" operaciones más, con todas sus cotas en la ficha técnica."]:lineas));
+ }
  if(id==="viga")notes.push("Sección rectangular constante.");
  rect(20,10,W-30,H-20,"MARCO");
  const right=W-10;line([20,47],[right,47],"MARCO");

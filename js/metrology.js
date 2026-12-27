@@ -1,4 +1,5 @@
 import {thermalDims} from "./advanced-designs.js";
+import {centros,numeros,operacion,titulo} from "./libre.js";
 // Numerical comparisons use a sub-nanometre guard only for binary rounding.
 export function inspect(nominal,measured,low,high,U){
  if(!Number.isFinite(nominal)||nominal<=0||!Number.isFinite(measured)||measured<=0)throw Error("Introduce una medida positiva en mm.");
@@ -31,6 +32,15 @@ export function features(s,meshes){
  if(v.cols>1)dim("pitch","Paso X entre centros",v.pitch,[c,c],[c+v.pitch,c]);height(v.height)}
  if(s.id==="viga"){dim("length","Longitud",v.length,[0,0],[v.length,0]);dim("width","Ancho",v.width,[0,0],[0,v.width]);height(v.height)}
  if(s.id==="llavero"){let ymax=-Infinity;for(let i=1;i<meshes[0].vertices.length;i+=3)ymax=Math.max(ymax,meshes[0].vertices[i]);diameter("bore","Agujero del llavero",4,4,ymax/2);height(v.height)}
+ if(s.id==="libre"){
+ if(v.base==="Placa"){dim("length","Largo",v.length,[0,v.width/2],[v.length,v.width/2]);dim("width","Ancho",v.width,[v.length/2,0],[v.length/2,v.width])}
+ else diameter("outer","Diámetro exterior",v.outer,0,0,"exterior");
+ height(v.height);
+ for(const n of numeros(v)){
+  const o=operacion(v,n),[x,y]=centros(v,o)[0],nombre=titulo(v,n);
+  if(o.type==="Taladro")diameter("op"+n+"_d",nombre+" · diámetro",o.d,x,y);
+  if(o.type==="Hueco"){dim("op"+n+"_w",nombre+" · medida en X",o.w,[x-o.w/2,y],[x+o.w/2,y],"XY","interior");dim("op"+n+"_l",nombre+" · medida en Y",o.l,[x,y-o.l/2],[x,y+o.l/2],"XY","interior")}
+ }}
  if(s.id==="puente"){dim("span","Luz libre entre pilares",v.span,[4,4],[4+v.span,4],"XZ","interior");dim("clear","Altura libre bajo el tablero",v.height,[5,2],[5,v.height+2],"XZ","altura")}
  if(s.id==="calibre"){diameter("pin","Diámetro del pasador",5,69,12,"exterior",1);
  for(let i=0;i<10;i++){const gap=(i+1)*.05;diameter("hole"+i,"Agujero · marca "+gap.toFixed(2).replace(".",","),5+gap,7+i%5*12,7+Math.floor(i/5)*12)}height(v.height)}

@@ -1,0 +1,42 @@
+// «Pieza nueva»: reglas de la base, los bordes y las operaciones, sin construir sólidos.
+import assert from "node:assert/strict";
+import * as L from "../js/libre.js";
+const falla=(v,campo,texto)=>assert.throws(()=>L.validarLibre(v),e=>{
+ assert.match(e.message,texto);assert.ok(e.campos.includes(campo),campo+" no está en "+e.campos);return true});
+const placa=(extra={})=>({...L.nueva(),...extra});
+const con=(v,tipo,extra={})=>{const r=L.anadir(v,tipo);for(const [k,x] of Object.entries(extra))r.values["op"+r.n+"_"+k]=x;return r.values};
+
+// Todo lo que entra con «Añadir» cabe, también en las bases más pequeñas que lo permiten.
+for(const base of ["Placa","Cilindro"])for(const lado of [12,50,250])for(const tipo of ["Taladro","Hueco","Rejilla"]){
+ let v=L.cambiarBase(placa(),base);
+ v=base==="Placa"?{...v,length:lado,width:lado}:{...v,outer:lado};
+ v=con(v,tipo);L.validarLibre(v);
+ assert.deepEqual(L.completar(L.resumida(v)),v);
+}
+// Los números no se reutilizan y quitar una operación no renombra las demás.
+{let v=con(con(con(placa(),"Taladro"),"Hueco"),"Rejilla");v=L.quitar(v,2);assert.deepEqual(L.numeros(v),[1,3]);
+ assert.equal(L.anadir(v,"Taladro").n,4);assert.equal(L.anadir(L.quitar(v,3),"Taladro",3).n,4);assert.equal(L.titulo(v,3),"Rejilla 3")}
+// Bordes: el aviso nombra el borde y su máximo.
+falla(placa({corner:"Redondeo",cornerR:30}),"cornerR",/Esquinas: 30 mm no cabe\. El máximo es 24,6 mm/);
+falla(placa({top:"Chaflán",topR:3,bottom:"Redondeo",bottomR:3}),"bottomR",/suman 6 mm/);
+falla(placa({corner:"Redondeo",cornerR:1,top:"Redondeo",topR:2}),"topR",/Con esquinas de 1 mm/);
+L.validarLibre(placa({corner:"Redondeo",cornerR:4,top:"Chaflán",topR:1,bottom:"Redondeo",bottomR:1}));
+// Operaciones: cada aviso nombra la operación.
+falla(con(placa(),"Taladro",{end:"Ciego",depth:4.8}),"op1_depth",/^Taladro 1\. La profundidad.*4,6 mm/);
+falla(con(placa(),"Taladro",{seat:"Avellanado",sink:4}),"op1_sink",/mayor que el taladro/);
+falla(con(placa(),"Taladro",{place:"En las esquinas",margin:2}),"op1_margin",/No cabe en la cara superior/);
+falla(con(placa(),"Hueco",{w:49.5,l:10,cols:2,px:30}),"op1_px",/al menos 49,9 mm/);
+falla(con(placa(),"Hueco",{place:"Desde los bordes",x:5}),"op1_x",/No cabe/);
+falla(con(L.cambiarBase(placa(),"Cilindro"),"Taladro",{place:"En círculo",pcd:48}),"op1_pcd",/No cabe/);
+falla(con(L.cambiarBase(placa(),"Cilindro"),"Taladro",{place:"En círculo",pcd:10,count:12}),"op1_count",/se tocan/);
+falla(con(placa({length:250,width:250}),"Rejilla",{w:200,l:200,mesh:"Agujeros",opening:2,bar:2}),"op1_opening",/200 agujeros/);
+{let v=placa({length:250,width:250});for(let i=0;i<21;i++)v=con(v,"Taladro");falla(v,"base",/20 operaciones/)}
+// Cambiar de base conserva las operaciones y centra las que ya no tienen sentido.
+{const v=L.cambiarBase(con(placa(),"Taladro",{place:"En las esquinas"}),"Cilindro");assert.equal(v.op1_place,"Centrado");assert.ok(!("length" in v)&&v.outer===50)}
+assert.throws(()=>L.parametros({base:"Cubo"}),/Elige una base/);
+assert.throws(()=>L.parametros({...placa(),op1_type:"constructor"}),/Operación desconocida/);
+// Avisos que no impiden construir.
+assert.deepEqual(L.avisosLibre(con(placa(),"Taladro"),.4),[]);
+assert.match(L.avisosLibre(con(placa(),"Taladro",{place:"En las esquinas",margin:3}),.4)[0],/pared fina hasta el borde/);
+assert.match(L.avisosLibre(con(con(placa(),"Taladro"),"Taladro",{place:"Desde los bordes",x:45.5,y:25}),.4)[0],/Taladro 1 y Taladro 2/);
+console.log("Reglas de la pieza nueva: correctas");

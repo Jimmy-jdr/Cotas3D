@@ -1,8 +1,9 @@
 import {num,errorCota} from "./error-cota.js";
 // Contrato de diseño 1. La versión del lector y la revisión geométrica son independientes.
-import { templates, defaults, validate } from "./templates.js";
+import { plantilla, defaults, validate } from "./templates.js";
 import { firstPlacement, layout } from "./catalog.js";
 import { gearInfo } from "./gear-info.js";
+import { completar } from "./libre.js";
 
 export const beds = {
   "X1 / P1": [256, 256, 256], A1: [256, 256, 256],
@@ -11,8 +12,9 @@ export const beds = {
 export const maxBytes = 100000;
 const countKeys = new Set(["rows", "cols", "teeth", "mate", "count"]);
 export function unitOf(p) {
+  const id = p.id.replace(/^op\d+_/, "");
   if (p.id === "angle" || p.id === "pressure") return "deg";
-  if (countKeys.has(p.id)) return "1";
+  if (countKeys.has(id)) return "1";
   return typeof p.value === "number" ? "mm" : null;
 }
 export function sample(t) {
@@ -47,19 +49,20 @@ export function checkGeometryOptions(id, v) {
     if(v.key==="Eje en D"&&v.keyD>=radio)errorCota("keyD shaft key","El plano D de "+num(v.keyD)+" mm debe ser menos profundo que el radio del eje de "+num(radio)+" mm.");
   }
 }
+const conocida = id => typeof id === "string" && Boolean(plantilla(id));
 export function validateDesign(s) {
   requireValue(isRecord(s), "Diseño", "Se esperaba un objeto JSON de Cotas3D.");
   if (s.format === "cotas3d-reto-1") throw new Error("Has elegido un reto docente. Ábrelo en Ejercicios o elige el JSON de una pieza.");
   if (s.pieza_id !== undefined) {
-    requireValue(["placa","arandela","termica","casquillo","hex","viga","puente","abrazadera","organizador","escuadra","carril","bisagra","corredera","caja","engranaje","garita","carcasa","llavero","calibre"].includes(s.id)&&s.cad==="freecad"&&typeof s.pieza_id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.pieza_id),"pieza_id","Identidad CAD no válida.");
+    requireValue(conocida(s.id)&&s.cad==="freecad"&&typeof s.pieza_id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.pieza_id),"pieza_id","Identidad CAD no válida.");
     requireValue(s.revision_cad===undefined||(Number.isInteger(s.revision_cad)&&s.revision_cad>=0),"revision_cad","Revisión CAD no válida.");
   }
   requireValue(s.schema === 1, "schema", "Se admite la versión 1 del formato de diseño.");
   requireValue(s.units === undefined || s.units === "mm", "units", "Las longitudes del diseño deben expresarse en mm.");
   requireValue(s.templateRevision === undefined || s.templateRevision === 1, "templateRevision", "Revisión geométrica desconocida.");
-  const t = templates.find(template => template.id === s.id);
-  requireValue(t, "id", "Plantilla desconocida. Elige un diseño de las 19 plantillas compatibles.");
+  requireValue(conocida(s.id), "id", "Plantilla desconocida. Elige una de las 19 plantillas o una pieza nueva.");
   requireValue(isRecord(s.values), "values", "Faltan las cotas de la plantilla.");
+  const t = plantilla(s.id, s.values);
   for (const p of t.params) {
     const v = s.values[p.id], path = "values." + p.id;
     requireValue(Object.hasOwn(s.values, p.id), path, "Falta " + p.label + ".");
@@ -84,7 +87,8 @@ export function validateDesign(s) {
     }
     layout(s.placements, s.values.margin, s.values.wall);
   }
-  return {...s, bed: [...(beds[s.plate] ?? s.bed)]};
+  // En una pieza nueva, las cotas que no son de ninguna operación se descartan.
+  return {...s, ...(s.id === "libre" ? {values: completar(s.values)} : {}), bed: [...(beds[s.plate] ?? s.bed)]};
 }
 export function readDesign(text) {
   requireValue(new TextEncoder().encode(text).length <= maxBytes, "Archivo", "El diseño supera 100 kB.");
@@ -101,7 +105,7 @@ export function writeDesign(s) {
 }
 // Objeto de entrada de los futuros adaptadores. La disposición en cama es ajena al sistema local de pieza.
 export function cadInput(s) {
-  const data = validateDesign(s), t = templates.find(t => t.id === data.id);
+  const data = validateDesign(s), t = plantilla(data.id, data.values);
   const parameters = Object.fromEntries(t.params.map(p => [p.id,data.values[p.id]]));
   return {template:t.id, revision:1, lengthUnit:"mm", angleUnit:"deg", parameters,
     ...(t.id === "carcasa" ? {placements:structuredClone(data.placements)} : {})};

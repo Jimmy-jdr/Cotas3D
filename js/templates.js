@@ -1,6 +1,7 @@
 import {num,errorCota} from "./error-cota.js";
 import {levelFour,validateLevelFour} from "./advanced-designs.js";
 import {advanced} from "./level-templates.js";
+import {plantillaLibre,validarLibre} from "./libre.js";
 const mm = (id,label,value,min,max,help,step=.1) => ({id,label,value,min,max,step,help});
 const outer=mm("outer","Diámetro exterior",22,6,100,"Mide de borde a borde pasando por el centro.");
 const bore=mm("bore","Diámetro del taladro",6,1,60,"Comprueba el agujero con las mordazas interiores.");
@@ -19,6 +20,8 @@ export const templates=[
  ...advanced,...levelFour,
  item("calibre","Galga de holguras","Comparar diez encajes con un pasador de Ø 5 mm.",[mm("height","Espesor de la galga",4,2,8,"Imprime la galga y el pasador en la misma placa.")])
 ];
+// Las 19 plantillas y la «Pieza nueva», cuyas cotas dependen de las operaciones que contiene el diseño.
+export const plantilla=(id,values)=>id==="libre"?plantillaLibre(values):templates.find(t=>t.id===id);
 export function defaults(t){return Object.fromEntries(t.params.map(p=>[p.id,p.value]))}
 export function validate(t,v){
  for(const p of t.params){
@@ -31,6 +34,7 @@ export function validate(t,v){
    if(p.choices&&!p.choices.includes(x))errorCota(p.id,p.label+". Elige "+p.choices.join(" / ")+".");
    if(p.id==="text"&&(typeof x!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/.test(x)||!x.trim()))errorCota("text","La inscripción admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible. Longitud introducida: "+(x?.length??0)+".");
  }
+ if(t.id==="libre")return validarLibre(v);
  validateLevelFour(t.id,v);
  const exterior=v.outer??v.flat;
  if(exterior<=v.bore)errorCota("bore "+(v.outer===undefined?"flat":"outer"),"El taladro de "+num(v.bore)+" mm debe ser menor que la dimensión exterior de "+num(exterior)+" mm.");

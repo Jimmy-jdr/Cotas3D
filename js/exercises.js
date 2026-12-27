@@ -3,7 +3,7 @@ import {exampleChallenge,assigned,metrics,meets,checkChallenge} from "./challeng
 import {challengeEditor} from "./challenge-editor.js";
 import {studyAnalysis} from "./phase2.js";
 import {studyFeature} from "./quality.js";
-import {templates} from "./templates.js";
+import {templates,plantilla} from "./templates.js";
 import {catalog} from "./catalog.js";
 const $=id=>document.getElementById(id);
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
@@ -29,7 +29,7 @@ export function classroom({getState,isValid,navigate,start,openAR,key}){
  function show(){
  masking(true);answers.replaceChildren();feedback.replaceChildren();tools.replaceChildren();items=[];criterion=[];justify=false;ready=false;
  $("study-retry").hidden=true;$("study-check").hidden=true;
- const s=getState(),t=templates.find(t=>t.id===s.id),k=kind.value;
+ const s=getState(),t=plantilla(s.id,s.values),k=kind.value;
  $("study-model").textContent="Diseño abierto · "+t.name;
  $("study-title").textContent=k==="reto"?challenge.title:kinds[k];
  if(!isValid()){$("study-prompt").textContent="Esperando un sólido válido. Si hay un error de geometría, revisa las cotas en Taller.";return}

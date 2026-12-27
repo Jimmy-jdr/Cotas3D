@@ -38,6 +38,16 @@ export function createView(host){
  if(axis==="z"){start.x=end.x=box.max.x+1;start.z=box.min.z;end.z=start.z+length}else{start.x-=length/2;end.x+=length/2}
  const g=new T.BufferGeometry().setFromPoints([start,end]);dim=new T.Line(g,new T.LineBasicMaterial({color:0xa84e00,depthTest:false}));dim.renderOrder=10;scene.add(dim);render()
  }
+ // Contorno de la operación que se está editando, sobre la cara superior de la pieza.
+ let marca;
+ function outline(contornos,z){
+ remove(marca);marca=null;
+ if(contornos?.length){
+ const p=contornos.flatMap(c=>c.flatMap((a,i)=>{const b=c[(i+1)%c.length];return [a[0],a[1],z,b[0],b[1],z]}));
+ const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));
+ marca=new T.LineSegments(g,new T.LineBasicMaterial({color:0xd04a00,depthTest:false}));marca.renderOrder=11;
+ marca.position.copy(group.position);marca.rotation.copy(group.rotation);scene.add(marca);
+ }render()}
  const refs=new T.Group();scene.add(refs);
  function references(s){
  for(const m of refs.children.slice()){m.geometry.dispose();m.material.dispose();refs.remove(m)}
@@ -64,5 +74,5 @@ export function createView(host){
  }}
  render();
  }
- return {group,update,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ return {group,update,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }

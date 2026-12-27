@@ -1,6 +1,7 @@
 import {PROJECT} from "./config.js";
 import {pagedPDF} from "./drawing-export.js";
 import {reportMeasurements} from "./quality.js";
+import {interviene} from "./libre.js";
 const $=id=>document.getElementById(id);
 export function reportPages(s,t){
  const pages=[];let page,y;
@@ -18,7 +19,7 @@ export function reportPages(s,t){
  function heading(str){if(y<42)start();y-=3;line(str,4.6)}
  start();line(t.name,5.4);line(new Date().toLocaleDateString("es-ES")+" · "+s.material+" · "+s.plate);
  heading("Diseño y fabricación");line(t.goal);
- for(const p of t.params)line(p.label+" = "+s.values[p.id]+(typeof p.value==="number"&&p.step!==1?" mm":""));
+ for(const p of t.params.filter(p=>s.id!=="libre"||interviene(s.values,p.id)))line(p.label+" = "+s.values[p.id]+(typeof p.value==="number"&&p.step!==1?" mm":""));
  for(const p of s.placements||[])line(p.component.name+" · "+[p.component.w,p.component.d,p.component.h].join(" × ")+" mm · posición XY "+p.x+", "+p.y+" mm · giro "+p.turn+"°");
  line("Placa "+s.bed.join(" × ")+" mm · giro "+s.rotation+"° · boquilla "+s.nozzle+" mm · capa "+s.layer+" mm · holgura global "+s.tolerance+" mm.");
  line($("dims").textContent);line($("fit").textContent);line($("phase5notes").textContent);
