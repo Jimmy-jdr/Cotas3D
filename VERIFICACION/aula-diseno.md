@@ -4,7 +4,7 @@
 
 | Fase | Estado |
 |---|---|
-| 1 · Postura de impresión | Programada, sin cerrar: faltan pruebas («Cierre de la fase 1»), tu visto bueno y abrir los tres 3MF en Bambu Studio |
+| 1 · Postura de impresión | Programada y probada, salvo parte de Mac. Pendiente de tu visto bueno y de abrir los tres 3MF en Bambu Studio |
 | 2 a 5 | Sin empezar |
 
 Para seguir en otra conversación, lee «Cierre de la fase 1» y «Para empezar la fase 2», al final de la fase 1.
@@ -205,17 +205,23 @@ imprime sin soporte.
 **Comprobado**
 
 - Batería sin FreeCAD, en Linux: **81 correctas y 0 con fallo** (las 78 de antes y 3 nuevas). Se omite `esquema.cjs`, porque falta ajv.
-- Archivos exportados: 246 archivos 3MF y STL con 303 cuerpos. Todos tocan la cama, caben, no se solapan y son cerrados.
-- FreeCAD y Taller eligen lo mismo: 60 diseños en FreeCAD 26.3 y 19 en la 1.1.3.
+- Archivos exportados: 246 archivos 3MF y STL con 303 cuerpos. Todos tocan la cama, caben, no se solapan y son cerrados. Medido en X1/P1, A1 mini y H2D; la cama de la A1 mide lo mismo que la de la X1.
+- Los tres 3MF para Bambu Studio, abiertos sin avisos con lib3mf 2.5.0, la biblioteca de referencia del consorcio 3MF, en modo estricto.
+- Batería completa de FreeCAD, en Linux: 24 pruebas correctas y 0 con fallo, tanto en la 26.3 como en la 1.1.3.
+- FreeCAD y Taller eligen lo mismo en 60 diseños, en las dos versiones.
+- Windows, con FreeCAD 26.3: las 12 partes correctas.
 - La ventana «Exportar para imprimir», abierta en las dos versiones con la garita.
 - La huella de `js/engine.js` no ha cambiado.
 
-**En marcha, sin resultado todavía:** la batería completa de FreeCAD 26.3 y 1.1.3 con el código nuevo. **Sin lanzar:** Windows y Mac con el código nuevo.
+**Mac con el código nuevo:** en marcha. Las partes de Mac con chip de Apple («general», «freecad» e «instalación desde cero») no llegaron a empezar: GitHub no tenía máquinas. Hay que relanzarlas con `gh run rerun NÚMERO --failed`.
 
 **Lo que conviene saber**
 
 - Al seguir tu orden, soporte antes que altura, un hexágono de 112 mm se pone de canto para evitar 85 mm² de soporte. La app avisa de que queda alto y estrecho. Si prefieres lo contrario, se cambia en `elegir` (`js/postura.js`) y en su copia de `postura.py`.
 - La máquina en la que falle el proceso aparte calcula la postura en la propia página: tarda lo mismo, pero la pantalla se para ese rato.
+
+- La base de la Caja ESP32 tiene dos huecos cerrados de 1,6 mm, entre dos columnas, las paredes y la repisa. Ya estaban en la versión publicada y no afectan a la impresión. Se pueden quitar a la vez que se haga la opción del chaflán.
+- FreeCAD, al abrir un 3MF con varios cuerpos, los junta en una sola malla. Es cosa de su lector: hace lo mismo con los suyos.
 
 **Queda por tu parte**
 
@@ -435,7 +441,7 @@ te pediré permiso para publicar.
 - Batería sin FreeCAD, en Linux con Node 22.24: **78 correctas y 0 con fallo**. Se omiten `esquema.cjs`, porque falta ajv, y las que piden FreeCAD o Windows.
 - Batería con FreeCAD 26.3 y 1.1.3, antes de programar: 23 correctas en cada una y 0 con fallo.
 - Windows, antes de programar: todo correcto. Una parte se repitió porque falló una descarga por la red.
-- Mac, antes de programar: todo correcto en las partes que han terminado. Falta una («fase 2, resto») y otra no llegó a empezar porque GitHub no tenía máquinas («instalación desde cero», con chip de Apple).
+- Mac, antes de programar: 12 de 13 partes correctas. La otra («instalación desde cero», con chip de Apple) no llegó a empezar porque GitHub no tenía máquinas.
 
 # Para quien lo programe
 
