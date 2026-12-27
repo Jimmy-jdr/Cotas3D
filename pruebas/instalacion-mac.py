@@ -225,6 +225,8 @@ def aula():
         codigo = subprocess.run([str(lanzador)], stdin=subprocess.DEVNULL, stdout=f, stderr=f, timeout=900, env=entorno, cwd="/").returncode
     print(registro.read_text(encoding="utf-8", errors="replace"))
     assert codigo == 0, codigo
+    assert str(PYTHON) in registro.read_text(encoding="utf-8", errors="replace"), "Debía usar el Python de FreeCAD"
+    correr([PYTHON, "-B", "-c", "import ssl;print(ssl.get_default_verify_paths(), ssl.create_default_context().cert_store_stats())"], env=entorno)
     limite = time.time() + 90
     while not freecad_abierto() and time.time() < limite: time.sleep(2)
     assert freecad_abierto(), "El actualizador debía dejar FreeCAD abierto"
