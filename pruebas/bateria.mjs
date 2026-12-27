@@ -136,6 +136,7 @@ const PRUEBAS = [
   ["pruebas/actualizacion-real.html", "manual", "Página que usa actualizacion-real.py.", "No se abre sola."],
   ["Claude Desktop real", "manual", "Con FreeCAD abierto, Claude lista la pieza activa y modifica una cota.", "Lo ejecuta Jaime en Windows y en macOS."],
   ["pruebas/instalacion-windows.py", "manual", "Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial.", "La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml)."],
+  ["pruebas/instalacion-mac.py", "manual", "Instalación desde cero en un Mac limpio, con el lanzador de macOS y el FreeCAD oficial.", "La ejecuta GitHub Actions en cada cambio de la rama pieza-nueva (.github/workflows/prueba-mac.yml)."],
   // --- Auxiliares ---
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
   ["pruebas/pieza-nueva-casos.mjs", "auxiliar", "Diseños al azar de «Pieza nueva» que consume pieza-nueva.py."],
