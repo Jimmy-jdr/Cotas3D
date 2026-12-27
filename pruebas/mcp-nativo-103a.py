@@ -45,7 +45,7 @@ def ejecutar():
             def taller(id,accion,**extra):return post("/contrato",{"protocolo":"1.0","cad":"freecad","pieza_id":id,"accion":accion,**extra},server.clave)
             for id in (a,b):assert taller(id,"enviar",diseno=diseno)["revision"]==0
             assert {p["pieza_id"] for p in herramienta("listar_piezas")["piezas"]}=={a,b}
-            assert herramienta("describir_parametros",a)["parametros"]["paso_mm"]["maximum"]==35
+            assert herramienta("describir_parametros",a)["parametros"]["paso_mm"]["maximum"]==1000
             def cambio(**cotas):
                 sim=herramienta("simular_cambio",a,cambios=cotas)
                 return herramienta("aplicar_cambio",a,simulacion_id=sim["simulacion_id"])
