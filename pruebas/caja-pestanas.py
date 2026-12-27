@@ -96,6 +96,11 @@ if elegidos:
     print(f"{len(elegidos)} cajas creadas y editadas coinciden con el Taller.", flush=True)
 
 if "documentos" in PARTES:
+    # «Probar las 19 plantillas» admite el informe que guardó un banco anterior, sin las cotas nuevas.
+    from cotas3d_fc.prueba19 import completar_estado
+    informe = completar_estado("termica", {"revision": 1, "parametros": {"pared_mm": 3}})
+    assert informe["revision"] == 1 and informe["parametros"] == {"altura_caja_mm": 24, "sujecion_placa": "Bridas",
+        "grosor_placa_mm": 1.6, "ancho_pestana_mm": 4, "grosor_pestana_mm": 1, "gancho_mm": .6, "pared_mm": 3}, informe
     antiguo = destino / "banco-anterior"
     if not antiguo.exists():
         datos = subprocess.run(["git", "archive", ANTERIOR, "complementos/freecad/Cotas3D"], cwd=RAIZ,
