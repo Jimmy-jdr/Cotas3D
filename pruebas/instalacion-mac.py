@@ -162,6 +162,7 @@ def probar_claude(entrada):
     def conversar():
         limite = time.time() + 120
         while not lista.exists():
+            assert not (TEMP / "ventana.txt").exists(), (TEMP / "ventana.txt").read_text(encoding="utf-8")
             assert time.time() < limite, "La conexión de FreeCAD no arrancó"
             time.sleep(.5)
         try:
@@ -185,10 +186,11 @@ def probar_claude(entrada):
         finally:
             fin.touch()
     texto = ventana(f"""
-        from cotas3d_fc.conexion import Sesion
-        App._s = Sesion(); App._s.autorizar_edicion("preguntar")
-        open({str(lista)!r}, "w").close()
+        # Al activarse, el banco abre solo su conexión: se usa esa, en modo Preguntar.
+        App._aula = Gui.getWorkbench("Cotas3DWorkbench").aula
+        App._aula.aplicar_modo("preguntar")
         def mirar():
+            if App._aula.sesion and App._aula.sesion.servidor.edicion: open({str(lista)!r}, "w").close()
             if os.path.exists({str(fin)!r}): terminar("OK " + " ".join(d.Label for d in App.listDocuments().values()))
         App._t = QtCore.QTimer(); App._t.timeout.connect(mirar); App._t.start(300)
 """, mientras=conversar)
