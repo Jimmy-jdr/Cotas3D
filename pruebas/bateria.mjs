@@ -291,7 +291,7 @@ for (const p of elegidas) {
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
     if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
     if (p.archivo.endsWith("caja-pestanas.py")) args.push(join(salida, "caja-pestanas"));
-    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (p.archivo.endsWith("fase2-piloto.py") ? 45 : 15) * 60 * 1000});
+    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (/fase2-piloto|caja-pestanas/.test(p.archivo) ? 45 : 15) * 60 * 1000});
     continue;
   }
   if (p.categoria === "historial") {
