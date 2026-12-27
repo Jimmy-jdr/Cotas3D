@@ -3,7 +3,7 @@
 import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {beds,sample} from "../js/interchange.js";
-import {medirDiseno} from "../js/postura.js";
+import {medirDiseno,REGLAS} from "../js/postura.js";
 import {preparada} from "../js/postura-textos.js";
 import {anadir,nueva} from "../js/libre.js";
 import {plantilla,templates} from "../js/templates.js";
@@ -11,7 +11,7 @@ import {plantilla,templates} from "../js/templates.js";
 if(process.argv[2]==="--disenos"){
  const {listas}=JSON.parse(execFileSync(process.execPath,["pruebas/pieza-nueva-casos.mjs","1","40","2","0"],{maxBuffer:1e8,env:{...process.env,MOTOR:"no"}}));
  const libre=values=>({...sample(plantilla("libre",values)),values}),repisa=anadir({...nueva(),length:60,width:30,height:25},"Saliente").values;
- console.log(JSON.stringify({plantillas:templates.map(sample),repisa:libre({...repisa,op1_face:"Frontal",op1_w:40,op1_l:6,op1_rise:12,op1_place:"Desde los bordes",op1_x:30,op1_y:15}),nuevas:listas.map(l=>libre(l[0]))}));
+ console.log(JSON.stringify({reglas:REGLAS,plantillas:templates.map(sample),repisa:libre({...repisa,op1_face:"Frontal",op1_w:40,op1_l:6,op1_rise:12,op1_place:"Desde los bordes",op1_x:30,op1_y:15}),nuevas:listas.map(l=>libre(l[0]))}));
 }else{
  const plate=process.argv[2]||"X1 / P1",disenos=JSON.parse(readFileSync(0,"utf8")),salida=console.log;
  globalThis.self=globalThis;const {cargarMotorPublicado}=await import("./motor-publicado.mjs");await cargarMotorPublicado();

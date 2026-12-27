@@ -32,6 +32,7 @@ def nodo(*args, entrada=None):
 
 
 CASOS = nodo("--disenos")
+assert CASOS["reglas"] == postura.REGLAS, "Los umbrales de js/postura.js y postura.py no coinciden."
 
 
 def abrir(d, nombre="diseno"):
