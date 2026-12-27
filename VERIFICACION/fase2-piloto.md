@@ -2,7 +2,7 @@
 
 > El objetivo de la fase 2 cambió el 26 de diciembre de 2026: que todas las plantillas se puedan modificar por dentro en FreeCAD. Quitar Node.js es una consecuencia, no la meta. El plan vigente está en `fase2-objetivo.md`.
 
-Rama `freecad-solo`, sin publicar. Equipo de pruebas: Linux, FreeCAD 1.1.3 (conda-forge), Node.js 22.
+Publicado el 27 de diciembre de 2026. Equipo de pruebas: Linux, FreeCAD 1.1.3 (conda-forge), Node.js 22.
 
 ## Qué cambia
 

@@ -1,6 +1,6 @@
 # Fase 2 · Objetivo: modificar todas las plantillas por dentro en FreeCAD
 
-Acordado con Jaime el 26 de diciembre de 2026. Rama `freecad-solo`, sin publicar.
+Acordado con Jaime el 26 de diciembre de 2026. Publicado el 27 de diciembre de 2026.
 
 ## Requisito
 
