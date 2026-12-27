@@ -2,6 +2,660 @@
   "maxOperaciones": 20,
   "maxAgujeros": 200,
   "pared": 0.4,
+  "caras": {
+    "Placa": {
+      "Superior": {
+        "o": [
+          {},
+          {},
+          {
+            "height": 1
+          }
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          1,
+          0
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "length": 1
+          },
+          {
+            "width": 1
+          }
+        ],
+        "fondo": {
+          "height": 1
+        }
+      },
+      "Frontal": {
+        "o": [
+          {},
+          {},
+          {}
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "length": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "width": 1
+        }
+      },
+      "Trasera": {
+        "o": [
+          {
+            "length": 1
+          },
+          {
+            "width": 1
+          },
+          {}
+        ],
+        "u": [
+          -1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "length": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "width": 1
+        }
+      },
+      "Izquierda": {
+        "o": [
+          {},
+          {
+            "width": 1
+          },
+          {}
+        ],
+        "u": [
+          0,
+          -1,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "width": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "length": 1
+        }
+      },
+      "Derecha": {
+        "o": [
+          {
+            "length": 1
+          },
+          {},
+          {}
+        ],
+        "u": [
+          0,
+          1,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "width": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "length": 1
+        }
+      }
+    },
+    "Cilindro": {
+      "Superior": {
+        "o": [
+          {},
+          {},
+          {
+            "height": 1
+          }
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          1,
+          0
+        ],
+        "fondo": {
+          "height": 1
+        }
+      }
+    },
+    "Hexágono": {
+      "Superior": {
+        "o": [
+          {},
+          {},
+          {
+            "height": 1
+          }
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          1,
+          0
+        ],
+        "fondo": {
+          "height": 1
+        }
+      },
+      "Lado 1": {
+        "o": [
+          {
+            "flat": -0.288675134594813
+          },
+          {
+            "flat": -0.5
+          },
+          {}
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "flat": 0.5773502691896258
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "flat": 1
+        }
+      },
+      "Lado 2": {
+        "o": [
+          {
+            "flat": 0.288675134594813
+          },
+          {
+            "flat": -0.5
+          },
+          {}
+        ],
+        "u": [
+          0.5,
+          0.866025403784438,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "flat": 0.5773502691896258
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "flat": 1
+        }
+      },
+      "Lado 3": {
+        "o": [
+          {
+            "flat": 0.577350269189626
+          },
+          {
+            "flat": -1e-15
+          },
+          {}
+        ],
+        "u": [
+          -0.499999999999999,
+          0.866025403784439,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "flat": 0.5773502691896258
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "flat": 1
+        }
+      },
+      "Lado 4": {
+        "o": [
+          {
+            "flat": 0.288675134594813
+          },
+          {
+            "flat": 0.5
+          },
+          {}
+        ],
+        "u": [
+          -1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "flat": 0.5773502691896258
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "flat": 1
+        }
+      },
+      "Lado 5": {
+        "o": [
+          {
+            "flat": -0.288675134594813
+          },
+          {
+            "flat": 0.5
+          },
+          {}
+        ],
+        "u": [
+          -0.5,
+          -0.866025403784439,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "flat": 0.5773502691896258
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "flat": 1
+        }
+      },
+      "Lado 6": {
+        "o": [
+          {
+            "flat": -0.577350269189626
+          },
+          {
+            "flat": -1e-15
+          },
+          {}
+        ],
+        "u": [
+          0.500000000000001,
+          -0.866025403784438,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "flat": 0.5773502691896258
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "flat": 1
+        }
+      }
+    },
+    "Perfil en L": {
+      "Ala horizontal": {
+        "o": [
+          {},
+          {},
+          {
+            "wall": 1
+          }
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          1,
+          0
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "length": 1
+          },
+          {
+            "width": 1,
+            "wall": -1
+          }
+        ],
+        "fondo": {
+          "wall": 1
+        }
+      },
+      "Ala vertical": {
+        "o": [
+          {},
+          {
+            "width": 1,
+            "wall": -1
+          },
+          {}
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {
+            "wall": 1
+          },
+          {
+            "length": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "wall": 1
+        }
+      }
+    },
+    "Caja abierta": {
+      "Suelo": {
+        "o": [
+          {},
+          {},
+          {
+            "floor": 1
+          }
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          1,
+          0
+        ],
+        "rect": [
+          {
+            "wall": 1
+          },
+          {
+            "wall": 1
+          },
+          {
+            "length": 1,
+            "wall": -1
+          },
+          {
+            "width": 1,
+            "wall": -1
+          }
+        ],
+        "fondo": {
+          "floor": 1
+        }
+      },
+      "Frontal": {
+        "o": [
+          {},
+          {},
+          {}
+        ],
+        "u": [
+          1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "length": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "wall": 1
+        }
+      },
+      "Trasera": {
+        "o": [
+          {
+            "length": 1
+          },
+          {
+            "width": 1
+          },
+          {}
+        ],
+        "u": [
+          -1,
+          0,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "length": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "wall": 1
+        }
+      },
+      "Izquierda": {
+        "o": [
+          {},
+          {
+            "width": 1
+          },
+          {}
+        ],
+        "u": [
+          0,
+          -1,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "width": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "wall": 1
+        }
+      },
+      "Derecha": {
+        "o": [
+          {
+            "length": 1
+          },
+          {},
+          {}
+        ],
+        "u": [
+          0,
+          1,
+          0
+        ],
+        "v": [
+          0,
+          0,
+          1
+        ],
+        "rect": [
+          {},
+          {},
+          {
+            "width": 1
+          },
+          {
+            "height": 1
+          }
+        ],
+        "fondo": {
+          "wall": 1
+        }
+      }
+    }
+  },
   "bases": {
     "Placa": [
       {
@@ -151,10 +805,258 @@
         "step": 0.1,
         "alias": "BordeInferior"
       }
+    ],
+    "Hexágono": [
+      {
+        "id": "flat",
+        "label": "Entre caras",
+        "value": 40,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "EntreCaras",
+        "help": "Distancia entre dos lados opuestos."
+      },
+      {
+        "id": "height",
+        "label": "Altura",
+        "value": 10,
+        "min": 0.6,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Altura",
+        "help": "Distancia entre la cara inferior y la superior."
+      },
+      {
+        "id": "top",
+        "label": "Borde superior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "topR",
+        "label": "Borde superior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeSuperior"
+      },
+      {
+        "id": "bottom",
+        "label": "Borde inferior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "bottomR",
+        "label": "Borde inferior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeInferior"
+      }
+    ],
+    "Perfil en L": [
+      {
+        "id": "length",
+        "label": "Largo",
+        "value": 60,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Largo",
+        "help": "Medida en X."
+      },
+      {
+        "id": "width",
+        "label": "Ala horizontal",
+        "value": 40,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Ancho",
+        "help": "Desde la cara trasera hasta el borde delantero."
+      },
+      {
+        "id": "height",
+        "label": "Ala vertical",
+        "value": 40,
+        "min": 5,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Altura",
+        "help": "Desde la cara inferior hasta arriba."
+      },
+      {
+        "id": "wall",
+        "label": "Espesor",
+        "value": 4,
+        "min": 0.8,
+        "max": 50,
+        "step": 0.1,
+        "alias": "Espesor"
+      },
+      {
+        "id": "inner",
+        "label": "Ángulo interior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "innerR",
+        "label": "Ángulo interior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "AnguloInterior"
+      },
+      {
+        "id": "corner",
+        "label": "Puntas de las alas",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "cornerR",
+        "label": "Puntas de las alas · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "Esquinas"
+      }
+    ],
+    "Caja abierta": [
+      {
+        "id": "length",
+        "label": "Largo",
+        "value": 80,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Largo",
+        "help": "Medida en X."
+      },
+      {
+        "id": "width",
+        "label": "Ancho",
+        "value": 50,
+        "min": 5,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Ancho",
+        "help": "Medida en Y."
+      },
+      {
+        "id": "height",
+        "label": "Altura",
+        "value": 30,
+        "min": 5,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Altura",
+        "help": "Distancia entre la cara inferior y la superior."
+      },
+      {
+        "id": "wall",
+        "label": "Espesor de las paredes",
+        "value": 2,
+        "min": 0.8,
+        "max": 50,
+        "step": 0.1,
+        "alias": "Espesor"
+      },
+      {
+        "id": "floor",
+        "label": "Espesor del suelo",
+        "value": 2,
+        "min": 0.8,
+        "max": 50,
+        "step": 0.1,
+        "alias": "Suelo"
+      },
+      {
+        "id": "corner",
+        "label": "Esquinas",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "cornerR",
+        "label": "Esquinas · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "Esquinas"
+      },
+      {
+        "id": "bottom",
+        "label": "Borde inferior",
+        "value": "Sin borde",
+        "choices": [
+          "Sin borde",
+          "Redondeo",
+          "Chaflán"
+        ]
+      },
+      {
+        "id": "bottomR",
+        "label": "Borde inferior · tamaño",
+        "value": 1,
+        "min": 0.2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "BordeInferior"
+      }
     ]
   },
   "operaciones": {
     "Taladro": [
+      {
+        "id": "face",
+        "label": "Cara",
+        "value": "Superior",
+        "choices": [
+          "Superior",
+          "Frontal",
+          "Trasera",
+          "Izquierda",
+          "Derecha",
+          "Lado 1",
+          "Lado 2",
+          "Lado 3",
+          "Lado 4",
+          "Lado 5",
+          "Lado 6",
+          "Ala horizontal",
+          "Ala vertical",
+          "Suelo"
+        ]
+      },
       {
         "id": "d",
         "label": "Diámetro",
@@ -178,10 +1080,10 @@
         "label": "Profundidad",
         "value": 2,
         "min": 0.2,
-        "max": 150,
+        "max": 250,
         "step": 0.1,
         "alias": "Profundidad",
-        "help": "Desde la cara superior."
+        "help": "Desde la cara."
       },
       {
         "id": "seat",
@@ -301,6 +1203,27 @@
     ],
     "Hueco": [
       {
+        "id": "face",
+        "label": "Cara",
+        "value": "Superior",
+        "choices": [
+          "Superior",
+          "Frontal",
+          "Trasera",
+          "Izquierda",
+          "Derecha",
+          "Lado 1",
+          "Lado 2",
+          "Lado 3",
+          "Lado 4",
+          "Lado 5",
+          "Lado 6",
+          "Ala horizontal",
+          "Ala vertical",
+          "Suelo"
+        ]
+      },
+      {
         "id": "w",
         "label": "Medida en X",
         "value": 20,
@@ -341,10 +1264,10 @@
         "label": "Profundidad",
         "value": 2,
         "min": 0.2,
-        "max": 150,
+        "max": 250,
         "step": 0.1,
         "alias": "Profundidad",
-        "help": "Desde la cara superior."
+        "help": "Desde la cara."
       },
       {
         "id": "place",
@@ -427,6 +1350,27 @@
     ],
     "Rejilla": [
       {
+        "id": "face",
+        "label": "Cara",
+        "value": "Superior",
+        "choices": [
+          "Superior",
+          "Frontal",
+          "Trasera",
+          "Izquierda",
+          "Derecha",
+          "Lado 1",
+          "Lado 2",
+          "Lado 3",
+          "Lado 4",
+          "Lado 5",
+          "Lado 6",
+          "Ala horizontal",
+          "Ala vertical",
+          "Suelo"
+        ]
+      },
+      {
         "id": "w",
         "label": "Medida en X",
         "value": 40,
@@ -479,6 +1423,276 @@
         "max": 20,
         "step": 0.1,
         "alias": "Separacion"
+      },
+      {
+        "id": "place",
+        "label": "Colocación",
+        "value": "Centrado",
+        "choices": [
+          "Centrado",
+          "Desde los bordes",
+          "En las esquinas",
+          "Desde el centro",
+          "En círculo"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Posición X del centro",
+        "value": 20,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionX"
+      },
+      {
+        "id": "y",
+        "label": "Posición Y del centro",
+        "value": 15,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionY"
+      }
+    ],
+    "Saliente": [
+      {
+        "id": "face",
+        "label": "Cara",
+        "value": "Superior",
+        "choices": [
+          "Superior",
+          "Frontal",
+          "Trasera",
+          "Izquierda",
+          "Derecha",
+          "Lado 1",
+          "Lado 2",
+          "Lado 3",
+          "Lado 4",
+          "Lado 5",
+          "Lado 6",
+          "Ala horizontal",
+          "Ala vertical",
+          "Suelo"
+        ]
+      },
+      {
+        "id": "form",
+        "label": "Forma",
+        "value": "Rectangular",
+        "choices": [
+          "Rectangular",
+          "Cilíndrico"
+        ]
+      },
+      {
+        "id": "w",
+        "label": "Medida en X",
+        "value": 20,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "MedidaX"
+      },
+      {
+        "id": "l",
+        "label": "Medida en Y",
+        "value": 10,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "MedidaY"
+      },
+      {
+        "id": "d",
+        "label": "Diámetro",
+        "value": 8,
+        "min": 0.8,
+        "max": 150,
+        "step": 0.1,
+        "alias": "Diametro"
+      },
+      {
+        "id": "rise",
+        "label": "Altura del saliente",
+        "value": 5,
+        "min": 0.2,
+        "max": 150,
+        "step": 0.1,
+        "alias": "AlturaSaliente"
+      },
+      {
+        "id": "bore",
+        "label": "Interior",
+        "value": "Macizo",
+        "choices": [
+          "Macizo",
+          "Con taladro"
+        ]
+      },
+      {
+        "id": "bd",
+        "label": "Diámetro del taladro",
+        "value": 3,
+        "min": 0.5,
+        "max": 150,
+        "step": 0.1,
+        "alias": "DiametroInterior"
+      },
+      {
+        "id": "end",
+        "label": "Fondo",
+        "value": "Pasante",
+        "choices": [
+          "Pasante",
+          "Ciego"
+        ]
+      },
+      {
+        "id": "depth",
+        "label": "Profundidad",
+        "value": 2,
+        "min": 0.2,
+        "max": 250,
+        "step": 0.1,
+        "alias": "Profundidad",
+        "help": "Desde lo alto del saliente."
+      },
+      {
+        "id": "place",
+        "label": "Colocación",
+        "value": "Centrado",
+        "choices": [
+          "Centrado",
+          "Desde los bordes",
+          "En las esquinas",
+          "Desde el centro",
+          "En círculo"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Posición X del centro",
+        "value": 20,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionX"
+      },
+      {
+        "id": "y",
+        "label": "Posición Y del centro",
+        "value": 15,
+        "min": -250,
+        "max": 250,
+        "step": 0.1,
+        "alias": "PosicionY"
+      },
+      {
+        "id": "margin",
+        "label": "Margen hasta el centro",
+        "value": 8,
+        "min": 0.5,
+        "max": 120,
+        "step": 0.1,
+        "alias": "Margen",
+        "help": "Distancia de cada borde al centro."
+      },
+      {
+        "id": "cols",
+        "label": "Repetir en X",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Columnas"
+      },
+      {
+        "id": "px",
+        "label": "Paso X",
+        "value": 15,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "PasoX",
+        "help": "Distancia entre centros."
+      },
+      {
+        "id": "rows",
+        "label": "Repetir en Y",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Filas"
+      },
+      {
+        "id": "py",
+        "label": "Paso Y",
+        "value": 15,
+        "min": 0.8,
+        "max": 240,
+        "step": 0.1,
+        "alias": "PasoY",
+        "help": "Distancia entre centros."
+      }
+    ],
+    "Texto": [
+      {
+        "id": "face",
+        "label": "Cara",
+        "value": "Superior",
+        "choices": [
+          "Superior",
+          "Frontal",
+          "Trasera",
+          "Izquierda",
+          "Derecha",
+          "Lado 1",
+          "Lado 2",
+          "Lado 3",
+          "Lado 4",
+          "Lado 5",
+          "Lado 6",
+          "Ala horizontal",
+          "Ala vertical",
+          "Suelo"
+        ]
+      },
+      {
+        "id": "text",
+        "label": "Texto",
+        "value": "Texto",
+        "alias": "Texto",
+        "help": "De 1 a 12 letras, cifras, espacios o guiones."
+      },
+      {
+        "id": "size",
+        "label": "Tamaño de letra",
+        "value": 10,
+        "min": 3,
+        "max": 100,
+        "step": 0.1,
+        "alias": "Tamano"
+      },
+      {
+        "id": "mode",
+        "label": "Acabado",
+        "value": "En relieve",
+        "choices": [
+          "En relieve",
+          "Grabado"
+        ]
+      },
+      {
+        "id": "carve",
+        "label": "Altura o profundidad",
+        "value": 0.8,
+        "min": 0.2,
+        "max": 20,
+        "step": 0.1,
+        "alias": "Relieve"
       },
       {
         "id": "place",

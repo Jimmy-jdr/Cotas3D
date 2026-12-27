@@ -1,5 +1,6 @@
-import {makeBox,makeCylinder,makeCompound,sketchCircle,draw,getOC} from "replicad";
-import {aberturas,centros,numeros,operacion,titulo} from "./libre.js";
+import {makeBox,makeCylinder,makeCompound,sketchCircle,draw,drawRectangle,sketchText,getOC,Plane} from "replicad";
+import {aberturas,caraDe,centros,enPieza,numeros,operacion,sobresale,titulo} from "./libre.js";
+import {medidaTexto} from "./letras-caja.js";
 function solidos(shape){
  const oc=getOC(),e=new oc.TopExp_Explorer(shape.wrapped,oc.TopAbs_ShapeEnum.TopAbs_SOLID,oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
  let n=0;
@@ -17,42 +18,67 @@ function ranura(w,l){
  const r=Math.min(w,l)/2,m=Math.abs(w-l)/2,p=(a,b)=>w>l?[a,b]:[-b,a];
  return draw(p(-m,-r)).lineTo(p(m,-r)).threePointsArcTo(p(m,r),p(m+r,0)).lineTo(p(-m,r)).threePointsArcTo(p(-m,-r),p(-m-r,0)).close();
 }
-function herramientas(v,o){
- const h=v.height,ciego=o.end==="Ciego",z=ciego?h-o.depth:-1,alto=h+1-z;
- if(o.type==="Rejilla"){
-  const [[cx,cy]]=centros(v,o);
-  return aberturas(o).map(a=>a.r?makeCylinder(a.r,alto,[cx+a.x,cy+a.y,z]):makeBox([cx+a.x-a.w/2,cy+a.y-a.l/2,z],[cx+a.x+a.w/2,cy+a.y+a.l/2,h+1]));
+// Lo que se añade y lo que se quita con una operación. Cada forma mide justo lo que atraviesa: así no toca lo que
+// haya al otro lado ni en la cara de al lado.
+function formas(v,o){
+ const c=caraDe(v,o),hondo=o.end==="Ciego"?o.depth:c.fondo;
+ const cilindro=(r,x,y,z,alto)=>makeCylinder(r,alto,enPieza(c,x,y,z),c.n);
+ const prisma=(dibujo,x,y,z,alto)=>dibujo.sketchOnPlane(new Plane(enPieza(c,x,y,z),c.u,c.n)).extrude(alto);
+ const lista=centros(v,o);
+ if(o.type==="Taladro"){
+  const quita=[lista.map(([x,y])=>cilindro(o.d/2,x,y,-hondo,hondo))];
+  // El cono comparte cara con su taladro: se corta aparte.
+  if(o.seat==="Avellanado")quita.push(lista.map(([x,y])=>sketchCircle(o.d/2,{plane:new Plane(enPieza(c,x,y,(o.d-o.sink)/2),c.u,c.n)})
+   .loftWith(sketchCircle(o.sink/2,{plane:new Plane(enPieza(c,x,y),c.u,c.n)}),{ruled:true})));
+  return {quita};
  }
- return centros(v,o).flatMap(([x,y])=>{
-  if(o.type==="Taladro"){
-   const r=o.d/2,broca=makeCylinder(r,alto,[x,y,z]);
-   if(o.seat!=="Avellanado")return [broca];
-   const fondo=h-(o.sink-o.d)/2;
-   return [broca,sketchCircle(r,{origin:[x,y,fondo]}).loftWith(sketchCircle(o.sink/2,{origin:[x,y,h]}),{ruled:true})];
-  }
-  if(o.shape==="Rectos")return [makeBox([x-o.w/2,y-o.l/2,z],[x+o.w/2,y+o.l/2,h+1])];
-  if(Math.abs(o.w-o.l)<1e-9)return [makeCylinder(o.w/2,alto,[x,y,z])];
-  return [ranura(o.w,o.l).sketchOnPlane("XY",[x,y,z]).extrude(alto)];
- });
+ if(o.type==="Rejilla"){
+  const [[cx,cy]]=lista;
+  return {quita:[aberturas(o).map(a=>a.r?cilindro(a.r,cx+a.x,cy+a.y,-hondo,hondo):prisma(drawRectangle(a.w,a.l),cx+a.x,cy+a.y,-hondo,hondo))]};
+ }
+ if(o.type==="Texto"){
+  const {cx,cy}=medidaTexto(o.text,o.size),[[x,y]]=lista,fuera=sobresale(o);
+  // El texto se centra moviendo su plano: con startX, replicad coloca mal las letras.
+  const letras=[sketchText(o.text,{fontSize:o.size},{plane:new Plane(enPieza(c,x-cx,y-cy,fuera?0:-o.carve),c.u,c.n)}).extrude(o.carve)];
+  return fuera?{pone:letras}:{quita:[letras]};
+ }
+ if(o.type==="Saliente"){
+  const pone=lista.map(([x,y])=>o.form==="Cilíndrico"?cilindro(o.d/2,x,y,0,o.rise):prisma(drawRectangle(o.w,o.l),x,y,0,o.rise));
+  const baja=o.end==="Ciego"?o.depth:o.rise+c.fondo;
+  return {pone,quita:o.bore==="Con taladro"?[lista.map(([x,y])=>cilindro(o.bd/2,x,y,o.rise-baja,baja))]:[]};
+ }
+ return {quita:[lista.map(([x,y])=>o.shape==="Redondeados"&&Math.abs(o.w-o.l)<1e-9?cilindro(o.w/2,x,y,-hondo,hondo):
+  prisma(o.shape==="Rectos"?drawRectangle(o.w,o.l):ranura(o.w,o.l),x,y,-hondo,hondo))]};
+}
+const junta=lista=>lista.length>1?makeCompound(lista):lista[0];
+function base(v){
+ const h=v.height;
+ if(v.base==="Cilindro")return makeCylinder(v.outer/2,h);
+ if(v.base==="Hexágono"){
+  // Dos lados quedan de frente, como «Lado 1» y «Lado 4» en la tabla de caras.
+  const r=v.flat/Math.sqrt(3),m=v.flat/2;
+  return draw([r,0]).lineTo([r/2,m]).lineTo([-r/2,m]).lineTo([-r,0]).lineTo([-r/2,-m]).lineTo([r/2,-m]).close().sketchOnPlane("XY").extrude(h);
+ }
+ if(v.base==="Perfil en L")return draw([0,0]).lineTo([v.width,0]).lineTo([v.width,h]).lineTo([v.width-v.wall,h]).lineTo([v.width-v.wall,v.wall]).lineTo([0,v.wall]).close()
+  .sketchOnPlane(new Plane([0,0,0],[0,1,0],[1,0,0])).extrude(v.length);
+ return makeBox([0,0,0],[v.length,v.width,h]);
 }
 export function libreCad(v){
- const h=v.height;
- let s=v.base==="Placa"?makeBox([0,0,0],[v.length,v.width,h]):makeCylinder(v.outer/2,h);
+ const h=v.height,abre=v.base==="Perfil en L";
+ let s=base(v);
  const borde=(clave,nombre,filtro)=>{
   if(!v[clave]||v[clave]==="Sin borde")return;
   s=paso(nombre,()=>v[clave]==="Redondeo"?s.fillet(v[clave+"R"],filtro):s.chamfer(v[clave+"R"],filtro));
  };
- borde("corner","Esquinas",e=>e.inDirection("Z"));
+ borde("inner","Ángulo interior",e=>e.inDirection("X").inBox([-1,v.width-v.wall-.01,v.wall-.01],[v.length+1,v.width-v.wall+.01,v.wall+.01]));
+ if(abre)borde("corner","Puntas de las alas",e=>e.either([f=>f.inDirection("Z").inBox([-1,-.01,-1],[v.length+1,.01,h]),f=>f.inDirection("Y").inBox([-1,0,h-.01],[v.length+1,v.width+1,h+.01])]));
+ else borde("corner","Esquinas",e=>e.inDirection("Z"));
  borde("top","Borde superior",e=>e.inPlane("XY",h));
  borde("bottom","Borde inferior",e=>e.inPlane("XY",0));
+ if(v.base==="Caja abierta")s=paso("Hueco de la caja",()=>s.cut(makeBox([v.wall,v.wall,v.floor],[v.length-v.wall,v.width-v.wall,h])));
  for(const n of numeros(v)){
-  const o=operacion(v,n);
-  s=paso(titulo(v,n),()=>{
-   const partes=herramientas(v,o);
-   // El cono comparte cara con su taladro: se corta aparte.
-   if(o.seat==="Avellanado")return s.cut(makeCompound(partes.filter((_,i)=>i%2===0))).cut(makeCompound(partes.filter((_,i)=>i%2===1)));
-   return s.cut(partes.length>1?makeCompound(partes):partes[0]);
-  });
+  const {pone,quita=[]}=formas(v,operacion(v,n));
+  s=paso(titulo(v,n),()=>quita.reduce((r,lista)=>r.cut(junta(lista)),pone?s.fuse(junta(pone)):s));
  }
  return [{name:"Pieza nueva",shape:s}];
 }

@@ -83,6 +83,27 @@ with tempfile.TemporaryDirectory() as CARPETA:
     p = Pieza(); p.doc.removeObject("Base"); rechaza(p.leer, "base", "Ctrl+Z"); p.cerrar()
     print("Borrar en el árbol: Taller recibe la pieza sin esa operación.", flush=True)
 
+    # Lo mismo en las demás bases y caras: salientes, su taladro, textos, bordes y repeticiones.
+    base = lambda b, **c: {"base": b, **{x["id"]: x["value"] for x in libre.CATALOGO["bases"][b]}, **c}
+    CAJA = {**base("Caja abierta", corner="Redondeo", cornerR=3), **op(1, "Saliente", face="Suelo", form="Cilíndrico", bore="Con taladro", place="En las esquinas", margin=9),
+            **op(2, "Texto", face="Frontal"), **op(3, "Hueco", face="Izquierda", w=8, l=5, cols=2, px=12)}
+    p = Pieza(CAJA); p.exacta(CAJA); p.borrar("Texto"); p.exacta(sin(CAJA, 2)); p.enviar({**p.v, "height": 34, "wall": 3}); p.exacta({**sin(CAJA, 2), "height": 34, "wall": 3})
+    p.borrar("PatronColumnas"); p.exacta({**sin(CAJA, 2), "height": 34, "wall": 3, "op3_cols": 1, "op3_place": "Desde los bordes", "op3_x": 19, "op3_y": 17})
+    p.borrar("Borde"); assert p.v["corner"] == "Sin borde"; p.cerrar()
+    maciza = {**CAJA, "op1_bore": "Macizo"}
+    p = Pieza(CAJA); p.borrar("Corte"); p.exacta(maciza); p.enviar({**p.v, "op1_d": 9, "length": 90}); p.exacta({**maciza, "op1_d": 9, "length": 90}); p.enviar({**p.v, "op1_bore": "Con taladro"}); p.leer(); p.cerrar()
+    DOBLE = {**CAJA, **op(1, "Saliente", face="Suelo", form="Cilíndrico", bore="Con taladro", cols=2, px=20)}
+    p = Pieza(DOBLE); p.borrar("Corte"); p.exacta({**DOBLE, "op1_bore": "Macizo"}); p.borrar("PatronColumnas"); p.exacta({**DOBLE, "op1_bore": "Macizo", "op1_cols": 1, "op1_place": "Desde los bordes", "op1_x": 30, "op1_y": 25}); p.cerrar()
+    p = Pieza(CAJA); p.borrar("Saliente"); p.exacta(sin(CAJA, 1)); p.enviar({**p.v, "width": 60}); p.exacta({**sin(CAJA, 1), "width": 60}); p.cerrar()
+    p = Pieza(CAJA); p.doc.removeObject("Hueco"); rechaza(p.leer, "hueco de la caja", "Ctrl+Z"); p.cerrar()
+    PERFIL = {**base("Perfil en L", inner="Redondeo", innerR=3, corner="Chaflán", cornerR=4), **op(1, "Taladro", face="Ala vertical", cols=2, px=30), **op(2, "Texto", face="Ala horizontal", mode="Grabado")}
+    p = Pieza(PERFIL); p.borrar("Borde"); p.exacta({**PERFIL, "inner": "Sin borde"}); p.borrar("Texto"); p.exacta({**sin(PERFIL, 2), "inner": "Sin borde"})
+    p.doc.Centros.addGeometry(Part.Circle(V(15, 8, 0), V(0, 0, 1), 1), False); p.leer(); assert p.m["operaciones_modificadas"] == ["Taladro 1 · repetición"]
+    p.enviar({**p.v, "height": 48}); assert p.m["operaciones_modificadas"] and round(p.m["envolvente_mm"][2], 3) == 48; p.cerrar()
+    TUERCA = {**base("Hexágono", top="Chaflán"), **op(1, "Saliente", face="Lado 2", w=8, l=5), **op(2, "Taladro", face="Superior", d=16)}
+    p = Pieza(TUERCA); p.borrar("Taladro"); p.exacta(sin(TUERCA, 2)); p.borrar("Saliente"); p.exacta(sin(sin(TUERCA, 2), 1)); p.enviar(CAJA); p.exacta(CAJA); p.cerrar()
+    print("Borrar en las bases, caras y operaciones nuevas.", flush=True)
+
     # Un croquis cambiado a mano se conserva, manda en las medidas y admite cambios de cotas.
     p = Pieza(); vol = p.m["volumen_mm3"]; p.doc.Perfil.addGeometry(Part.Circle(V(40, 38, 0), V(0, 0, 1), 2), False); p.leer()
     assert p.v == libre.validar(PIEZA) and p.m["operaciones_modificadas"] == ["Base · Placa"] and p.m["volumen_mm3"] < vol - 50, p.m

@@ -1,6 +1,6 @@
 # «Pieza nueva»: diseño
 
-27 de diciembre de 2026. **Aprobado.** Etapa 1 hecha en la rama `pieza-nueva`, sin publicar.
+27 de diciembre de 2026. **Aprobado.** Etapas 1 y 2 hechas en la rama `pieza-nueva`, sin publicar.
 
 ## Para qué
 
@@ -103,3 +103,22 @@ Cada etapa termina con sus pruebas pasadas. Todo se hace en la rama `pieza-nueva
 - **Cambios.** Si solo cambian cotas, el banco recalcula. Si cambia una opción o la lista, rehace desde el primer paso distinto y deja lo del alumno al final.
 - **Tiempos en FreeCAD.** Una pieza normal, de 1 a 3 s. La más cargada, con 20 operaciones, unos 8 s en 26.3 y 12 s en 1.1.3.
 - **Claude.** Por ahora solo mide estas piezas; cambiarlas llega en la etapa 3.
+
+## Objetivo ampliado (27 de diciembre)
+
+La pieza se diseña deprisa en el Taller. Si está bien, se exporta y se imprime. Si hay que añadir o quitar algo, se cambia en el árbol de FreeCAD, sin limitarse a unas cotas.
+
+- **El árbol también decide.** Borrar una operación, un borde o una repetición la quita en el Taller. Borrar solo el taladro de un saliente lo deja macizo. La base y el hueco de la caja no se pueden borrar: el aviso pide Ctrl+Z.
+- **Lo cambiado a mano se conserva.** Un croquis editado, una operación suprimida o una propia intercalada siguen ahí al cambiar otras cotas. El Taller avisa de que esos cambios solo están en FreeCAD.
+- **Imprimir.** Desde el Taller, en 3MF o STL, como siempre. Si la pieza tiene cambios que solo están en FreeCAD, se imprime desde allí con **Cotas3D → Exportar para imprimir**, que lo incluye todo.
+
+## Resultado de la etapa 2
+
+- **Bases:** hexágono, perfil en L y caja abierta. **Operaciones:** saliente, con taladro o macizo, y texto en relieve o grabado. Todas se colocan en la cara que se elija.
+- **Una sola tabla de caras** en `js/libre.js`, que el banco lee de `libre.json`. Cada cara lleva su origen, sus ejes y su rectángulo como sumas de cotas; de ahí salen las expresiones de FreeCAD.
+- **Cambiar de base o de cara** recoloca las operaciones donde quepan. El formulario se dibuja de nuevo con sus valores y ayudas.
+- **Textos.** El ancho sale de `js/letras-caja.js`, que genera `scripts/letras.mjs` con la misma letra del llavero. Así las reglas saben si cabe sin construirlo.
+- **Límites nuevos.** Dos operaciones de una cara no se pisan si una de ellas añade material. Con esquinas redondeadas, el chaflán superior o inferior queda 0,1 mm por debajo del radio: iguales, no se construye en ninguno de los dos motores.
+- **Perfil en L con redondeo y chaflán,** la duda de las pruebas previas: el redondeo va en el ángulo interior y el chaflán en las puntas de las alas. No se tocan y se construyen los dos.
+- **Cada cota, en la hoja.** `pruebas/pieza-nueva-cotas.py` cambia a mano todas las cotas y opciones en las cinco bases y compara el sólido con el esperado.
+- **Sin control para ordenar.** Las operaciones se añaden, editan y quitan. El orden no cambia el resultado, porque no se permite que se pisen las que añaden material.

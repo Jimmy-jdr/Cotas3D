@@ -53,6 +53,17 @@ def rechaza(hacer, *textos):
 
 
 with tempfile.TemporaryDirectory() as carpeta:
+    # Cada base sola, sin operaciones: tal como viene, con todos sus bordes y otra vez sin ellos.
+    for nombre, cotas in libre.CATALOGO["bases"].items():
+        sola = {"base": nombre, **{p["id"]: p["value"] for p in cotas}}
+        bordes = {**sola, **{p["id"]: "Chaflán" for p in cotas if "choices" in p}}
+        b = Banco(carpeta)
+        for v in (sola, bordes, sola):
+            b.enviar(v); libre.verificar(b.doc.Cuerpo.Shape, v); assert "error" not in b.orden("medir")
+        App.closeDocument(b.doc.Name)
+        b = Banco(carpeta); b.enviar(bordes); libre.verificar(b.doc.Cuerpo.Shape, bordes); App.closeDocument(b.doc.Name)
+    print("Las bases, sin operaciones.", flush=True)
+
     # La hoja se lee bien y manda: cambiarla a mano recalcula la pieza y se adopta.
     b = Banco(carpeta); e = b.enviar(PIEZA); doc = b.doc; h = doc.Parametros
     assert e["valores_taller"] == libre.validar(PIEZA), e["valores_taller"]

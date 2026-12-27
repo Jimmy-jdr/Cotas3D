@@ -158,7 +158,7 @@ def aplicar(doc,tipo,v,historial,pila,orden):
         antes=json.loads(h.ContratoCotas)
         if tipo=="libre":
             from . import libre
-            libre.podar(doc)
+            previas=libre.podar(doc,antes)
         rotas={o.Name for o in receta.rotas(doc)}
         cuerpos=receta.cuerpos(doc)
         ajenas=[o for body in cuerpos for o in receta.propias(doc,body)]
@@ -170,7 +170,7 @@ def aplicar(doc,tipo,v,historial,pila,orden):
                 libre.ordenar_hoja(h,v);h.recompute()
                 libre.actualizar_hoja(h,libre.leer_hoja(h),v) # Lo que se ha borrado en el árbol sigue en la hoja.
             h.recompute()
-            libre.actualizar(doc,antes,v,ajenas)
+            libre.actualizar(doc,previas,v,ajenas)
             libre.limpiar_hoja(h,v)
             rehacer=False
         elif tipo in AMPLIADAS and cuerpos:

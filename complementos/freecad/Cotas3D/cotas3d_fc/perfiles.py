@@ -57,6 +57,9 @@ def _inscripcion(texto,tamano):
     ancho,alto=medida(texto,tamano)
     return caras([texto],tamano,[(10+ancho/2,max(alto+6,12)/2)])
 
+def _texto(texto,tamano):
+    return caras([texto],tamano,[(0,0)])
+
 def _rejilla(ancho,largo,dibujo,sentido,abertura,separacion):
     from .libre import rejilla
     return rejilla(ancho,largo,dibujo,sentido,abertura,separacion)
@@ -70,6 +73,7 @@ def _celda(clave):
 PERFILES={
     "rotulos":("Rotulos",_rotulos,{"textos":"App::PropertyStringList","tamano":"App::PropertyLength","centros":"App::PropertyVectorList"}),
     "inscripcion":(INSCRIPCION,_inscripcion,{"texto":"App::PropertyString","tamano":"App::PropertyLength"}),
+    "texto":("Texto",_texto,{"texto":"App::PropertyString","tamano":"App::PropertyLength"}),
     "dentado":("Dentado",_dentado,{"modulo":"App::PropertyLength","dientes":"App::PropertyInteger","presion":"App::PropertyString","juego":"App::PropertyLength"}),
     "rejilla":("Aberturas",_rejilla,{"ancho":"App::PropertyLength","largo":"App::PropertyLength","dibujo":"App::PropertyString","sentido":"App::PropertyString","abertura":"App::PropertyLength","separacion":"App::PropertyLength"}),
     "eje_d":("EjeEnD",_eje_d,{"diametro":"App::PropertyLength","rebaje":"App::PropertyLength"}),

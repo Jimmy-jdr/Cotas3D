@@ -1,23 +1,12 @@
-import {CATALOGO,NOMBRES,anadir,avisosLibre,cambiarBase,centros,descripcion,interviene,numeros,operacion,parametros,quitar,titulo} from "./libre.js";
+import {CATALOGO,NOMBRES,anadir,avisosLibre,cambiarBase,cambiarCara,contornos,descripcion,interviene,numeros,parametros,quitar,titulo} from "./libre.js";
 const el=(tag,texto,clase)=>{const n=document.createElement(tag);if(texto)n.textContent=texto;if(clase)n.className=clase;return n};
-// Contornos en la cara superior de la operación n, para señalarla en la vista 3D.
-export function contornosDe(v,n){
- if(!numeros(v).includes(n))return [];
- const o=operacion(v,n);
- return centros(v,o).map(([x,y])=>{
-  if(o.type!=="Taladro"&&o.shape!=="Redondeados")return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*o.w/2,y+b*o.l/2]);
-  const w=o.type==="Taladro"?(o.seat==="Avellanado"?o.sink:o.d):o.w,l=o.type==="Taladro"?w:o.l,r=Math.min(w,l)/2;
-  return Array.from({length:48},(_,k)=>{const a=2*Math.PI*(k+.5)/48,c=Math.cos(a),s=Math.sin(a);
-   return [x+r*c+Math.sign(c)*(w/2-r),y+r*s+Math.sign(s)*(l/2-r)]});
- });
-}
 export function panelLibre({host,getState,commit,field,marcar,avisar}){
  let abierta=null,anterior="";
  const descripciones=new Map();
  const boton=(texto,etiqueta,fn)=>{const b=el("button",texto);b.type="button";if(etiqueta)b.setAttribute("aria-label",etiqueta);b.onclick=fn;return b};
  const campo=(destino,p)=>field(destino,{...p,label:(p.corto||p.label)+(typeof p.value==="number"&&p.step!==1?" (mm)":"")},getState().values[p.id],
-  (s,x)=>{if(p.id==="base")s.values=cambiarBase(s.values,x);else s.values[p.id]=x});
- function señalar(){marcar(abierta===null?[]:contornosDe(getState().values,abierta),getState().values.height)}
+  (s,x)=>{if(p.id==="base")s.values=cambiarBase(s.values,x);else if(p.id.endsWith("_face"))s.values=cambiarCara(s.values,p.n,x);else s.values[p.id]=x});
+ function señalar(){marcar(abierta===null?[]:contornos(getState().values,abierta))}
  function actualizar(){
   const s=getState();
   for(const [n,nodo] of descripciones)if(numeros(s.values).includes(n))nodo.textContent=descripcion(s.values,n);
@@ -30,7 +19,7 @@ export function panelLibre({host,getState,commit,field,marcar,avisar}){
   try{
    const {values,n}=anadir(s.values,tipo,s.ultima_operacion),previa=abierta;abierta=n;
    if(!commit({...s,values,ultima_operacion:n})){abierta=previa;return}
-   avisar(titulo(values,n)+": en el centro de la cara. Ajusta sus cotas.");
+   avisar(titulo(values,n)+": "+descripcion(values,n)+". Ajusta sus cotas.");
    const nodo=host.querySelector('[data-operacion="'+n+'"]');nodo?.scrollIntoView({block:"nearest"});nodo?.querySelector("input,select")?.focus({preventScroll:true});
   }catch(e){avisar(e.message)}
  }
@@ -39,7 +28,7 @@ export function panelLibre({host,getState,commit,field,marcar,avisar}){
   if(!numeros(v).includes(abierta))abierta=null;
   host.replaceChildren();descripciones.clear();
   const grupo=(texto,ids)=>{const f=el("fieldset","","grupo-libre");f.append(el("legend",texto));host.append(f);for(const p of lista.filter(p=>ids(p)&&usada(p)))campo(f,p);return f};
-  const borde=p=>/^(corner|top|bottom)R?$/.test(p.id);
+  const borde=p=>/^(inner|corner|top|bottom)R?$/.test(p.id);
   grupo("Base",p=>!p.n&&!/^op/.test(p.id)&&!borde(p));
   grupo("Bordes",borde);
   const f=grupo("Operaciones",()=>false),ol=el("ol","","operaciones");

@@ -94,8 +94,9 @@ export function sheet(project,state,opt){
  if(id==="garita")notes.push("Tres pasos Ø"+fmt(v.rod)+" mm a 120° sobre círculo Ø"+fmt(v.dia-23)+" mm.","Conjunto: "+v.count+" platos intermedios · paso vertical "+fmt(v.spacing)+" mm.");
  if(id==="carril")notes.push("Carril medido "+fmt(v.rail)+" mm · ala "+fmt(v.lip)+" mm.","Holgura por lado "+fmt(v.gap)+" mm · solape del diente "+fmt(v.catch)+" mm.");
  if(id==="libre"){
- const bordes=[["corner","esquinas"],["top","borde superior"],["bottom","borde inferior"]].filter(([k])=>v[k]&&v[k]!=="Sin borde").map(([k,t])=>v[k].toLowerCase()+" de "+fmt(v[k+"R"])+" mm en "+t);
- const lineas=[...(bordes.length?["Bordes: "+bordes.join("; ")+"."]:[]),...numeros(v).map(n=>titulo(v,n)+": "+descripcion(v,n)+".")];
+ const bordes=[["inner","ángulo interior"],["corner",v.base==="Perfil en L"?"puntas de las alas":"esquinas"],["top","borde superior"],["bottom","borde inferior"]].filter(([k])=>v[k]&&v[k]!=="Sin borde").map(([k,t])=>v[k].toLowerCase()+" de "+fmt(v[k+"R"])+" mm en "+t);
+ const espesores=v.wall===undefined?[]:["Espesor "+fmt(v.wall)+" mm"+(v.floor===undefined?"":" · suelo "+fmt(v.floor)+" mm")+"."];
+ const lineas=[...espesores,...(bordes.length?["Bordes: "+bordes.join("; ")+"."]:[]),...numeros(v).map(n=>titulo(v,n)+": "+descripcion(v,n)+".")];
  notes.push(...(lineas.length>4?[...lineas.slice(0,3),"Hay "+(lineas.length-3)+" operaciones más, con todas sus cotas en la ficha técnica."]:lineas));
  }
  if(id==="viga")notes.push("Sección rectangular constante.");

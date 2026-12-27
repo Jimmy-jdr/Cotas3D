@@ -121,8 +121,9 @@ const PRUEBAS = [
   ["pruebas/letras-taller.py", "freecad", "El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente.", "Necesita Node.js 22 para la referencia."],
   ["pruebas/fase2-piloto.py", "freecad", "Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0.", "Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida."],
   ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
-  ["pruebas/pieza-nueva.py", "freecad", "«Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 65 construidos y cambiados con el mismo volumen.", "Necesita Node.js 22 para la referencia."],
+  ["pruebas/pieza-nueva.py", "freecad", "«Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen.", "Necesita Node.js 22 para la referencia."],
   ["pruebas/pieza-nueva-uso.py", "freecad", "«Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON."],
+  ["pruebas/pieza-nueva-cotas.py", "freecad", "«Pieza nueva»: cada cota y cada opción cambiadas a mano en la hoja, en las cinco bases, con el resultado del Taller.", "Admite nombres de base para ejecutarla por partes."],
   ["pruebas/pieza-nueva-arbol.py", "freecad", "«Pieza nueva» cambiada en el árbol: borrar, suprimir, editar croquis, intercalar operaciones y exportar para imprimir."],
   // --- Solo Windows ---
   ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],

@@ -35,7 +35,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  assert.equal(await p.locator("#pieceName").textContent(),"Pieza nueva");await foto("1-inicio");
  await poner("corner","Redondeo");await poner("cornerR",6);await poner("top","Chaflán");await ver("80 × 50 × 5 mm");
  await p.getByRole("button",{name:"Añadir taladro"}).click();
- assert.equal(await p.evaluate(()=>document.activeElement.id),"f-op1_d");
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"f-op1_face");
  await poner("op1_place","En las esquinas");
  assert.equal(await p.locator("#f-op1_x").count(),0);assert.equal(await p.locator("#f-op1_margin").count(),1);
  // Una cota que no cabe avisa en su campo y no toca la pieza.
@@ -67,6 +67,23 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  // Cambiar de base conserva las operaciones.
  await poner("base","Cilindro");await ver("50 × 50 × 5 mm");assert.equal((await diseño()).values.op1_place,"Centrado");
  assert.equal(await p.locator("#f-corner").count(),0);
+ // Las demás bases, con operaciones en otras caras, salientes y texto.
+ const anadir=nombre=>p.getByRole("button",{name:"Añadir "+nombre,exact:true}).click(),n=async()=>Math.max(...Object.keys((await diseño()).values).map(k=>+(/^op(\d+)_type$/.exec(k)?.[1]??0)));
+ await poner("base","Caja abierta");await ver("80 × 50 × 30 mm");assert.equal((await diseño()).values.op1_face,"Suelo");assert.equal(await p.locator("#f-top").count(),0);
+ await anadir("saliente");let k=await n();await poner("op"+k+"_bore","Con taladro");await poner("op"+k+"_place","En las esquinas");await poner("op"+k+"_form","Cilíndrico");
+ await anadir("texto");k=await n();await poner("op"+k+"_face","Frontal");await poner("op"+k+"_text","Lucía 3");await ver("80 × 50,8 × 30 mm");await foto("5-caja");
+ // Al cambiar de cara, los campos y sus ayudas son los de la cara nueva.
+ {const v=(await diseño()).values;for(const c of ["x","y"])if(await p.locator("#f-op"+k+"_"+c).count())assert.equal(Number(await p.locator("#f-op"+k+"_"+c).inputValue()),v["op"+k+"_"+c]);
+  assert.match(await p.locator("#hint-op"+k+"_y").textContent(),/cara inferior/)}
+ // Con el teclado, el foco sigue en la opción que se acaba de cambiar.
+ await p.locator("#f-op"+k+"_face").focus();await poner("op"+k+"_face","Trasera");assert.equal(await p.evaluate(()=>document.activeElement.id),"f-op"+k+"_face");await poner("op"+k+"_face","Frontal");
+ await p.locator("#f-op"+k+"_text").fill("¿?");assert.match(await p.locator("#error-op"+k+"_text").textContent(),/letras, cifras, espacios o guiones/);assert.equal((await diseño()).values["op"+k+"_text"],"Lucía 3");
+ await poner("op"+k+"_text","Lucía 3");await poner("op"+k+"_mode","Grabado");await ver("80 × 50 × 30 mm");
+ if(equipo==="movil"){await p.locator("#verVista").click();await p.waitForTimeout(300);await foto("6-caja-vista");await p.locator("#verCotas").click()}
+ {const b=p.locator('#exports [data-format="3MF"]');if(!await b.isVisible())await p.locator("#moreExports summary").click();const [d]=await Promise.all([p.waitForEvent("download"),b.click()]);assert.ok((await readFile(await d.path())).length>5000,"3MF de la caja")}
+ await poner("base","Perfil en L");await ver("80 × 50 × 40 mm");await poner("inner","Redondeo");await poner("innerR",5);await p.locator("[data-operacion=\"1\"] button").first().click();await poner("op1_face","Ala vertical");await ver("80 × 50 × 40 mm");await foto("7-perfil");
+ await poner("base","Hexágono");await p.waitForFunction(()=>/^46,19 × 40/.test(document.getElementById("envelope").textContent),null,{timeout:12000});await foto("8-hexagono");
+ {const [d]=await Promise.all([p.waitForEvent("download"),pulsar("ficha")]);assert.ok((await readFile(await d.path())).length>5000)}
  // El resto de la aplicación sigue funcionando con la pieza abierta y al volver a una plantilla.
  for(const area of await p.locator("nav button").all()){await area.click();await p.waitForTimeout(80)}
  await p.goto(origen);await p.locator("#cards .card",{hasText:"Placa perforada"}).click();await ver("45 × 30 × 4 mm");

@@ -1,6 +1,6 @@
 """«Pieza nueva»: el banco acepta y rechaza lo mismo que el Taller y construye la misma pieza al crearla y al cambiarla.
 Uso, con el Python de FreeCAD: python pruebas/pieza-nueva.py [CASOS.json]
-CASOS sale de pruebas/pieza-nueva-casos.mjs; sin él, se generan 65 diseños con Node.js."""
+CASOS sale de pruebas/pieza-nueva-casos.mjs; sin él, se generan 72 diseños con Node.js."""
 import copy, json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
@@ -14,7 +14,7 @@ from cotas3d_fc.conexion import Sesion
 if len(sys.argv) > 1:
     texto = Path(sys.argv[1]).read_text(encoding="utf-8")
 else:
-    texto = subprocess.run([os.environ.get("NODE", "node"), "pruebas/pieza-nueva-casos.mjs", "2", "13", "5", "1200"], cwd=RAIZ,
+    texto = subprocess.run([os.environ.get("NODE", "node"), "pruebas/pieza-nueva-casos.mjs", "2", "24", "3", "1200"], cwd=RAIZ,
                            stdout=subprocess.PIPE, check=True, encoding="utf-8").stdout
 datos = json.loads(texto)
 fallos = []

@@ -1833,7 +1833,27 @@
               "enum": [
                 "Taladro",
                 "Hueco",
-                "Rejilla"
+                "Rejilla",
+                "Saliente",
+                "Texto"
+              ]
+            },
+            "^op[1-9][0-9]{0,3}_face$": {
+              "enum": [
+                "Superior",
+                "Frontal",
+                "Trasera",
+                "Izquierda",
+                "Derecha",
+                "Lado 1",
+                "Lado 2",
+                "Lado 3",
+                "Lado 4",
+                "Lado 5",
+                "Lado 6",
+                "Ala horizontal",
+                "Ala vertical",
+                "Suelo"
               ]
             },
             "^op[1-9][0-9]{0,3}_d$": {
@@ -1850,7 +1870,7 @@
             "^op[1-9][0-9]{0,3}_depth$": {
               "type": "number",
               "minimum": 0.2,
-              "maximum": 150
+              "maximum": 250
             },
             "^op[1-9][0-9]{0,3}_seat$": {
               "enum": [
@@ -1953,6 +1973,53 @@
             "^op[1-9][0-9]{0,3}_bar$": {
               "type": "number",
               "minimum": 0.4,
+              "maximum": 20
+            },
+            "^op[1-9][0-9]{0,3}_form$": {
+              "enum": [
+                "Rectangular",
+                "Cilíndrico"
+              ]
+            },
+            "^op[1-9][0-9]{0,3}_rise$": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 150
+            },
+            "^op[1-9][0-9]{0,3}_bore$": {
+              "enum": [
+                "Macizo",
+                "Con taladro"
+              ]
+            },
+            "^op[1-9][0-9]{0,3}_bd$": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 150
+            },
+            "^op[1-9][0-9]{0,3}_text$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "not": {
+                "pattern": "^\\s*$"
+              }
+            },
+            "^op[1-9][0-9]{0,3}_size$": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 100
+            },
+            "^op[1-9][0-9]{0,3}_mode$": {
+              "enum": [
+                "En relieve",
+                "Grabado"
+              ]
+            },
+            "^op[1-9][0-9]{0,3}_carve$": {
+              "type": "number",
+              "minimum": 0.2,
               "maximum": 20
             }
           },
@@ -2120,6 +2187,258 @@
                 "height",
                 "top",
                 "topR",
+                "bottom",
+                "bottomR"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "base": {
+                  "const": "Hexágono"
+                },
+                "flat": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 250,
+                  "title": "Entre caras",
+                  "description": "Distancia entre dos lados opuestos. Unidad: mm",
+                  "default": 40
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0.6,
+                  "maximum": 150,
+                  "title": "Altura",
+                  "description": "Distancia entre la cara inferior y la superior. Unidad: mm",
+                  "default": 10
+                },
+                "top": {
+                  "enum": [
+                    "Sin borde",
+                    "Redondeo",
+                    "Chaflán"
+                  ],
+                  "title": "Borde superior",
+                  "description": "",
+                  "default": "Sin borde"
+                },
+                "topR": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 60,
+                  "title": "Borde superior · tamaño",
+                  "description": "Unidad: mm",
+                  "default": 1
+                },
+                "bottom": {
+                  "enum": [
+                    "Sin borde",
+                    "Redondeo",
+                    "Chaflán"
+                  ],
+                  "title": "Borde inferior",
+                  "description": "",
+                  "default": "Sin borde"
+                },
+                "bottomR": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 60,
+                  "title": "Borde inferior · tamaño",
+                  "description": "Unidad: mm",
+                  "default": 1
+                }
+              },
+              "required": [
+                "base",
+                "flat",
+                "height",
+                "top",
+                "topR",
+                "bottom",
+                "bottomR"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "base": {
+                  "const": "Perfil en L"
+                },
+                "length": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 250,
+                  "title": "Largo",
+                  "description": "Medida en X. Unidad: mm",
+                  "default": 60
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 250,
+                  "title": "Ala horizontal",
+                  "description": "Desde la cara trasera hasta el borde delantero. Unidad: mm",
+                  "default": 40
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 150,
+                  "title": "Ala vertical",
+                  "description": "Desde la cara inferior hasta arriba. Unidad: mm",
+                  "default": 40
+                },
+                "wall": {
+                  "type": "number",
+                  "minimum": 0.8,
+                  "maximum": 50,
+                  "title": "Espesor",
+                  "description": "Unidad: mm",
+                  "default": 4
+                },
+                "inner": {
+                  "enum": [
+                    "Sin borde",
+                    "Redondeo",
+                    "Chaflán"
+                  ],
+                  "title": "Ángulo interior",
+                  "description": "",
+                  "default": "Sin borde"
+                },
+                "innerR": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 60,
+                  "title": "Ángulo interior · tamaño",
+                  "description": "Unidad: mm",
+                  "default": 1
+                },
+                "corner": {
+                  "enum": [
+                    "Sin borde",
+                    "Redondeo",
+                    "Chaflán"
+                  ],
+                  "title": "Puntas de las alas",
+                  "description": "",
+                  "default": "Sin borde"
+                },
+                "cornerR": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 60,
+                  "title": "Puntas de las alas · tamaño",
+                  "description": "Unidad: mm",
+                  "default": 1
+                }
+              },
+              "required": [
+                "base",
+                "length",
+                "width",
+                "height",
+                "wall",
+                "inner",
+                "innerR",
+                "corner",
+                "cornerR"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "base": {
+                  "const": "Caja abierta"
+                },
+                "length": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 250,
+                  "title": "Largo",
+                  "description": "Medida en X. Unidad: mm",
+                  "default": 80
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 250,
+                  "title": "Ancho",
+                  "description": "Medida en Y. Unidad: mm",
+                  "default": 50
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 5,
+                  "maximum": 150,
+                  "title": "Altura",
+                  "description": "Distancia entre la cara inferior y la superior. Unidad: mm",
+                  "default": 30
+                },
+                "wall": {
+                  "type": "number",
+                  "minimum": 0.8,
+                  "maximum": 50,
+                  "title": "Espesor de las paredes",
+                  "description": "Unidad: mm",
+                  "default": 2
+                },
+                "floor": {
+                  "type": "number",
+                  "minimum": 0.8,
+                  "maximum": 50,
+                  "title": "Espesor del suelo",
+                  "description": "Unidad: mm",
+                  "default": 2
+                },
+                "corner": {
+                  "enum": [
+                    "Sin borde",
+                    "Redondeo",
+                    "Chaflán"
+                  ],
+                  "title": "Esquinas",
+                  "description": "",
+                  "default": "Sin borde"
+                },
+                "cornerR": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 60,
+                  "title": "Esquinas · tamaño",
+                  "description": "Unidad: mm",
+                  "default": 1
+                },
+                "bottom": {
+                  "enum": [
+                    "Sin borde",
+                    "Redondeo",
+                    "Chaflán"
+                  ],
+                  "title": "Borde inferior",
+                  "description": "",
+                  "default": "Sin borde"
+                },
+                "bottomR": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 60,
+                  "title": "Borde inferior · tamaño",
+                  "description": "Unidad: mm",
+                  "default": 1
+                }
+              },
+              "required": [
+                "base",
+                "length",
+                "width",
+                "height",
+                "wall",
+                "floor",
+                "corner",
+                "cornerR",
                 "bottom",
                 "bottomR"
               ]

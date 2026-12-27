@@ -32,7 +32,7 @@ export function validate(t,v){
      if(p.step===1&&!Number.isInteger(x))errorCota(p.id,p.label+" requiere un entero. Has indicado "+num(x)+".");
    }
    if(p.choices&&!p.choices.includes(x))errorCota(p.id,p.label+". Elige "+p.choices.join(" / ")+".");
-   if(p.id==="text"&&(typeof x!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/.test(x)||!x.trim()))errorCota("text","La inscripción admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible. Longitud introducida: "+(x?.length??0)+".");
+   if(/(^|_)text$/.test(p.id)&&(typeof x!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/.test(x)||!x.trim()))errorCota(p.id,t.id==="libre"?p.label+" admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible.":"La inscripción admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible. Longitud introducida: "+(x?.length??0)+".");
  }
  if(t.id==="libre")return validarLibre(v);
  validateLevelFour(t.id,v);
