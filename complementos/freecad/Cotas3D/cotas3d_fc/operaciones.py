@@ -1,9 +1,13 @@
 """Plan de operaciones en mm para piezas de varias secciones. Sólo expresiones del código."""
 import ast
+import json
+from functools import lru_cache
 import operator
 import math
 import re
 from .contrato import PARAM
+from .letras import medida
+from .perfiles import INSCRIPCION, SIN_UNIDAD, Ref, cara_calculada
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv}
 
@@ -18,9 +22,12 @@ class Cota:
                 return getattr(math,fn)(x),fn+'(('+e+') * (1 rad))'
             if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='max' and len(n.args)==2:
                 x,a=visitar(n.args[0]);y,b=visitar(n.args[1]);return max(x,y),f'(({a}+{b}+abs({a}-{b}))/2)'
+            if isinstance(n,ast.Name) and n.id in ('textoAncho','textoAlto'):
+                lado=n.id[5:]
+                return medida(v['text'],v['font'])[lado=='Alto'],"("+INSCRIPCION+"."+lado+" / (1 mm))"
             if isinstance(n,ast.Name):
                 clave='pass' if n.id=='paso_hilos' else n.id
-                return v[clave],"("+prefijo+PARAM[clave]+" / (1 mm))"
+                return v[clave],"("+prefijo+PARAM[clave]+(")" if clave in SIN_UNIDAD else " / (1 mm))")
             if isinstance(n,ast.UnaryOp) and isinstance(n.op,ast.USub):
                 x,e=visitar(n.operand);return -x,"(-"+e+")"
             if isinstance(n,ast.BinOp) and type(n.op) in OPS:
@@ -33,15 +40,31 @@ class Cota:
         self.variable=any(isinstance(n,ast.Name) for n in ast.walk(arbol))
 
 def plan(pieza,v):
+    """Operaciones de cada cuerpo en las coordenadas de la placa de impresión, como en el Taller."""
+    return [(nombre,ops) for nombre,ops,_ in _plan(pieza,v)]
+
+def plan_local(pieza,v):
+    """Las mismas operaciones respecto al origen de cada cuerpo, y las expresiones X e Y de ese origen.
+    Así lo que el alumno añade a una tapa se mueve con ella."""
+    return _plan(pieza,v,True)
+
+def _plan(pieza,v,local=False):
     partes=[]
     def parte(nombre):
-        seq=[];partes.append((nombre,seq));return seq
+        seq=[];partes.append((nombre,seq,('0','0')));return seq
+    def situar(x,y):
+        """Origen del último cuerpo. Devuelve lo que hay que sumar a sus coordenadas."""
+        partes[-1]=(*partes[-1][:2],(x,y))
+        return ('0','0') if local else (x,y)
     def caja(nombre,x,y,z,w,d,h,quitar=False):
         seq.append((nombre,quitar,'XY',z,h,[(x,y),(f'({x})+({w})',y),(f'({x})+({w})',f'({y})+({d})'),(x,f'({y})+({d})')],None))
     def cilindro(nombre,x,y,z,radio,h,quitar=False,plano='XY'):
         seq.append((nombre,quitar,plano,z,h,[(x,y)],radio))
     def prisma(nombre,plano,inicio,largo,puntos):
         seq.append((nombre,False,plano,inicio,largo,puntos,None))
+    def calculado(nombre,tipo,x,y,z,h,quitar=False,**datos):
+        """Extrusión de un perfil de perfiles.py colocado en (x, y)."""
+        seq.append((nombre,quitar,'CAL',z,h,[(x,y)],(tipo,datos)))
     if pieza=='corredera':
         seq=parte("Caja con guías")
         caja("Exterior",0,0,0,"length","width","height")
@@ -50,7 +73,8 @@ def plan(pieza,v):
         for y in ["wall/2","width-wall"]:
             caja("Guía",-0.1,y,"height-2*wall-gap","length-wall+0.1","wall/2+0.05","wall+2*gap",True)
         seq=parte("Tapa deslizante")
-        caja("Tapa","length+6",0,0,"length-wall-gap","width-wall-2*gap","wall")
+        dx,_=situar('length+6','0')
+        caja("Tapa",dx,0,0,"length-wall-gap","width-wall-2*gap","wall")
     elif pieza=='bisagra':
         r='(pin/2)';R='(pin/2+gap+wall)';libre='(height-2*(wall+gap))'
         seq=parte("Hoja con eje")
@@ -109,7 +133,7 @@ def plan(pieza,v):
             sep=f'(wall+{rad}-0.4)'
             for x in [sep,'length-'+sep]:
                 for y in [sep,'width-'+sep]:
-                    if tapa:cilindro('Paso de tornillo','length+12+'+x,y,-1,(dia+.4)/2,'wall+2',True)
+                    if tapa:cilindro('Paso de tornillo',dx+'+'+x,y,-1,(dia+.4)/2,'wall+2',True)
                     else:
                         cilindro('Pilar roscado',x,y,'wall',rad,'height-wall')
                         cilindro('Alojamiento',x,y,'height-'+prof,'('+piloto+')/2',prof+'+1',True)
@@ -127,7 +151,7 @@ def plan(pieza,v):
                 caja('Ranura',x+'-1.5','width/2',-1,3,5,'wall+2',True)
                 cilindro('Fondo de llave',x,'width/2+5',-1,1.5,'wall+2',True)
         seq=parte("Tapa")
-        dx='length+12'
+        dx,_=situar('length+12','0')
         caja('Tapa',dx,0,0,'length','width','wall')
         if v['closure']=='Labio':
             caja('Labio',dx+'+wall+gap','wall+gap','wall','length-2*(wall+gap)','width-2*(wall+gap)',2)
@@ -141,34 +165,34 @@ def plan(pieza,v):
         if v['vent']=='Ranuras':
             for i in [-4,0,4]:
                 caja('Ventilación',f'{dx}+length/2+({i})-1','width*.35',-1,2,'width*.3','wall+2',True)
+    elif pieza=='calibre':
+        seq=parte('Galga diametral')
+        caja('Placa',0,0,0,62,25,'height')
+        encajes=[((i+1)*.05,7+(i%5)*12,7+i//5*12) for i in range(10)]
+        for juego,x,y in encajes:
+            cilindro(f'Alojamiento Ø{5+juego:.2f}',x,y,-1,f'{(5+juego)/2:.4f}','height+2',True)
+        # Todos en un perfil: FreeCAD tarda diez veces más con una operación por texto.
+        calculado('Rótulos','rotulos',0,0,'height',.4,textos=[f'{juego:.2f}' for juego,_,_ in encajes],
+                  tamano=2.9,centros=[(x,round(y-4.6,4)) for _,x,y in encajes])
+        seq=parte('Pasador 5 mm')
+        dx,dy=situar('69','12')
+        cilindro('Pasador',dx,dy,0,2.5,'height+7')
+    elif pieza=='llavero':
+        seq=parte('Identificador')
+        fondo='max(textoAlto+6,12)'
+        caja('Placa',0,0,0,'textoAncho+14',fondo,'height')
+        cilindro('Anilla',4,fondo+'/2',-1,2,'height+2',True)
+        grabado=v['mode']=='Grabado'
+        calculado('Inscripción','inscripcion',0,0,'height-depth' if grabado else 'height','depth',grabado,texto=Ref('text'),tamano=Ref('font'))
     elif pieza=='engranaje':
-        import math
-        alpha=math.radians(float(v['pressure']))
-        for idx,clave in enumerate(('teeth','mate')):
-            z=int(v[clave]);seq=parte('Rueda' if idx else 'Piñón')
-            dx=f"module*{(v['teeth']+v['mate'])/2+2}+5" if idx else '0'
-            prim=z/2;rb=prim*math.cos(alpha);tip=prim+1;root=prim-1.25
-            start=max(rb,root)
-            pts=[]
-            def mitad(R):
-                t=math.acos(min(1,rb/R))
-                return math.pi/(2*z)+math.tan(alpha)-alpha-math.tan(t)+t
-            def polar(radius,angle,k=0):
-                a=f"({angle:.16g} + ({k})*lash/(module*{4*prim}))"
-                pts.append((f"({dx})+module*{radius:.16g}*cos({a})",f"module*{radius:.16g}*sin({a})"))
-            for i in range(z):
-                a=2*math.pi*i/z
-                polar(root,a-mitad(start),1)
-                for j in range(7):
-                    R=start+(tip-start)*(j/6)**1.5
-                    if j or root<start:polar(R,a-mitad(R),1)
-                polar(tip,a)
-                for j in reversed(range(7)):
-                    R=start+(tip-start)*(j/6)**1.5
-                    polar(R,a+mitad(R),-1)
-                if root<start:polar(root,a+mitad(start),-1)
-                polar(root,a+math.pi/z)
-            prisma('Perfil evolvente discretizado','XY',0,'height',pts)
+        for nombre,dientes in (('Piñón','teeth'),('Rueda','mate')):
+            seq=parte(nombre)
+            dx='0'
+            if nombre=='Rueda':dx,_=situar('module*((teeth+mate)/2+2)+5','0')
+            calculado('Dentado','dentado',dx,0,0,'height',modulo=Ref('module'),dientes=Ref(dientes),presion=Ref('pressure'),juego=Ref('lash'))
+            if v['key']=='Eje en D':
+                calculado('Alojamiento en D','eje_d',dx,0,-1,'height+2',True,diametro=Ref('shaft'),rebaje=Ref('keyD'))
+                continue
             cilindro('Alojamiento',dx,0,-1,'shaft/2','height+2',True)
             if v['key']=='Chavetero':
                 caja('Chavetero',dx,'-keyW/2',-1,'shaft/2+keyD','keyW','height+2',True)
@@ -181,6 +205,7 @@ def plan(pieza,v):
             seq=parte(nombre)
             x=f'({i%cols}*(dia+4))'
             y=f'({i//cols}*(dia+4))'
+            if i:x,y=situar(x,y)
             if i==0:
                 cilindro('Base',0,0,0,'dia/2-8','thick')
             else:
@@ -241,7 +266,7 @@ def plan(pieza,v):
         else:
             for y in ['-.2',D+'-wall-.2']:caja('Ventana de cierre',xx+'-3-gap',y,H+'-6.7-gap','6+2*gap','wall+.4','3.2+2*gap',True)
         seq=parte("Tapa superior ventilada")
-        dy='('+D+'+13)'
+        _,dy=situar('0','('+D+'+13)')
         caja('Tapa',0,dy,0,W,D,'wall')
         if v['fasten']=='M3 con insertos':
             for x in X:
@@ -267,7 +292,7 @@ def plan(pieza,v):
                         pts=[('0',b),(a,b+'/2'),(a,'-'+b+'/2'),('0','-'+b),('-'+a,'-'+b+'/2'),('-'+a,b+'/2')]
                         seq.append(('Rejilla hexagonal',True,'XY',-1,'wall+2',[(x+'+('+u+')',y+'+('+w+')') for u,w in pts],None))
         seq=parte("Tapa interior ESP32")
-        dy='(2*'+D+'+19)';inset='(wall+gap)'
+        _,dy=situar('0','(2*'+D+'+19)');inset='(wall+gap)'
         caja('Cubierta interior',inset,dy+'+'+inset,0,divide+'-wall-2*gap',D+'-2*'+inset,'wall')
         if v['fasten']=='M3 con insertos':
             cut=off+'+'+R+'+gap'
@@ -282,10 +307,11 @@ def plan(pieza,v):
         D=max(p['y']+p['component']['d' if p['turn']%180==0 else 'w'] for p in coloc)-miny
         H=max(p['component']['h'] for p in coloc)
         dim={'length':f'({W}+2*(wall+margin))','width':f'({D}+2*(wall+margin))','height':f'(wall+stand+{H}+headroom)'}
-        partes=plan('caja',dict(v,window=0,pcb='Sin postes'))
+        partes=_plan('caja',dict(v,window=0,pcb='Sin postes'),local)
         def sustituir(expr):
             return re.sub(r'\b(length|width|height)\b',lambda m:dim[m.group()],str(expr))
-        for _,ops in partes:
+        partes=[(nombre,ops,tuple(sustituir(x) for x in origen)) for nombre,ops,origen in partes]
+        for _,ops,_ in partes:
             for i,(titulo,corte,pl,z,h,pts,radio) in enumerate(ops):
                 ops[i]=(titulo,corte,pl,sustituir(z),sustituir(h),[(sustituir(x),sustituir(y)) for x,y in pts],None if radio is None else sustituir(radio))
         seq=partes[0][1]
@@ -307,7 +333,61 @@ def plan(pieza,v):
     return partes
 
 PLANOS={'XY':((1,0,0),(0,1,0),(0,0,1)),'XZ':((1,0,0),(0,0,1),(0,-1,0)),'YZ':((0,1,0),(0,0,1),(1,0,0))}
-AMPLIADAS={'escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
+AMPLIADAS={'llavero','calibre','escuadra','carril','bisagra','corredera','caja','engranaje','garita','termica','carcasa'}
+
+@lru_cache(maxsize=16)
+def _ejecutar(pieza,contenido):
+    import FreeCAD as App
+    import Part
+    from .medicion import envolvente, valida
+    v=json.loads(contenido)
+    resultado=[]
+    for nombre,ops in plan(pieza,v):
+        forma=None
+        for titulo,cortar,plano,z,altura,contorno,radio in ops:
+            def mm(x):return Cota(x,v,'').n
+            if plano=='REV':
+                x,y=map(mm,altura)
+                puntos=[App.Vector(x+mm(r),y,mm(z)) for r,z in contorno]
+                bloque=Part.Face(Part.makePolygon(puntos+puntos[:1])).revolve(App.Vector(x,y,0),App.Vector(0,0,1),360)
+                forma=bloque if forma is None else (forma.cut(bloque) if cortar else forma.fuse(bloque))
+                continue
+            if plano=='CAL':
+                bloque=cara_calculada(*radio,v).translated(App.Vector(*map(mm,(*contorno[0],z)))).extrude(App.Vector(0,0,mm(altura)))
+                if forma is None:forma=bloque;continue
+                forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
+                continue
+            if radio is None:
+                puntos=[App.Vector(mm(x),mm(y),0) for x,y in contorno]
+                cara=Part.Face(Part.makePolygon(puntos+puntos[:1]))
+            else:
+                x,y=contorno[0]
+                cara=Part.Face(Part.Wire(Part.makeCircle(mm(radio),App.Vector(mm(x),mm(y),0))))
+            u,w,n=[App.Vector(*vec) for vec in PLANOS[plano]]
+            # Pad y Pocket invertido crecen en el sentido de la normal del croquis.
+            bloque=cara.extrude(App.Vector(0,0,mm(altura)))
+            bloque.transformShape(App.Placement(n*mm(z),App.Rotation(u,w,n,'ZXY')).toMatrix())
+            if forma is None:
+                if cortar:raise ValueError("La receta empieza con un corte en "+titulo)
+                forma=bloque
+            else:
+                forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
+        forma=forma.removeSplitter()
+        if forma.isNull() or not valida(forma) or len(forma.Solids)!=1:
+            raise ValueError("Sólido de previsión incorrecto en "+nombre)
+        b=envolvente(forma)
+        resultado.append((nombre,forma.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
+    return tuple(resultado)
+
+def ejecutar_plan(pieza,v):
+    """Ejecuta la receta con sólidos de OpenCascade, sin croquis ni Node.js."""
+    return _ejecutar(pieza,json.dumps(v,sort_keys=True))
+
+def prevision(pieza,v):
+    partes=ejecutar_plan(pieza,v)
+    cajas=[caja for _,_,caja in partes]
+    return {"solidos":len(partes),"envolvente_mm":[max(c[i+3] for c in cajas)-min(c[i] for c in cajas) for i in range(3)],
+            "volumen_mm3":sum(vol for _,vol,_ in partes),"cuerpos_mm":[[c[i+3]-c[i] for i in range(3)] for c in cajas]}
 
 def contrastar(pieza,v,medidas):
     import json

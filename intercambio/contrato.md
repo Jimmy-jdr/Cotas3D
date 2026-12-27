@@ -41,8 +41,6 @@ El adaptador recibe id de plantilla, revisión, unidades, parámetros y fichas. 
 
 | CAD | Longitud para llamadas numéricas | Estrategia prevista |
 |---|---|---|
-| Autodesk Fusion, Diseño | cm = mm / 10 | Parámetros con unidades explícitas, bocetos restringidos e historial. Para un conjunto en un único F3D, componentes internos en diseño híbrido. |
-| SOLIDWORKS de escritorio | m = mm / 1000, salvo indicación específica de API | Variables globales, ecuaciones, operaciones y documentos de pieza referenciados por el ensamblaje. |
 | FreeCAD | mm en geometría; usar cantidades explícitas al asignar unidades | Hoja de parámetros con alias, expresiones de Sketcher y operaciones de Part Design. |
 
 Los ángulos de API que requieran radianes se obtienen multiplicando grados por π/180. Convertir también superficies y volúmenes con el factor elevado a 2 o 3. La matriz de aceptación contiene 19 plantillas × 3 programas. En 1.1.0 las 57 celdas están pendientes de implementación y ensayo nativo.
@@ -54,8 +52,6 @@ Para una plantilla nueva se declara un id estable con sus campos en el registro 
 ## Referencias
 
 - [JSON Schema 2020-12, especificación](https://json-schema.org/draft/2020-12)
-- [Autodesk, unidades internas de Fusion](https://help.autodesk.com/cloudhelp/ENU/Fusion-360-API/files/Units_UM.htm) y [tipos de diseño](https://help.autodesk.com/cloudhelp/ENU/Fusion-360-API/files/DesignIntent_UM.htm)
-- [SOLIDWORKS, unidades de la API](https://help.solidworks.com/2021/english/api/sldworksapiprogguide/Overview/Units.htm)
 - [FreeCAD, expresiones nativas](https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/Expressions.md)
 - [UNE-EN ISO 129-1:2019](https://tienda.aenor.com/p/norma-une-en-iso-129-1-2019-n0062750) y [modificación A1:2021](https://tienda.aenor.com/p/norma-une-en-iso-129-1-2019-a1-2021-n0065175), presentación de dimensiones y tolerancias. [ISO 1101:2017](https://www.iso.org/standard/66777.html), especificaciones geométricas. Los límites de comparación digital de esta entrega son criterios de ensayo del proyecto.
 

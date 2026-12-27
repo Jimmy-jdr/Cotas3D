@@ -9,6 +9,11 @@ function permisoNavegador(agente){
   if(/Safari\//.test(agente))return "En Safari, comprueba el banco en el mismo Mac y acepta la solicitud de acceso local si aparece.";
   return "Revisa los permisos del sitio en el navegador.";
 }
+// Lo que el alumno ha añadido en FreeCAD. Los bancos anteriores no lo declaran.
+export function textoPropias(medidas){
+  const propias=[...(medidas?.operaciones_propias||[]),...(medidas?.cuerpos_propios||[])];
+  return (propias.length?" · Se conserva lo añadido en FreeCAD: "+propias.join(", "):"")+(medidas?.aviso?" · "+medidas.aviso:"");
+}
 function compararVersion(a,b) {
   const partes=v=>String(v||"0").split(".").map(x=>parseInt(x,10)||0);
   const x=partes(a), y=partes(b);
@@ -306,7 +311,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           const diseno=JSON.parse(texto),ident=taller.identificar();
           const datos=await contrato("enviar",ident,{revision:taller.actual().revision_cad??null,diseno},controller.signal);
           if(taller.aceptar(ident,datos,diseno.values,false))
-            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.join(" × ")+" mm · Revisión "+datos.revision;
+            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.join(" × ")+" mm · Revisión "+datos.revision+textoPropias(datos.medidas);
           else salida.textContent="Pieza enviada. Se han conservado las ediciones posteriores del Taller.";
           return;
         }

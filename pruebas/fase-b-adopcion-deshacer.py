@@ -12,7 +12,7 @@ modelo=NS(valores_actuales=lambda doc,t:dict(actual))
 ident="9da8c69f-761c-4111-be21-a226d3a570ed"
 h=NS(PiezaId=ident,Cad="freecad",PlantillaContrato="placa",RevisionCotas="0",ContratoCotas=json.dumps(nom),HistorialCotas="[]",DeshacerCotas="[]",
      getCellFromAlias=lambda alias:next(k for k in nom if PARAM[k]==alias),set=lambda k,v:actual.update({k:float(v.split()[0])}))
-doc=NS(Parametros=h,Objects=[],Label="Ensayo",openTransaction=lambda n:None,commitTransaction=lambda:None,abortTransaction=lambda:None,recompute=lambda:None)
+doc=NS(Parametros=h,Objects=[],findObjects=lambda t:[],getObject=lambda n:h if n=="Parametros" else None,Label="Ensayo",openTransaction=lambda n:None,commitTransaction=lambda:None,abortTransaction=lambda:None,recompute=lambda:None)
 sys.modules.update({"FreeCAD":NS(listDocuments=lambda:{"placa":doc}),"Part":NS(),"cotas3d_fc.modelo":modelo})
 from cotas3d_fc import adaptador
 with tempfile.TemporaryDirectory() as tmp,patch.object(adaptador,"medir",side_effect=lambda d,v:adaptador.prevision(v)):

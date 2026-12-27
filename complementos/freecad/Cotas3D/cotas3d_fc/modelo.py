@@ -1,5 +1,5 @@
 """Recetas nativas para FreeCAD 1.1, en milímetros."""
-from .medicion import envolvente
+from .medicion import envolvente, valida
 from .operaciones import AMPLIADAS, contrastar
 import math
 import FreeCAD as App
@@ -119,23 +119,32 @@ def verificar(doc,pieza,v):
     if hasattr(doc.Cuerpo,"Hoja"):
         from .regenerador import verificar as verificar_modelo
         return verificar_modelo(doc.Cuerpo.Shape,pieza,v)["volumen_mm3"]
-    for obj in doc.Objects:
+    # Lo que añade el alumno no entra en esta comprobación; receta.completar informa de ello.
+    from . import receta
+    for obj in receta.vigiladas(doc):
         if "Invalid" in obj.State:
             raise ValueError("Error al recalcular "+obj.Label)
         if obj.TypeId=="Sketcher::SketchObject" and not obj.FullyConstrained:
             raise ValueError("Croquis sin definir por completo: "+obj.Label)
     if pieza in AMPLIADAS:
         medidas=[]
-        for body in doc.findObjects("PartDesign::Body"):
-            shape=body.Shape
-            if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1:
+        for body in receta.cuerpos(doc):
+            shape=receta.forma(doc,body)
+            if shape.isNull() or not valida(shape) or len(shape.Solids)!=1:
                 raise ValueError("Sólido incorrecto en "+body.Label)
             b=envolvente(shape)
             medidas.append((shape.Volume,(b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax)))
         contrastar(pieza,v,medidas)
+        from cotas3d_catalogo import NATIVAS
+        if pieza in NATIVAS:
+            # Sin Node.js, la referencia es la misma receta ejecutada con sólidos de OpenCascade.
+            from .operaciones import ejecutar_plan
+            for (vol,caja),(nombre,ref_vol,ref_caja) in zip(medidas,ejecutar_plan(pieza,v)):
+                if abs(vol-ref_vol)>max(.01,ref_vol*1e-5) or max(abs(x-y) for x,y in zip(caja,ref_caja))>.001:
+                    raise ValueError("Medidas fuera de tolerancia en "+nombre)
         return sum(m[0] for m in medidas)
-    shape=doc.Cuerpo.Shape
-    if shape.isNull() or len(shape.Solids)!=1 or not shape.isValid():
+    shape=receta.forma(doc,doc.Cuerpo)
+    if shape.isNull() or len(shape.Solids)!=1 or not valida(shape):
         raise ValueError("El cuerpo debe contener un sólido válido.")
     esperado=volumen(pieza,v)
     if abs(shape.Volume-esperado)>max(.01,esperado*1e-5):
@@ -195,8 +204,6 @@ def vaciar_organizador(doc,body,v,base):
 documentos_en_construccion = set()
 
 def importar(path,compartida=False):
-    from cotas3d_catalogo import REGENERABLES
-    from . import regenerador
     pieza,v=leer(path)
     doc=App.newDocument("Cotas3D")
     nombre = doc.Name
@@ -215,10 +222,6 @@ def importar(path,compartida=False):
             hoja.set(celda,str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave=="angle" else " mm")))
             hoja.setAlias(celda,PARAM[clave])
         doc.recompute()
-        if pieza in REGENERABLES and (compartida or pieza in ("llavero","calibre") or (pieza=="engranaje" and v["key"]=="Eje en D")):
-            obj=regenerador.construir(doc,pieza)
-            regenerador.verificar(obj.Shape,pieza,v)
-            return doc
         if pieza in AMPLIADAS:
             from .secciones import construir
             construir(doc,pieza,v)

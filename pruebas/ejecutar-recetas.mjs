@@ -11,6 +11,8 @@ if(process.env.COTAS_MODULO_ENSAYO){
  herramientas=await import('replicad');
  const {default:init}=await import('../vendor/replicad_single.js');
  oc=await init({wasmBinary:await readFile(new URL('../vendor/replicad_single.wasm',import.meta.url))});herramientas.setOC(oc);
+ const fuente=await readFile(new URL('../vendor/DejaVuSans.ttf',import.meta.url)),avisar=console.warn;console.warn=()=>{};
+ await herramientas.loadFont(fuente.buffer.slice(fuente.byteOffset,fuente.byteOffset+fuente.byteLength));console.warn=avisar;
 }
 const {draw,makeCylinder,measureVolume}=herramientas;
 for(const c of JSON.parse(await readFile(process.argv[2]))){
@@ -18,6 +20,15 @@ for(const c of JSON.parse(await readFile(process.argv[2]))){
  for(const [i,ops] of c.piezas.entries()){
   let body;
   for(const [titulo,cut,plane,z,h,pts,radio] of ops){
+   if(plane==='TXT'){
+    // Cada texto, centrado en su punto como hace el Taller (js/cad.js).
+    const [textos,fontSize]=radio;
+    textos.forEach((t,j)=>{
+     const s=herramientas.sketchText(t,{fontSize}).extrude(h),c=s.boundingBox.center,m=s.translate(pts[j][0]-c[0],pts[j][1]-c[1],z);
+     const old=body;body=cut?old.cut(m):old.fuse(m);old.delete();
+    });
+    continue;
+   }
    const normal={XY:[0,0,1],XZ:[0,-1,0],YZ:[1,0,0]}[plane];let s;
    if(radio!==null){
     const [[a,b]]=pts;

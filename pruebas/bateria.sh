@@ -1,6 +1,10 @@
 #!/bin/sh
-# Batería de regresión de Cotas3D. Uso, desde cualquier carpeta: sh pruebas/bateria.sh
-# Requisitos: Node.js 22, git, python3 y las dependencias de npm instaladas en la raíz.
-# La prueba en navegador (pruebas/llavero-web.mjs) necesita Playwright con Chromium; sin él se marca como omitida.
-cd "$(dirname "$0")/.." || exit 1
+# Batería de pruebas de Cotas3D para Linux y macOS.
+# Uso: sh pruebas/bateria.sh [--freecad RUTA_AL_PYTHON_DE_FREECAD] [--salida CARPETA]
+# Toda la lógica está en pruebas/bateria.mjs.
+cd "$(dirname "$0")/.." || exit 2
+if ! command -v node >/dev/null 2>&1; then
+  echo "No encuentro Node.js. Instala Node.js 22 o posterior y vuelve a ejecutar la batería."
+  exit 2
+fi
 exec node pruebas/bateria.mjs "$@"

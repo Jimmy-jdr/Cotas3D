@@ -1,11 +1,12 @@
-"""Verifica en ambos adaptadores los datos de referencia y el rechazo de medidas corruptas."""
+"""Verifica en el adaptador de FreeCAD los datos de referencia y el rechazo de medidas corruptas."""
 from pathlib import Path
 import importlib
 import json
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 refs = json.loads((ROOT/'intercambio/ensayos-1.1.4.json').read_text())
-for carpeta, paquete in [('freecad/Cotas3D','cotas3d_fc'),('fusion','Cotas3DFusion')]:
+# La parte de Fusion está archivada en archivo/fusion-solidworks/pruebas/estabilizacion.py.
+for carpeta, paquete in [('freecad/Cotas3D','cotas3d_fc')]:
     sys.path.insert(0,str(ROOT/'complementos'/carpeta))
     op = importlib.import_module(paquete+'.operaciones')
     total = 0

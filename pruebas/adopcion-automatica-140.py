@@ -14,7 +14,7 @@ def documento(tipo,ident):
     nom=ejemplo(tipo);hojas[ident]=dict(nom)
     h=NS(PiezaId=ident,Cad="freecad",PlantillaContrato=tipo,RevisionCotas="0",ContratoCotas=json.dumps(nom),HistorialCotas="[]",DeshacerCotas="[]",
          getCellFromAlias=lambda alias:next(k for k in nom if PARAM[k]==alias),set=lambda k,v:hojas[ident].update({k:float(v.split()[0])}))
-    return NS(Parametros=h,Objects=[],Label=tipo,openTransaction=lambda n:None,commitTransaction=lambda:None,abortTransaction=lambda:None,recompute=lambda:None)
+    return NS(Parametros=h,Objects=[],findObjects=lambda t:[],getObject=lambda n:h if n=="Parametros" else None,Label=tipo,openTransaction=lambda n:None,commitTransaction=lambda:None,abortTransaction=lambda:None,recompute=lambda:None)
 placa=documento("placa","9da8c69f-761c-4111-be21-a226d3a570ed")
 arandela=documento("arandela","2f0c6a52-6b0e-4d55-9c9a-6c3b1f0e8a11")
 modelo=NS(valores_actuales=lambda doc,t:dict(hojas[doc.Parametros.PiezaId]))

@@ -2,7 +2,7 @@
 // Uso, desde la raíz del repositorio: node pruebas/manifiesto-escritorio.mjs
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {unzipSync} from "fflate";
 
 const sha=b=>createHash("sha256").update(b).digest("hex");
@@ -19,6 +19,11 @@ assert.match(new TextDecoder().decode(archivos["Cotas3D/package.xml"]),new RegEx
 for(const [nombre,datos] of Object.entries(archivos)){
  if(nombre.endsWith("/"))continue;
  assert.ok(Buffer.from(datos).equals(readFileSync("complementos/freecad/"+nombre)),"El banco publicado difiere del repositorio: "+nombre);
+}
+// Y al revés: ningún archivo del banco se queda fuera del ZIP.
+for(const e of readdirSync("complementos/freecad/Cotas3D",{recursive:true,withFileTypes:true})){
+ const nombre=(e.parentPath.replaceAll("\\","/")+"/"+e.name).replace("complementos/freecad/","");
+ if(e.isFile()&&!nombre.includes("__pycache__"))assert.ok(archivos[nombre],"Falta en el banco publicado: "+nombre);
 }
 
 // Actualizador: la huella es la de actualizar.py dentro de su ZIP, idéntico al del repositorio.

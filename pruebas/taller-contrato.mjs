@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import {iniciarConexion} from "../js/taller-local.js";
+import {iniciarConexion,textoPropias} from "../js/taller-local.js";
+assert.equal(textoPropias({envolvente_mm:[1,2,3]}),"");assert.equal(textoPropias(undefined),"");
+assert.equal(textoPropias({operaciones_propias:["Pocket"],cuerpos_propios:["Tapa"]})," · Se conserva lo añadido en FreeCAD: Pocket, Tapa");
 const nodos=Object.fromEntries(["enviarFreeCAD","codigoFreeCAD","resultadoFreeCAD","conexionCad","estadoFreeCAD","conexionCabecera","recuperarCAD"].map(id=>[id,{dataset:{},value:"",addEventListener(n,f){this[n]=f;}}]));
 globalThis.document={getElementById:id=>nodos[id],addEventListener(){},hidden:false};
 globalThis.location={origin:"https://jimmy-jdr.github.io"};

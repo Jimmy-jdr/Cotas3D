@@ -1,3 +1,49 @@
+# 1.4.0 · 27 de diciembre de 2026 · Fase 2 · Modificar la pieza por dentro en FreeCAD
+
+Actualiza todos los ordenadores a la vez: el banco anterior rechaza las piezas con operaciones propias y no puede cambiar las cotas de las creadas con este.
+
+El objetivo de la fase 2 pasa a ser que todas las plantillas se puedan modificar por dentro en FreeCAD (`VERIFICACION/fase2-objetivo.md`).
+
+- Bisagra, caja, carcasa, garita, galga, llavero y engranaje llegan a FreeCAD con sus operaciones, no como un bloque. Las 19 plantillas llegan ya con su árbol y ninguna pieza nueva necesita Node.js.
+- El texto y el dentado son perfiles que el banco calcula a partir de la hoja, no croquis: tienen demasiados puntos para acotarlos. La placa del llavero sigue al texto al cambiarlo en la hoja. El banco dibuja las letras con los mismos contornos que el Taller (`letras.json`, que genera `npm run build` desde la fuente).
+- El banco ya no comprueba varias veces la validez de una misma forma, que en el engranaje costaba la mitad del tiempo.
+- Al cambiar una opción o el número de platos solo se rehacen los cuerpos afectados.
+- En las piezas con tapa o platos aparte, lo que el alumno añade a un cuerpo se mueve con él cuando cambian las cotas.
+- La plantilla «Placa identificativa» pasa a llamarse «Llavero». Los diseños, enlaces y QR existentes se abren igual.
+- Las piezas de esas siete plantillas creadas con el banco 1.4.0 siguen siendo un bloque y necesitan Node.js para cambiar sus cotas. Para tener el árbol de operaciones, envía el diseño de nuevo como pieza nueva.
+
+- Las operaciones que el alumno añade a la pieza en FreeCAD se conservan. Taller y Claude comprueban solo la parte de Cotas3D. Antes, un taladro propio bastaba para que rechazaran la pieza con «Volumen fuera de tolerancia».
+- Funciona en las 19 plantillas, al medir, cambiar cotas, deshacer, guardar y reabrir. En las piezas guardadas como bloque se conservan los cuerpos propios apoyados en él.
+- Las medidas son las de la pieza final. Taller indica qué se ha añadido, y Claude recibe además las medidas de la parte de Cotas3D.
+- Si una operación propia impide un cambio de cotas, el cambio se deshace entero y el aviso dice qué operación es.
+- Los documentos creados con el banco 1.4.0 también admiten operaciones propias.
+
+# 1.4.0 · 27 de diciembre de 2026 · Fase 2 (piloto) · Escuadra, carril y corredera sin Node.js
+
+Solo cambia el banco de FreeCAD. El actualizador lo reinstala una vez en cada ordenador, porque cambia su huella.
+
+- Las piezas de escuadra, carril y corredera enviadas desde el Taller se construyen con la receta nativa de Part Design del banco, sin Node.js. Su geometría coincide con la del Taller: el mismo volumen y la misma envolvente, en 36 combinaciones de medidas (mínimas, máximas y al azar) y al cambiar cotas sobre la pieza ya creada.
+- La previsión de «simular cambio» y la comprobación tras «aplicar cambio» de estas tres plantillas ya no usan Node. La pieza se compara con la misma receta ejecutada con sólidos de OpenCascade.
+- El banco avisa al Taller de que solo 7 plantillas requieren Node.js: bisagra, caja, calibre, carcasa, engranaje, garita y llavero. Sin Node, el Taller permite editar 12 de las 19 plantillas en lugar de 9.
+- Los documentos FCStd de escuadra, carril y corredera creados con el banco 1.4.0 se abren y conservan su forma. Para editar sus cotas siguen necesitando Node.js, como hasta ahora.
+- Guía del banco: indica qué siete plantillas requieren Node.js.
+
+# 1.4.0 · 27 de diciembre de 2026 · Fase 1 · Solo FreeCAD: Fusion y SOLIDWORKS archivados
+
+Los complementos de Fusion y SOLIDWORKS dejan de mostrarse y de descargarse desde la app. No se borra nada: sus carpetas, guías, ZIP, prueba y script pasan a `archivo/fusion-solidworks/`, con un `LEEME.md` que explica cómo retomarlos. El estado anterior completo es el commit `ea1cc6a` (etiqueta `archivo-fusion-solidworks-1.4.0`).
+
+- Retirados de Aula y descargas, del manual (HTML y PDF, que pasa de 27 a 25 páginas), de la guía de intercambio, de la matriz de compatibilidad, de la prueba de instalación y del contrato de intercambio.
+- La caché sin conexión deja de guardar sus páginas y ZIP. Al actualizarse, la PWA borra la caché anterior y conserva los borradores.
+- Los diseños JSON, enlaces y QR existentes se abren igual: ninguno guarda datos de Fusion ni de SOLIDWORKS.
+- Las entradas anteriores de este historial se conservan tal cual. Sus enlaces a `complementos/fusion`, `complementos/solidworks`, `docs/fusion.html`, `docs/solidworks.html` y los ZIP de Fusion y SOLIDWORKS apuntan ahora a `archivo/fusion-solidworks/`.
+- Sin cambios en el banco de FreeCAD ni en el MCP (siguen en 1.4.0).
+
+# 1.4.0 · 27 de diciembre de 2026 · Fase 0 del plan «solo FreeCAD» (herramientas internas)
+
+No cambia la app, el banco ni el MCP. Añade la batería única de pruebas (`pruebas/bateria.mjs`, con los lanzadores `bateria.sh` y `bateria.cmd`), el inventario de las pruebas (`pruebas/INVENTARIO.md`), la línea base de la 1.4.0 (`VERIFICACION/`) y la descripción del procedimiento vigente de publicación (`PUBLICAR.md`).
+
+Al poner la rama al día con `main` (diciembre de 2026), la batería incorpora las pruebas nuevas de la 1.4.0: actualizador, adopción automática de la hoja, llavero, compilación reproducible y manifiesto de escritorio.
+
 # 1.4.0 · FreeCAD en el aula
 
 Nuevo menú, indicador de conexión, modos de IA, reconexión automática y asistente de inicio.

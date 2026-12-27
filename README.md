@@ -8,7 +8,7 @@ La versión 1.3.7 se distribuye con el banco FreeCAD, el MCP, las guías de aula
 
 ## Editar la pieza activa con Claude
 
-Selecciona el documento compartido en FreeCAD y pide a Claude cambiar una cota. Las 19 plantillas admiten edición en su modalidad paramétrica. Las diez incorporaciones requieren Node.js en el equipo de FreeCAD. [Práctica ilustrada](intercambio/edicion-1.3.6.html) · [Instalación y publicación](PUBLICAR-1.3.7.md)
+Selecciona el documento compartido en FreeCAD y pide a Claude cambiar una cota. Las 19 plantillas admiten edición en su modalidad paramétrica. Las piezas nuevas no necesitan Node.js en el equipo de FreeCAD. [Práctica ilustrada](intercambio/edicion-1.3.6.html) · [Instalación y publicación](PUBLICAR-1.3.7.md)
 
 ## Empezar en clase
 

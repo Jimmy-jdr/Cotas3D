@@ -4,8 +4,8 @@ import json
 import math
 import uuid
 from cotas3d_catalogo import ErrorOrden, PLANTILLAS_EDITABLES
-from cotas3d_catalogo import REGENERABLES
-from . import regenerador
+from cotas3d_catalogo import NATIVAS
+from . import regenerador, receta
 from .contrato import SCHEMA, PARAM, validar_cotas, volumen, intervalos
 
 def reglas(tipo):
@@ -35,7 +35,9 @@ def comprobar(tipo,v):
     except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
 
 def previsto(tipo,v):
-    if tipo in REGENERABLES:return regenerador.prevision(tipo,v)
+    if tipo in NATIVAS:
+        from .operaciones import prevision
+        return prevision(tipo,v)
     if tipo!="termica":
         if tipo in ("arandela","casquillo"):
             dims=[v["outer"],v["outer"],v["height"]]
@@ -65,15 +67,16 @@ def previsto(tipo,v):
 
 def medir(doc,tipo,v):
     from . import modelo
-    if tipo in REGENERABLES:
-        if not hasattr(doc.Cuerpo,"Hoja"):raise ErrorOrden("datos_incoherentes","Envía el diseño desde Taller o ábrelo con Importar diseño para edición IA.")
+    # Los bloques creados con el banco 1.4.0 siguen regenerándose con Node.js.
+    if hasattr(doc.Cuerpo,"Hoja"):
         if "Invalid" in doc.Cuerpo.State or doc.Cuerpo.HuellaContrato!=regenerador.huella(modelo.valores_actuales(doc,tipo)):
             raise ErrorOrden("regeneracion_fallida","La última regeneración no corresponde a las cotas actuales.")
-        return regenerador.verificar(doc.Cuerpo.Shape,tipo,v)
-    modelo.verificar(doc,tipo,v)
+        return receta.completar(doc,regenerador.verificar(doc.Cuerpo.Shape,tipo,v))
+    from .adaptador import receta_intacta
+    receta_intacta(doc,tipo,v)
     partes=[];cajas=[]
-    for body in doc.findObjects("PartDesign::Body"):
-        forma=body.Shape
+    for body in receta.cuerpos(doc):
+        forma=receta.forma(doc,body)
         b=envolvente(forma)
         cajas.append(([b.XMin,b.YMin,b.ZMin],[b.XMax,b.YMax,b.ZMax]))
         partes.append({"nombre":body.Label,"envolvente_mm":[b.XLength,b.YLength,b.ZLength],"volumen_mm3":forma.Volume})
@@ -83,62 +86,87 @@ def medir(doc,tipo,v):
     for real,pred in zip([total]+[p["envolvente_mm"] for p in partes],[esperado["envolvente_mm"]]+esperado["cuerpos_mm"]):
         if any(abs(a-b)>.01 for a,b in zip(real,pred)):
             raise ErrorOrden("regeneracion_fallida",f"El B-rep mide {real} y se esperaba {pred} mm.")
+    volumen=sum(p["volumen_mm3"] for p in partes)
+    if tipo in NATIVAS and abs(volumen-esperado["volumen_mm3"])>max(.01,esperado["volumen_mm3"]*1e-5):
+        raise ErrorOrden("regeneracion_fallida",f"El B-rep tiene {volumen} mm³ y se esperaban {esperado['volumen_mm3']} mm³.")
     resultado={"envolvente_mm":total,"cuerpos":partes,"solidos":len(partes),"volumen_mm3":sum(p["volumen_mm3"] for p in partes)}
     if tipo=="organizador":
-        bolsillos=[o for o in doc.Cuerpo.Group if o.TypeId=="PartDesign::Pocket"]
+        bolsillos=[o for o in receta.operaciones(doc,doc.Cuerpo) if o.TypeId=="PartDesign::Pocket"]
         if len(bolsillos)!=esperado["compartimentos"]:
             raise ErrorOrden("regeneracion_fallida","Los vaciados nativos difieren de los compartimentos previstos.")
         resultado["compartimentos"]=len(bolsillos)
-    return resultado
+    return receta.completar(doc,resultado)
+
+def firma(ops,v):
+    """Texto de las operaciones con sus expresiones y qué coordenadas valen cero, que se dibujan sobre los ejes.
+    Si no cambia, basta con recalcular la hoja."""
+    from .operaciones import Cota
+    return ops,[Cota(x,v,'').n==0 for op in ops for punto in op[5] for x in punto]
+
+def compartimentos(v):
+    return [[(a,b) for _,_,a,b in intervalos(v,eje,n)] for eje,n in (("length","cols"),("width","rows"))]
+
+def rehacer_cuerpos(doc,tipo,antes,v,cuerpos,ajenas):
+    """Rehace solo los cuerpos cuyas operaciones cambian; añade o quita los que tocan (platos de la garita)."""
+    from . import modelo
+    from .operaciones import plan, plan_local
+    from .secciones import construir_cuerpo, nuevo_cuerpo, situar_cuerpo
+    viejos=plan_local(tipo,antes);nuevos=plan_local(tipo,v)
+    if len(cuerpos)!=len(viejos):raise ValueError("El número de cuerpos nativos ha cambiado.")
+    conocidos={nombre:(body,ops,origen) for body,(nombre,ops,origen) in zip(cuerpos,viejos)}
+    sobran=[body for nombre,(body,_,_) in conocidos.items() if nombre not in {n for n,_,_ in nuevos}]
+    if sobran:receta.retirar(doc,sobran,ajenas)
+    lista=[]
+    for (nombre,ops,origen),(_,globales) in zip(nuevos,plan(tipo,v)):
+        if nombre not in conocidos:
+            body=nuevo_cuerpo(doc,tipo,nombre)
+            situar_cuerpo(body,origen,v)
+            construir_cuerpo(doc,v,ops,body)
+        else:
+            body,ops_antes,origen_antes=conocidos[nombre]
+            # Los cuerpos anteriores a esta versión tienen el origen de la placa de impresión dentro de sus croquis.
+            local=origen==('0','0') or hasattr(body,"OrigenX")
+            if local and origen!=origen_antes:situar_cuerpo(body,origen,v)
+            if firma(ops_antes,antes)!=firma(ops,v):
+                receta.rehacer(doc,body,receta.operaciones(doc,body),lambda:construir_cuerpo(doc,v,ops if local else globales,body))
+                if modelo.App.GuiUp:receta.mostrar_final(body)
+        lista.append(body)
+    receta.registrar(doc,ajenas,lista)
 
 def aplicar(doc,tipo,v,historial,pila,orden):
     from . import modelo
-    from .secciones import construir
+    from .operaciones import AMPLIADAS, plan_local
     h=doc.Parametros
     doc.UndoMode=1
     doc.openTransaction("Cotas3D · Regenerar "+tipo)
     try:
-        if tipo in ("termica","organizador"):
-            cuerpos=doc.findObjects("PartDesign::Body")
-            if len(cuerpos)!=(3 if tipo=="termica" else 1):raise ValueError("El número de cuerpos nativos ha cambiado.")
-            # Se conserva la identidad de cada cuerpo. El patrón de rejilla puede cambiar de topología.
-            if [[o.Name for o in body.Group] for body in cuerpos]!=json.loads(h.OperacionesCotas):
-                raise ValueError("El árbol nativo ha cambiado fuera del contrato.")
-            for body in cuerpos:
-                grupo=list(body.Group)
-                nombres={o.Name for o in grupo}|{body.Name}
-                if any(dep.Name not in nombres for o in grupo for dep in o.InList):
-                    raise ValueError("Hay operaciones externas que dependen de la geometría.")
-                if tipo=="organizador":
-                    permitidos={doc.Base.Name,doc.Perfil.Name}
-                    for obj in grupo:
-                        if obj.TypeId=="PartDesign::Pocket" and obj.Name.startswith("Vaciado"):
-                            referencia=obj.Profile
-                            perfil=referencia[0] if isinstance(referencia,(tuple,list)) else referencia
-                            if perfil and perfil.Name.startswith("Compartimento"):
-                                permitidos.update((obj.Name,perfil.Name))
-                    if permitidos!={o.Name for o in grupo}:
-                        raise ValueError("Hay operaciones ajenas al organizador que deben conservarse.")
-                borrar=[o.Name for o in grupo if tipo=="termica" or o.Name not in (doc.Base.Name,doc.Perfil.Name)]
-                if tipo=="organizador":body.Tip=doc.Base
-                for nombre in reversed(borrar):doc.removeObject(nombre)
         antes=json.loads(h.ContratoCotas)
+        rotas={o.Name for o in receta.rotas(doc)}
+        cuerpos=receta.cuerpos(doc)
+        ajenas=[o for body in cuerpos for o in receta.propias(doc,body)]
+        # La receta solo se rehace si cambian sus operaciones y no solo sus cotas.
+        # Los bloques creados por el banco 1.4.0 no tienen cuerpos: se regeneran solos al cambiar la hoja.
+        if tipo in AMPLIADAS and cuerpos:
+            partes=lambda x:[(nombre,firma(ops,x),origen) for nombre,ops,origen in plan_local(tipo,x)]
+            rehacer=partes(antes)!=partes(v)
+        else:rehacer=tipo=="organizador" and (not ajenas or compartimentos(antes)!=compartimentos(v))
         for k,x in v.items():
             if x==antes[k] or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
             unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k=="angle" else " mm")
             h.set(h.getCellFromAlias(alias),("'"+x) if isinstance(x,str) else str(x)+unidad)
-        doc.recompute()
-        if tipo=="termica":
-            construir(doc,tipo,v,cuerpos)
-        if tipo=="organizador":
-            body=cuerpos[0]
-            body.Tip=modelo.vaciar_organizador(doc,body,v,doc.Base)
+        # Antes de rehacer basta con la hoja: las operaciones antiguas se van a sustituir.
+        h.recompute() if rehacer else doc.recompute()
+        if rehacer:
+            if tipo=="organizador":
+                body=doc.Cuerpo
+                borrar=[o for o in receta.operaciones(doc,body) if o not in (doc.Perfil,doc.Base)]
+                receta.rehacer(doc,body,borrar,lambda:modelo.vaciar_organizador(doc,body,v,doc.Base))
+                if modelo.App.GuiUp:receta.mostrar_final(body)
+                receta.registrar(doc,ajenas)
+            else:rehacer_cuerpos(doc,tipo,antes,v,cuerpos,ajenas)
             doc.recompute()
-            if modelo.App.GuiUp:
-                for obj in body.Group:obj.ViewObject.Visibility=(obj==body.Tip)
-        if tipo in ("termica","organizador"):
-            h.OperacionesCotas=json.dumps([[o.Name for o in body.Group] for body in cuerpos])
+        receta.comprobar_propias(doc,rotas)
         if modelo.valores_actuales(doc,tipo)!=v:raise ValueError("La hoja nativa difiere del contrato.")
         medidas=medir(doc,tipo,v)
         h.ContratoCotas=json.dumps(v)

@@ -1,5 +1,5 @@
 """Transporte local de la conexión de Taller. No importa módulos CAD."""
-from cotas3d_catalogo import PLANTILLAS_EDITABLES, REGENERABLES
+from cotas3d_catalogo import PLANTILLAS_EDITABLES, REQUIEREN_NODE
 from .node import detectar
 from .preferencias import recordado
 import hmac
@@ -79,9 +79,9 @@ class Peticion(BaseHTTPRequestHandler):
         token = self.credencial()
         perfil = hashlib.sha256(token.encode("ascii")).hexdigest() if token.startswith("p1_") else None
         self.server.ultimo_contacto = (time.monotonic(), perfil)
-        disponibles = [p for p in PLANTILLAS_EDITABLES if estado["ok"] or p not in REGENERABLES]
+        disponibles = [p for p in PLANTILLAS_EDITABLES if estado["ok"] or p not in REQUIEREN_NODE]
         self.responder(200, {"conexion":"activa","version":"1.4.0","parametricas":disponibles,
-                             "requieren_node":list(REGENERABLES),"node_ok":estado["ok"],
+                             "requieren_node":list(REQUIEREN_NODE),"node_ok":estado["ok"],
                              "node_version":estado["version"],"envio_solidos":True,"emparejamiento":True})
 
     def autorizada(self, clave):

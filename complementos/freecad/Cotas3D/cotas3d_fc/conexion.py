@@ -1,5 +1,5 @@
 """La cola se atiende en el hilo de la interfaz de FreeCAD."""
-from .medicion import envolvente
+from .medicion import envolvente, valida
 import json
 import queue
 import tempfile
@@ -78,7 +78,7 @@ class Sesion:
                               **{k:getattr(hoja,k).getValueAs("mm").Value for k in
                                  ("Paso","DiametroTaladro","DiametroAvellanado","Altura")}},
                 "envolvente_mm":[caja.XLength,caja.YLength,caja.ZLength],
-                "volumen_mm3":forma.Volume, "solidos":len(forma.Solids), "valido":forma.isValid()}
+                "volumen_mm3":forma.Volume, "solidos":len(forma.Solids), "valido":valida(forma)}
 
     def atender(self):
         try:
@@ -119,7 +119,7 @@ class Sesion:
             archivo = Path(carpeta) / "pieza.step"
             archivo.write_bytes(datos)
             forma = Part.read(str(archivo))
-        if forma.isNull() or not forma.Solids or not forma.isValid():
+        if forma.isNull() or not forma.Solids or not valida(forma):
             raise ValueError("FreeCAD no ha podido validar el sólido recibido.")
         doc = App.newDocument("Cotas3D")
         try:
