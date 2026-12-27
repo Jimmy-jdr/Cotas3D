@@ -52,6 +52,8 @@ const PRUEBAS = [
   ["pruebas/caja-pestanas.mjs", "base", "Caja ESP32: altura proporcional, pestañas, avisos, diseños y enlaces anteriores, y seis cajas construidas."],
   ["pruebas/ventilacion.mjs", "base", "Ventilación en el Taller: ranuras giradas, texto calado, límites de impresión, diseños anteriores y 22 piezas construidas."],
   ["pruebas/ventilacion-web.mjs", "base", "Ventilación en el Taller, en ordenador y iPhone 13 emulado: ángulo, texto, paso de aire, avisos y enlace.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/medidas.mjs", "base", "Medidas hasta la cama: máximo de cada cota según la impresora y el giro, avisos y 60 piezas construidas al límite."],
+  ["pruebas/medidas-web.mjs", "base", "Medidas en ordenador y iPhone 13 emulado: topes, cambio de impresora, avisos y exportación.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/caja-pestanas-web.mjs", "base", "Caja ESP32 en el Taller, en ordenador y iPhone 13 emulado: pestañas, altura, avisos, enlace y diseño anterior.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/movil-web.mjs", "base", "Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión.", "Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real."],
   ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché."],
@@ -128,6 +130,7 @@ const PRUEBAS = [
   ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
   ["pruebas/pieza-nueva.py", "freecad", "«Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen.", "Necesita Node.js 22 para la referencia."],
   ["pruebas/ventilacion.py", "freecad", "Ranuras giradas y texto calado en cajas y «Pieza nueva»: igual que en el Taller, desde la hoja, Claude y documentos anteriores.", "Necesita Node.js 22 y git. Admite partes."],
+  ["pruebas/medidas.py", "freecad", "Las 19 plantillas y «Pieza nueva» del tamaño de la cama: igual que en el Taller, desde la hoja, Claude y un documento anterior.", "Necesita Node.js 22 y git. Admite partes."],
   ["pruebas/caja-pestanas.py", "freecad", "Caja ESP32 con pestañas y altura proporcional: igual que en el Taller, desde la hoja, Claude y un documento anterior.", "Necesita Node.js 22 y git. Admite partes."],
   ["pruebas/pieza-nueva-uso.py", "freecad", "«Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON."],
   ["pruebas/pieza-nueva-cotas.py", "freecad", "«Pieza nueva»: cada cota y cada opción cambiadas a mano en la hoja, en las cinco bases, con el resultado del Taller.", "Admite nombres de base para ejecutarla por partes."],
@@ -147,6 +150,7 @@ const PRUEBAS = [
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
   ["pruebas/pieza-nueva-casos.mjs", "auxiliar", "Diseños al azar de «Pieza nueva» que consume pieza-nueva.py."],
   ["pruebas/ventilacion-casos.mjs", "auxiliar", "Cajas al azar que consume ventilacion.py."],
+  ["pruebas/medidas-casos.mjs", "auxiliar", "Piezas al máximo de cada impresora que consumen medidas.mjs y medidas.py."],
   ["pruebas/motor-aislado.mjs", "auxiliar", "Construye diseños con un motor concreto para las comparaciones entre ediciones."],
   ["pruebas/fase-a-extremos.mjs", "auxiliar", "Medidas OCCT que consume fase-a-verificar.py."],
   ["pruebas/plan-cad.py", "auxiliar", "Plan geométrico que consume ejecutar-recetas.mjs."],
@@ -294,8 +298,8 @@ for (const p of elegidas) {
     const args = ["-B", "-c", "import faulthandler;faulthandler.dump_traceback_later(300,repeat=True);import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')", ruta];
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
     if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
-    if (/(caja-pestanas|ventilacion)\.py$/.test(p.archivo)) args.push(join(salida, basename(p.archivo, ".py")));
-    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (/fase2-piloto|caja-pestanas|ventilacion/.test(p.archivo) ? 45 : 15) * 60 * 1000});
+    if (/(caja-pestanas|ventilacion|medidas)\.py$/.test(p.archivo)) args.push(join(salida, basename(p.archivo, ".py")));
+    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (/fase2-piloto|caja-pestanas|ventilacion|medidas/.test(p.archivo) ? 45 : 15) * 60 * 1000});
     continue;
   }
   if (p.categoria === "historial") {

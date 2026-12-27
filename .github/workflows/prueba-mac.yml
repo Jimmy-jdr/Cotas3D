@@ -35,13 +35,15 @@ jobs:
           - parte: general
             bateria: --categorias base,dependencias,historial
           - parte: freecad
-            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva|caja-pestanas|ventilacion
+            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva|caja-pestanas|ventilacion|medidas
           - parte: pieza nueva
             bateria: --categorias freecad --solo pieza-nueva
           - parte: caja con pestañas
             bateria: --categorias freecad --solo caja-pestanas
           - parte: ventilación
             bateria: --categorias freecad --solo ventilacion
+          - parte: medidas grandes
+            bateria: --categorias freecad --solo medidas
           - parte: cambios propios
             equipo: macos-15-intel
             bateria: --categorias freecad --solo cambios-propios

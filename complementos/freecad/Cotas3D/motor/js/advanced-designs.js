@@ -1,4 +1,4 @@
-import {num,errorCota} from "./error-cota.js";
+import {num,errorCota,hasta,MAYOR} from "./error-cota.js";
 import {validarVentilacion,ANGULO_PARED,motivoAngulo} from "./ventilacion.js";
 const mm = (id,label,value,min,max,help,step=.1) => ({id,label,value,min,max,step,help});
 const choices = (id,label,options) => ({id,label,value:options[0],choices:options});
@@ -6,7 +6,7 @@ const wall=mm("wall","Espesor de pared",2,1.6,3.2,"También define el espesor de
 const gap=mm("gap","Holgura por lado",.3,.1,.7,"Comprueba el ajuste con una probeta del mismo material.",.05);
 export const levelFour=[
  {id:"termica",name:"Caja ESP32 + DHT22",level:4,goal:"Separar el sensor del calor del ESP32 y medir el efecto de una cámara de aire.",params:[
- {...mm("boxH","Altura de la caja",24,24,100,"Se ajusta sola a la placa. Si pones más, los apoyos, las pestañas y la ventana USB suben en proporción."),nueva:true},
+ {...hasta(mm("boxH","Altura de la caja",24,24,100,"Se ajusta sola a la placa. Si pones más, los apoyos, las pestañas y la ventana USB suben en proporción."),MAYOR),nueva:true},
  mm("boardL","Largo de la placa ESP32",52,40,65,"DevKit de 30 pines. Mide el cuerpo, sin el cable."),
  mm("boardW","Ancho de la placa ESP32",28,20,36,"Comprueba el apoyo en los bordes y el espacio para los pines."),
  mm("boardH","Altura sobre el apoyo de la placa",10,5,19,"Incluye el componente más alto."),
@@ -40,7 +40,7 @@ export const levelFour=[
  {id:"mark",label:"Texto grabado opcional",value:"",help:"Hasta 12 letras o cifras. Deja en blanco para omitirlo."}
  ]},
  {id:"garita",name:"Garita de platos para DHT22",level:4,goal:"Estudiar cómo el sol, la ventilación y la separación entre platos afectan a la lectura.",params:[
- mm("dia","Diámetro exterior de los platos",72,64,100,"Incluye el alero. El techo cubre la cámara por arriba."),
+ hasta(mm("dia","Diámetro exterior de los platos",72,64,100,"Incluye el alero. El techo cubre la cámara por arriba."),400),
  mm("count","Platos intermedios",4,2,7,"Se generan las piezas de la base al techo.",1),
  mm("spacing","Paso vertical entre platos",10,8,18,"Distancia entre planos homólogos consecutivos del conjunto montado."),
  mm("skirt","Desnivel del alero",5,3,8,"Una pendiente descendente protege la abertura lateral."),
@@ -53,7 +53,7 @@ export const levelFour=[
  mm("arm","Longitud libre hasta el asiento",9,7,14,"Longitud entre el dorso y la superficie de apoyo del ala."),
  mm("spring","Espesor de la patilla",1.8,1.2,2.8,"Ensaya el material y la orientación que vas a utilizar."),
  mm("catch","Solape del diente",1.2,.6,1.8,"Penetración respecto al borde nominal del ala."),
- mm("width","Ancho axial del clip",18,12,32,"En la placa de impresión corresponde a la altura Z.")
+ hasta(mm("width","Ancho axial del clip",18,12,32,"En la placa de impresión corresponde a la altura Z."),MAYOR)
  ]}
 ];
 export function thermalDims(v){

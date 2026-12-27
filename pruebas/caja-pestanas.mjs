@@ -23,7 +23,7 @@ cerca(subida.profile[2][1]-baja.profile[2][1],3,"la pestaña sube con los apoyos
 assert.throws(()=>validate(t,caja({hold:"Pestañas",stand:3,usbZ:4,tabT:2})),/partirían.*4 %/);
 validate(t,caja({stand:3,usbZ:4,tabT:2})); // Con bridas, las cotas de la pestaña no cuentan.
 validate(t,caja({hold:"Pestañas",stand:3,usbZ:4,tabT:2,boxH:70}));
-for(const [k,v] of [["boxH",23.9],["boxH",101],["boardT",.7],["tabW",9],["tabT",.7],["tabHook",1.1],["hold","Cola"]])
+for(const [k,v] of [["boxH",23.9],["boxH",1001],["boardT",.7],["tabW",9],["tabT",.7],["tabHook",1.1],["hold","Cola"]])
  assert.throws(()=>validate(t,caja({hold:"Pestañas",[k]:v})),Error,k+" "+v);
 assert.equal(tabNotice(caja({}),"PLA"),"");
 assert.equal(tabNotice(caja({hold:"Pestañas"}),"PLA"),"","los valores de partida no dan aviso en PLA");

@@ -91,7 +91,7 @@ falla("datos_incoherentes", lambda: cambia(P, op1_d=6)); falla("faltan_datos", l
 
 # El catálogo explica todo lo que se puede enviar, con sus límites, y sus valores de partida valen.
 c = o.catalogo(); assert set(c["bases"]) == set(libre.CATALOGO["bases"]) and set(c["operaciones"]) == set(libre.CATALOGO["operaciones"])
-assert c["bases"]["Placa"]["largo_mm"]["maximum"] == 250 and c["operaciones"]["Taladro"]["avellanado_mm"]["solo_si"] == "boca = Avellanado"
+assert c["bases"]["Placa"]["largo_mm"]["maximum"] == 1000 and c["operaciones"]["Taladro"]["avellanado_mm"]["solo_si"] == "boca = Avellanado"
 for base in c["bases"]:
     v, sup = crear("proponer", base=base); assert libre.validar(v) and len(sup) >= 2
     assert set(c["caras"][base]) == set(libre.CARAS[base])

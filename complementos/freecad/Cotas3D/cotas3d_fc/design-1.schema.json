@@ -249,7 +249,7 @@
             "outer": {
               "type": "number",
               "minimum": 6,
-              "maximum": 100,
+              "maximum": 1000,
               "title": "Diámetro exterior",
               "description": "Mide de borde a borde pasando por el centro. Unidad: mm",
               "default": 22
@@ -257,7 +257,7 @@
             "bore": {
               "type": "number",
               "minimum": 1,
-              "maximum": 60,
+              "maximum": 1000,
               "title": "Diámetro del taladro",
               "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
               "default": 6
@@ -265,7 +265,7 @@
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 70,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
               "default": 12
@@ -295,7 +295,7 @@
             "outer": {
               "type": "number",
               "minimum": 6,
-              "maximum": 100,
+              "maximum": 1000,
               "title": "Diámetro exterior",
               "description": "Mide de borde a borde pasando por el centro. Unidad: mm",
               "default": 22
@@ -303,7 +303,7 @@
             "bore": {
               "type": "number",
               "minimum": 1,
-              "maximum": 60,
+              "maximum": 1000,
               "title": "Diámetro del taladro",
               "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
               "default": 6
@@ -311,7 +311,7 @@
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 70,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
               "default": 2
@@ -341,7 +341,7 @@
             "flat": {
               "type": "number",
               "minimum": 4,
-              "maximum": 55,
+              "maximum": 1000,
               "title": "Distancia entre caras",
               "description": "Es la abertura nominal de la llave. Unidad: mm",
               "default": 12
@@ -349,7 +349,7 @@
             "bore": {
               "type": "number",
               "minimum": 1,
-              "maximum": 60,
+              "maximum": 1000,
               "title": "Diámetro del taladro",
               "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
               "default": 6
@@ -357,7 +357,7 @@
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 70,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
               "default": 12
@@ -387,7 +387,7 @@
             "cols": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 6,
+              "maximum": 8,
               "title": "Columnas",
               "description": "Número de centros en X. Unidad: 1",
               "default": 3
@@ -395,7 +395,7 @@
             "rows": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 6,
+              "maximum": 8,
               "title": "Filas",
               "description": "Número de centros en Y. Unidad: 1",
               "default": 2
@@ -403,7 +403,7 @@
             "pitch": {
               "type": "number",
               "minimum": 5,
-              "maximum": 35,
+              "maximum": 1000,
               "title": "Paso entre centros",
               "description": "Separación en ambos ejes. Unidad: mm",
               "default": 15
@@ -411,7 +411,7 @@
             "bore": {
               "type": "number",
               "minimum": 1,
-              "maximum": 60,
+              "maximum": 1000,
               "title": "Diámetro del taladro",
               "description": "Comprueba el agujero con las mordazas interiores. Unidad: mm",
               "default": 4
@@ -419,7 +419,7 @@
             "sink": {
               "type": "number",
               "minimum": 2,
-              "maximum": 25,
+              "maximum": 200,
               "title": "Diámetro de avellanado",
               "description": "Diámetro superior del asiento cónico. Unidad: mm",
               "default": 8
@@ -427,7 +427,7 @@
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 70,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
               "default": 4
@@ -481,7 +481,7 @@
             "font": {
               "type": "number",
               "minimum": 4,
-              "maximum": 15,
+              "maximum": 100,
               "title": "Tamaño de letra",
               "description": "Altura tipográfica nominal. Unidad: mm",
               "default": 8
@@ -489,7 +489,7 @@
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 70,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
               "default": 3
@@ -529,7 +529,7 @@
             "length": {
               "type": "number",
               "minimum": 20,
-              "maximum": 300,
+              "maximum": 1000,
               "title": "Longitud total",
               "description": "Reserva material para el empotramiento o el apoyo. Unidad: mm",
               "default": 120
@@ -537,7 +537,7 @@
             "width": {
               "type": "number",
               "minimum": 3,
-              "maximum": 60,
+              "maximum": 1000,
               "title": "Ancho",
               "description": "Dimensión de la sección perpendicular al canto. Unidad: mm",
               "default": 20
@@ -545,7 +545,7 @@
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 70,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Distancia entre las dos caras de apoyo. Unidad: mm",
               "default": 10
@@ -621,7 +621,7 @@
             "length": {
               "type": "number",
               "minimum": 30,
-              "maximum": 160,
+              "maximum": 1000,
               "title": "Longitud",
               "description": "Unidad: mm",
               "default": 60
@@ -629,7 +629,7 @@
             "width": {
               "type": "number",
               "minimum": 20,
-              "maximum": 120,
+              "maximum": 1000,
               "title": "Ancho",
               "description": "Unidad: mm",
               "default": 40
@@ -637,7 +637,7 @@
             "height": {
               "type": "number",
               "minimum": 16,
-              "maximum": 80,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Unidad: mm",
               "default": 30
@@ -685,7 +685,7 @@
             "tube": {
               "type": "number",
               "minimum": 6,
-              "maximum": 50,
+              "maximum": 1000,
               "title": "Diámetro del tubo",
               "description": "Unidad: mm",
               "default": 18
@@ -693,7 +693,7 @@
             "width": {
               "type": "number",
               "minimum": 4,
-              "maximum": 25,
+              "maximum": 1000,
               "title": "Ancho axial",
               "description": "Unidad: mm",
               "default": 10
@@ -701,7 +701,7 @@
             "wall": {
               "type": "number",
               "minimum": 1.2,
-              "maximum": 4,
+              "maximum": 10,
               "title": "Espesor de pared",
               "description": "Unidad: mm",
               "default": 2
@@ -740,7 +740,7 @@
             "length": {
               "type": "number",
               "minimum": 30,
-              "maximum": 160,
+              "maximum": 1000,
               "title": "Longitud",
               "description": "Unidad: mm",
               "default": 60
@@ -748,7 +748,7 @@
             "width": {
               "type": "number",
               "minimum": 20,
-              "maximum": 120,
+              "maximum": 1000,
               "title": "Ancho",
               "description": "Unidad: mm",
               "default": 40
@@ -756,7 +756,7 @@
             "height": {
               "type": "number",
               "minimum": 16,
-              "maximum": 80,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Unidad: mm",
               "default": 30
@@ -772,7 +772,7 @@
             "cols": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 6,
+              "maximum": 10,
               "title": "Columnas",
               "description": "Unidad: 1",
               "default": 3
@@ -780,7 +780,7 @@
             "rows": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 5,
+              "maximum": 10,
               "title": "Filas",
               "description": "Unidad: 1",
               "default": 2
@@ -813,7 +813,7 @@
             "length": {
               "type": "number",
               "minimum": 30,
-              "maximum": 160,
+              "maximum": 1000,
               "title": "Longitud",
               "description": "Unidad: mm",
               "default": 60
@@ -821,7 +821,7 @@
             "width": {
               "type": "number",
               "minimum": 20,
-              "maximum": 120,
+              "maximum": 1000,
               "title": "Ancho",
               "description": "Unidad: mm",
               "default": 40
@@ -829,7 +829,7 @@
             "height": {
               "type": "number",
               "minimum": 16,
-              "maximum": 80,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Unidad: mm",
               "default": 30
@@ -877,7 +877,7 @@
             "length": {
               "type": "number",
               "minimum": 30,
-              "maximum": 160,
+              "maximum": 1000,
               "title": "Longitud",
               "description": "Unidad: mm",
               "default": 60
@@ -885,7 +885,7 @@
             "width": {
               "type": "number",
               "minimum": 20,
-              "maximum": 120,
+              "maximum": 1000,
               "title": "Ancho",
               "description": "Unidad: mm",
               "default": 40
@@ -893,7 +893,7 @@
             "height": {
               "type": "number",
               "minimum": 16,
-              "maximum": 80,
+              "maximum": 1000,
               "title": "Altura",
               "description": "Unidad: mm",
               "default": 30
@@ -1019,7 +1019,7 @@
             "pitchX": {
               "type": "number",
               "minimum": 6,
-              "maximum": 130,
+              "maximum": 1000,
               "title": "Paso entre postes X",
               "description": "Unidad: mm",
               "default": 30
@@ -1027,7 +1027,7 @@
             "pitchY": {
               "type": "number",
               "minimum": 6,
-              "maximum": 90,
+              "maximum": 1000,
               "title": "Paso entre postes Y",
               "description": "Unidad: mm",
               "default": 20
@@ -1035,7 +1035,7 @@
             "stand": {
               "type": "number",
               "minimum": 2,
-              "maximum": 12,
+              "maximum": 60,
               "title": "Altura del poste",
               "description": "Unidad: mm",
               "default": 5
@@ -1051,7 +1051,7 @@
             "window": {
               "type": "number",
               "minimum": 0,
-              "maximum": 60,
+              "maximum": 400,
               "title": "Ventana lateral · ancho (0 = cerrada)",
               "description": "Unidad: mm",
               "default": 0
@@ -1059,7 +1059,7 @@
             "windowH": {
               "type": "number",
               "minimum": 2,
-              "maximum": 25,
+              "maximum": 400,
               "title": "Altura de ventana",
               "description": "Unidad: mm",
               "default": 5
@@ -1121,7 +1121,7 @@
             "margin": {
               "type": "number",
               "minimum": 3,
-              "maximum": 25,
+              "maximum": 200,
               "title": "Margen libre de montaje",
               "description": "Unidad: mm",
               "default": 8
@@ -1129,7 +1129,7 @@
             "stand": {
               "type": "number",
               "minimum": 3,
-              "maximum": 12,
+              "maximum": 60,
               "title": "Altura de los postes PCB",
               "description": "Unidad: mm",
               "default": 5
@@ -1145,7 +1145,7 @@
             "headroom": {
               "type": "number",
               "minimum": 2,
-              "maximum": 20,
+              "maximum": 400,
               "title": "Espacio libre sobre el componente",
               "description": "Unidad: mm",
               "default": 4
@@ -1287,7 +1287,7 @@
             "height": {
               "type": "number",
               "minimum": 15,
-              "maximum": 50,
+              "maximum": 1000,
               "title": "Longitud de la articulación",
               "description": "Unidad: mm",
               "default": 24
@@ -1295,7 +1295,7 @@
             "leaf": {
               "type": "number",
               "minimum": 10,
-              "maximum": 35,
+              "maximum": 400,
               "title": "Ancho de cada hoja",
               "description": "Unidad: mm",
               "default": 18
@@ -1392,7 +1392,7 @@
             "height": {
               "type": "number",
               "minimum": 3,
-              "maximum": 20,
+              "maximum": 200,
               "title": "Ancho de dentado",
               "description": "Unidad: mm",
               "default": 6
@@ -1463,7 +1463,7 @@
             "boxH": {
               "type": "number",
               "minimum": 24,
-              "maximum": 100,
+              "maximum": 1000,
               "title": "Altura de la caja",
               "description": "Se ajusta sola a la placa. Si pones más, los apoyos, las pestañas y la ventana USB suben en proporción. Unidad: mm",
               "default": 24
@@ -1790,7 +1790,7 @@
             "dia": {
               "type": "number",
               "minimum": 64,
-              "maximum": 100,
+              "maximum": 400,
               "title": "Diámetro exterior de los platos",
               "description": "Incluye el alero. El techo cubre la cámara por arriba. Unidad: mm",
               "default": 72
@@ -1911,7 +1911,7 @@
             "width": {
               "type": "number",
               "minimum": 12,
-              "maximum": 32,
+              "maximum": 1000,
               "title": "Ancho axial del clip",
               "description": "En la placa de impresión corresponde a la altura Z. Unidad: mm",
               "default": 18
@@ -2003,7 +2003,7 @@
             "^op[1-9][0-9]{0,3}_d$": {
               "type": "number",
               "minimum": 0.5,
-              "maximum": 150
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_end$": {
               "enum": [
@@ -2014,7 +2014,7 @@
             "^op[1-9][0-9]{0,3}_depth$": {
               "type": "number",
               "minimum": 0.2,
-              "maximum": 250
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_seat$": {
               "enum": [
@@ -2025,7 +2025,7 @@
             "^op[1-9][0-9]{0,3}_sink$": {
               "type": "number",
               "minimum": 0.6,
-              "maximum": 150
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_place$": {
               "enum": [
@@ -2038,23 +2038,23 @@
             },
             "^op[1-9][0-9]{0,3}_x$": {
               "type": "number",
-              "minimum": -250,
-              "maximum": 250
+              "minimum": -1000,
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_y$": {
               "type": "number",
-              "minimum": -250,
-              "maximum": 250
+              "minimum": -1000,
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_margin$": {
               "type": "number",
               "minimum": 0.5,
-              "maximum": 120
+              "maximum": 500
             },
             "^op[1-9][0-9]{0,3}_pcd$": {
               "type": "number",
               "minimum": 1,
-              "maximum": 240
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_count$": {
               "type": "integer",
@@ -2069,7 +2069,7 @@
             "^op[1-9][0-9]{0,3}_px$": {
               "type": "number",
               "minimum": 0.8,
-              "maximum": 240
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_rows$": {
               "type": "integer",
@@ -2079,17 +2079,17 @@
             "^op[1-9][0-9]{0,3}_py$": {
               "type": "number",
               "minimum": 0.8,
-              "maximum": 240
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_w$": {
               "type": "number",
               "minimum": 0.5,
-              "maximum": 240
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_l$": {
               "type": "number",
               "minimum": 0.5,
-              "maximum": 240
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_shape$": {
               "enum": [
@@ -2148,7 +2148,7 @@
             "^op[1-9][0-9]{0,3}_rise$": {
               "type": "number",
               "minimum": 0.2,
-              "maximum": 150
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_bore$": {
               "enum": [
@@ -2159,7 +2159,7 @@
             "^op[1-9][0-9]{0,3}_bd$": {
               "type": "number",
               "minimum": 0.5,
-              "maximum": 150
+              "maximum": 1000
             },
             "^op[1-9][0-9]{0,3}_mode$": {
               "enum": [
@@ -2183,7 +2183,7 @@
                 "length": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Largo",
                   "description": "Medida en X. Unidad: mm",
                   "default": 80
@@ -2191,7 +2191,7 @@
                 "width": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Ancho",
                   "description": "Medida en Y. Unidad: mm",
                   "default": 50
@@ -2199,7 +2199,7 @@
                 "height": {
                   "type": "number",
                   "minimum": 0.6,
-                  "maximum": 150,
+                  "maximum": 1000,
                   "title": "Altura",
                   "description": "Distancia entre la cara inferior y la superior. Unidad: mm",
                   "default": 5
@@ -2281,7 +2281,7 @@
                 "outer": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Diámetro exterior",
                   "description": "Mide de borde a borde pasando por el centro. Unidad: mm",
                   "default": 50
@@ -2289,7 +2289,7 @@
                 "height": {
                   "type": "number",
                   "minimum": 0.6,
-                  "maximum": 150,
+                  "maximum": 1000,
                   "title": "Altura",
                   "description": "Distancia entre la cara inferior y la superior. Unidad: mm",
                   "default": 5
@@ -2350,7 +2350,7 @@
                 "flat": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Entre caras",
                   "description": "Distancia entre dos lados opuestos. Unidad: mm",
                   "default": 40
@@ -2358,7 +2358,7 @@
                 "height": {
                   "type": "number",
                   "minimum": 0.6,
-                  "maximum": 150,
+                  "maximum": 1000,
                   "title": "Altura",
                   "description": "Distancia entre la cara inferior y la superior. Unidad: mm",
                   "default": 10
@@ -2419,7 +2419,7 @@
                 "length": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Largo",
                   "description": "Medida en X. Unidad: mm",
                   "default": 60
@@ -2427,7 +2427,7 @@
                 "width": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Ala horizontal",
                   "description": "Desde la cara trasera hasta el borde delantero. Unidad: mm",
                   "default": 40
@@ -2435,7 +2435,7 @@
                 "height": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 150,
+                  "maximum": 1000,
                   "title": "Ala vertical",
                   "description": "Desde la cara inferior hasta arriba. Unidad: mm",
                   "default": 40
@@ -2506,7 +2506,7 @@
                 "length": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Largo",
                   "description": "Medida en X. Unidad: mm",
                   "default": 80
@@ -2514,7 +2514,7 @@
                 "width": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 250,
+                  "maximum": 1000,
                   "title": "Ancho",
                   "description": "Medida en Y. Unidad: mm",
                   "default": 50
@@ -2522,7 +2522,7 @@
                 "height": {
                   "type": "number",
                   "minimum": 5,
-                  "maximum": 150,
+                  "maximum": 1000,
                   "title": "Altura",
                   "description": "Distancia entre la cara inferior y la superior. Unidad: mm",
                   "default": 30

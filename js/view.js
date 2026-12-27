@@ -32,6 +32,8 @@ export function createView(host){
  const grid=new T.BufferGeometry();grid.setAttribute("position",new T.Float32BufferAttribute(lines,3));plate=new T.LineSegments(grid,new T.LineBasicMaterial({color:0xafc7bd}));scene.add(plate);remove(dim);dim=null;setCamera();
  return size.toArray();
  }
+ // Tamaño de cada pieza tal como está girada en la placa.
+ const sizes=()=>group.children.map(m=>new T.Box3().setFromObject(m,true).getSize(new T.Vector3()).toArray());
  function highlight(axis,length){
  remove(dim);dim=null;if(!group.children.length||!length){render();return}
  const start=center.clone(),end=center.clone();start.z=end.z=box.max.z+.5;
@@ -74,5 +76,5 @@ export function createView(host){
  }}
  render();
  }
- return {group,update,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ return {group,update,sizes,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }

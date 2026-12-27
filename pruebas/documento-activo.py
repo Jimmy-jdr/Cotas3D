@@ -12,7 +12,8 @@ from cotas3d_fc import adaptador,parametricas
 from cotas3d_catalogo import PLANTILLAS_EDITABLES,herramientas
 from cotas3d_mcp import Servidor,ADAPTADORES
 def documento(tipo):
-    v=json.loads((ROOT/f"ejemplos/intercambio/{tipo}.json").read_text())["values"]
+    diseno=json.loads((ROOT/f"ejemplos/intercambio/{tipo}.json").read_text());v=diseno["values"]
+    if tipo=="carcasa":v["Distribucion"]=json.dumps(diseno["placements"]) # Un documento real siempre la lleva.
     h=NS(Cad="freecad",PiezaId=adaptador.uuid_nuevo(),PlantillaContrato=tipo,ContratoCotas=json.dumps(v),
          RevisionCotas="0",DeshacerCotas="[]",HistorialCotas="[]")
     if tipo not in PLANTILLAS_EDITABLES:h.TipoCotas="solido_step"

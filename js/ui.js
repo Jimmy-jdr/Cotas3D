@@ -1,4 +1,5 @@
 import {iniciarActualizacion,iniciarConexion} from "./taller-local.js";
+import {maximo,recorrido,motivoCama,encaje,esbelta} from "./medidas.js";
 import {beds as presets, readDesign, validateDesign as checked, unitOf, writeDesign} from "./interchange.js";
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
@@ -100,6 +101,9 @@ function validarEntrada(input,p,value,write,confirmar) {
  for(const msg of document.querySelectorAll(".field .field-error"))msg.textContent="";
  for(const control of document.querySelectorAll(".field [aria-invalid]"))control.removeAttribute("aria-invalid");
  try{
+   const cama=typeof p.min==="number"?maximo(p,{...candidate,values:{...candidate.values,[p.id]:state.values[p.id]}}):p.max;
+   if(cama<p.max&&value>cama&&value<=p.max&&value!==state.values[p.id])
+     throw Error(p.label+". Valor introducido: "+numberES.format(value)+". El máximo es "+numberES.format(cama)+". "+motivoCama(candidate));
    if(typeof p.min==="number" && (!Number.isFinite(value)||value<p.min||value>p.max))
      throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(p.max)+"."+(p.motivo?" "+p.motivo:""));
    checked(candidate);
@@ -118,12 +122,19 @@ function validarEntrada(input,p,value,write,confirmar) {
  const structural=["pcb","window","closure","insert","key","gland","fasten","vent","grille"].some(k=>state.values[k]!==next.values[k])||state.plate!==next.plate||state.id==="libre"&&visibles(state.values)!==visibles(next.values)||state.id==="termica"&&thermalForm(state)!==thermalForm(next);
  commit(next,structural);
 }
+// Los topes de cada campo dependen de la cama y de las demás cotas: se rehacen con cada cambio.
+const topes=new Map();
+function ponerTopes(p,input,range){
+ const valor=state.values[p.id],propia=Object.hasOwn(state.values,p.id)&&typeof valor==="number"&&unitOf(p)!=="deg",max=propia?maximo(p,state):p.max;
+ const barra=propia?recorrido(p,state,max,valor):p;
+ input.min=p.min;input.max=max;range.min=Math.max(p.min,barra.min);range.max=barra.max;range.value=input.value;
+}
 function field(host,p,value,write){
  const wrap=el("div");wrap.className="field";
  const label=el("label"),input=el(p.choices?"select":"input");
  input.id="f-"+p.id;label.htmlFor=input.id;label.textContent=p.label;
  if(p.choices){for(const v of p.choices)input.add(new Option(v,v))}
- else if(typeof value==="number"){input.type="number";for(const k of ["min","max","step"])input[k]=p[k]}
+ else if(typeof value==="number"){input.type="number";input.step=p.step}
  else input.type="text";
  input.value=value;
  const read=()=>input.type==="number"?input.valueAsNumber:input.value;
@@ -133,7 +144,7 @@ function field(host,p,value,write){
  if(input.type==="number"){
    range=el("input");range.type="range";range.setAttribute("aria-label",p.label);
    range.setAttribute("aria-describedby",error.id);
-   for(const k of ["min","max","step"])range[k]=p[k];range.value=value;
+   range.step=p.step;topes.set(p.id,()=>ponerTopes(p,input,range));ponerTopes(p,input,range);
    const slide=confirm=>{input.value=range.value;validarEntrada(input,p,input.valueAsNumber,write,confirm)};
    range.oninput=()=>slide(false);range.onchange=()=>slide(true);wrap.append(range);
  }
@@ -164,7 +175,7 @@ function airNotice(){
  box.textContent="Paso de aire: "+mm2(tapa)+" en la tapa"+(paredes===undefined?".":" y "+mm2(paredes)+" en las paredes.");
 }
 const thermalSections=new Set(["boardL"]);
-function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level!==2&&t.level!==3;$("guide6").hidden=t.level!==4;$("pieceName").textContent=t.name;$("goal").textContent=t.goal;$("fields").replaceChildren();$("settings").replaceChildren();
+function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level!==2&&t.level!==3;$("guide6").hidden=t.level!==4;$("pieceName").textContent=t.name;$("goal").textContent=t.goal;$("fields").replaceChildren();$("settings").replaceChildren();topes.clear();
  let target=$("fields");
  if(t.id==="libre")libre.dibujar();else view.outline();
  const starts={boardL:"Alojamiento del ESP32",sensorL:"Alojamiento del sensor",wall:"Paredes y cámara de aire",usbW:"Conectores y cableado",grille:"Ventilación",fasten:"Cierre y montaje"};
@@ -208,10 +219,18 @@ function showSize(size){
  });
  $("delta").textContent=changes.join(" · ");lastSize=numbers;lastTemplate=state.id;
 }
+// Qué cabe en la cama: cada pieza por separado puede imprimirse aunque el conjunto no quepa de una vez.
+function bedNotice(size){
+ const piezas=view.sizes(),{sueltas,juntas}=encaje(state.id,piezas,size,state.bed),fina=esbelta(piezas);lastFit=sueltas;
+ const cama=juntas?"":sueltas?"Las piezas no caben juntas en la cama. En Bambu Studio, repártelas en varias placas con Organizar.":"La pieza no cabe en la cama de "+state.bed.join(" × ")+" mm. Cambia las cotas, el giro o la impresora.";
+ const aviso=[cama,fina&&"Es una pieza alta y estrecha: puede despegarse al imprimir. Añade un borde de adherencia."].filter(Boolean).join(" ");
+ $("avisoCama").textContent=aviso;$("avisoCama").hidden=!aviso;
+ $("fit").textContent=aviso||"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.";
+}
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
- $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();airNotice();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
- $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+ $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();airNotice();for(const poner of topes.values())poner();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
+ $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
  const pending=sheetWait;sheetWait=null;if(!pending)return;
@@ -223,7 +242,7 @@ worker.onmessage=({data})=>{
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
  if(data.type==="error"){valid=false;$("envelope").textContent="Geometría pendiente";$("draftState").textContent=data.message;buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);lastFit=size.every((v,i)=>v<=state.bed[i]+.001);$("fit").textContent=lastFit?"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.":"La pieza supera el volumen de la impresora. Cambia las cotas o la placa.";showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
+ if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);bedNotice(size);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));

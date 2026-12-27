@@ -666,30 +666,33 @@
         "label": "Largo",
         "value": 80,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Largo",
-        "help": "Medida en X."
+        "help": "Medida en X.",
+        "antes": 250
       },
       {
         "id": "width",
         "label": "Ancho",
         "value": 50,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Ancho",
-        "help": "Medida en Y."
+        "help": "Medida en Y.",
+        "antes": 250
       },
       {
         "id": "height",
         "label": "Altura",
         "value": 5,
         "min": 0.6,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
         "alias": "Altura",
-        "help": "Distancia entre la cara inferior y la superior."
+        "help": "Distancia entre la cara inferior y la superior.",
+        "antes": 150
       },
       {
         "id": "corner",
@@ -755,20 +758,22 @@
         "label": "Diámetro exterior",
         "value": 50,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "DiametroExterior",
-        "help": "Mide de borde a borde pasando por el centro."
+        "help": "Mide de borde a borde pasando por el centro.",
+        "antes": 250
       },
       {
         "id": "height",
         "label": "Altura",
         "value": 5,
         "min": 0.6,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
         "alias": "Altura",
-        "help": "Distancia entre la cara inferior y la superior."
+        "help": "Distancia entre la cara inferior y la superior.",
+        "antes": 150
       },
       {
         "id": "top",
@@ -815,20 +820,22 @@
         "label": "Entre caras",
         "value": 40,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "EntreCaras",
-        "help": "Distancia entre dos lados opuestos."
+        "help": "Distancia entre dos lados opuestos.",
+        "antes": 250
       },
       {
         "id": "height",
         "label": "Altura",
         "value": 10,
         "min": 0.6,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
         "alias": "Altura",
-        "help": "Distancia entre la cara inferior y la superior."
+        "help": "Distancia entre la cara inferior y la superior.",
+        "antes": 150
       },
       {
         "id": "top",
@@ -875,30 +882,33 @@
         "label": "Largo",
         "value": 60,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Largo",
-        "help": "Medida en X."
+        "help": "Medida en X.",
+        "antes": 250
       },
       {
         "id": "width",
         "label": "Ala horizontal",
         "value": 40,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Ancho",
-        "help": "Desde la cara trasera hasta el borde delantero."
+        "help": "Desde la cara trasera hasta el borde delantero.",
+        "antes": 250
       },
       {
         "id": "height",
         "label": "Ala vertical",
         "value": 40,
         "min": 5,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
         "alias": "Altura",
-        "help": "Desde la cara inferior hasta arriba."
+        "help": "Desde la cara inferior hasta arriba.",
+        "antes": 150
       },
       {
         "id": "wall",
@@ -954,30 +964,33 @@
         "label": "Largo",
         "value": 80,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Largo",
-        "help": "Medida en X."
+        "help": "Medida en X.",
+        "antes": 250
       },
       {
         "id": "width",
         "label": "Ancho",
         "value": 50,
         "min": 5,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Ancho",
-        "help": "Medida en Y."
+        "help": "Medida en Y.",
+        "antes": 250
       },
       {
         "id": "height",
         "label": "Altura",
         "value": 30,
         "min": 5,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
         "alias": "Altura",
-        "help": "Distancia entre la cara inferior y la superior."
+        "help": "Distancia entre la cara inferior y la superior.",
+        "antes": 150
       },
       {
         "id": "wall",
@@ -1065,9 +1078,10 @@
         "label": "Diámetro",
         "value": 5,
         "min": 0.5,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
-        "alias": "Diametro"
+        "alias": "Diametro",
+        "antes": 150
       },
       {
         "id": "end",
@@ -1083,10 +1097,11 @@
         "label": "Profundidad",
         "value": 2,
         "min": 0.2,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Profundidad",
-        "help": "Desde la cara."
+        "help": "Desde la cara.",
+        "antes": 250
       },
       {
         "id": "seat",
@@ -1103,9 +1118,10 @@
         "label": "Diámetro del avellanado",
         "value": 9,
         "min": 0.6,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
-        "alias": "Avellanado"
+        "alias": "Avellanado",
+        "antes": 150
       },
       {
         "id": "place",
@@ -1123,38 +1139,42 @@
         "id": "x",
         "label": "Posición X del centro",
         "value": 20,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionX"
+        "alias": "PosicionX",
+        "antes": 250
       },
       {
         "id": "y",
         "label": "Posición Y del centro",
         "value": 15,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionY"
+        "alias": "PosicionY",
+        "antes": 250
       },
       {
         "id": "margin",
         "label": "Margen hasta el centro",
         "value": 8,
         "min": 0.5,
-        "max": 120,
+        "max": 500,
         "step": 0.1,
         "alias": "Margen",
-        "help": "Distancia de cada borde al centro."
+        "help": "Distancia de cada borde al centro.",
+        "antes": 120
       },
       {
         "id": "pcd",
         "label": "Diámetro del círculo de centros",
         "value": 30,
         "min": 1,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "CirculoCentros"
+        "alias": "CirculoCentros",
+        "antes": 240
       },
       {
         "id": "count",
@@ -1179,10 +1199,11 @@
         "label": "Paso X",
         "value": 15,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
         "alias": "PasoX",
-        "help": "Distancia entre centros."
+        "help": "Distancia entre centros.",
+        "antes": 240
       },
       {
         "id": "rows",
@@ -1198,10 +1219,11 @@
         "label": "Paso Y",
         "value": 15,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
         "alias": "PasoY",
-        "help": "Distancia entre centros."
+        "help": "Distancia entre centros.",
+        "antes": 240
       }
     ],
     "Hueco": [
@@ -1231,18 +1253,20 @@
         "label": "Medida en X",
         "value": 20,
         "min": 0.5,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "MedidaX"
+        "alias": "MedidaX",
+        "antes": 240
       },
       {
         "id": "l",
         "label": "Medida en Y",
         "value": 10,
         "min": 0.5,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "MedidaY"
+        "alias": "MedidaY",
+        "antes": 240
       },
       {
         "id": "shape",
@@ -1267,10 +1291,11 @@
         "label": "Profundidad",
         "value": 2,
         "min": 0.2,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Profundidad",
-        "help": "Desde la cara."
+        "help": "Desde la cara.",
+        "antes": 250
       },
       {
         "id": "place",
@@ -1288,29 +1313,32 @@
         "id": "x",
         "label": "Posición X del centro",
         "value": 20,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionX"
+        "alias": "PosicionX",
+        "antes": 250
       },
       {
         "id": "y",
         "label": "Posición Y del centro",
         "value": 15,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionY"
+        "alias": "PosicionY",
+        "antes": 250
       },
       {
         "id": "margin",
         "label": "Margen hasta el centro",
         "value": 8,
         "min": 0.5,
-        "max": 120,
+        "max": 500,
         "step": 0.1,
         "alias": "Margen",
-        "help": "Distancia de cada borde al centro."
+        "help": "Distancia de cada borde al centro.",
+        "antes": 120
       },
       {
         "id": "cols",
@@ -1326,10 +1354,11 @@
         "label": "Paso X",
         "value": 15,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
         "alias": "PasoX",
-        "help": "Distancia entre centros."
+        "help": "Distancia entre centros.",
+        "antes": 240
       },
       {
         "id": "rows",
@@ -1345,10 +1374,11 @@
         "label": "Paso Y",
         "value": 15,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
         "alias": "PasoY",
-        "help": "Distancia entre centros."
+        "help": "Distancia entre centros.",
+        "antes": 240
       }
     ],
     "Rejilla": [
@@ -1378,18 +1408,20 @@
         "label": "Medida en X",
         "value": 40,
         "min": 2,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "MedidaX"
+        "alias": "MedidaX",
+        "antes": 240
       },
       {
         "id": "l",
         "label": "Medida en Y",
         "value": 20,
         "min": 2,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "MedidaY"
+        "alias": "MedidaY",
+        "antes": 240
       },
       {
         "id": "mesh",
@@ -1474,19 +1506,21 @@
         "id": "x",
         "label": "Posición X del centro",
         "value": 20,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionX"
+        "alias": "PosicionX",
+        "antes": 250
       },
       {
         "id": "y",
         "label": "Posición Y del centro",
         "value": 15,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionY"
+        "alias": "PosicionY",
+        "antes": 250
       }
     ],
     "Saliente": [
@@ -1525,36 +1559,40 @@
         "label": "Medida en X",
         "value": 20,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "MedidaX"
+        "alias": "MedidaX",
+        "antes": 240
       },
       {
         "id": "l",
         "label": "Medida en Y",
         "value": 10,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
-        "alias": "MedidaY"
+        "alias": "MedidaY",
+        "antes": 240
       },
       {
         "id": "d",
         "label": "Diámetro",
         "value": 8,
         "min": 0.8,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
-        "alias": "Diametro"
+        "alias": "Diametro",
+        "antes": 150
       },
       {
         "id": "rise",
         "label": "Altura del saliente",
         "value": 5,
         "min": 0.2,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
-        "alias": "AlturaSaliente"
+        "alias": "AlturaSaliente",
+        "antes": 150
       },
       {
         "id": "bore",
@@ -1570,9 +1608,10 @@
         "label": "Diámetro del taladro",
         "value": 3,
         "min": 0.5,
-        "max": 150,
+        "max": 1000,
         "step": 0.1,
-        "alias": "DiametroInterior"
+        "alias": "DiametroInterior",
+        "antes": 150
       },
       {
         "id": "end",
@@ -1588,10 +1627,11 @@
         "label": "Profundidad",
         "value": 2,
         "min": 0.2,
-        "max": 250,
+        "max": 1000,
         "step": 0.1,
         "alias": "Profundidad",
-        "help": "Desde lo alto del saliente."
+        "help": "Desde lo alto del saliente.",
+        "antes": 250
       },
       {
         "id": "place",
@@ -1609,29 +1649,32 @@
         "id": "x",
         "label": "Posición X del centro",
         "value": 20,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionX"
+        "alias": "PosicionX",
+        "antes": 250
       },
       {
         "id": "y",
         "label": "Posición Y del centro",
         "value": 15,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionY"
+        "alias": "PosicionY",
+        "antes": 250
       },
       {
         "id": "margin",
         "label": "Margen hasta el centro",
         "value": 8,
         "min": 0.5,
-        "max": 120,
+        "max": 500,
         "step": 0.1,
         "alias": "Margen",
-        "help": "Distancia de cada borde al centro."
+        "help": "Distancia de cada borde al centro.",
+        "antes": 120
       },
       {
         "id": "cols",
@@ -1647,10 +1690,11 @@
         "label": "Paso X",
         "value": 15,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
         "alias": "PasoX",
-        "help": "Distancia entre centros."
+        "help": "Distancia entre centros.",
+        "antes": 240
       },
       {
         "id": "rows",
@@ -1666,10 +1710,11 @@
         "label": "Paso Y",
         "value": 15,
         "min": 0.8,
-        "max": 240,
+        "max": 1000,
         "step": 0.1,
         "alias": "PasoY",
-        "help": "Distancia entre centros."
+        "help": "Distancia entre centros.",
+        "antes": 240
       }
     ],
     "Texto": [
@@ -1744,19 +1789,21 @@
         "id": "x",
         "label": "Posición X del centro",
         "value": 20,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionX"
+        "alias": "PosicionX",
+        "antes": 250
       },
       {
         "id": "y",
         "label": "Posición Y del centro",
         "value": 15,
-        "min": -250,
-        "max": 250,
+        "min": -1000,
+        "max": 1000,
         "step": 0.1,
-        "alias": "PosicionY"
+        "alias": "PosicionY",
+        "antes": 250
       }
     ]
   }

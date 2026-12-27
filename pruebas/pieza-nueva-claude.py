@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     assert r["revision"] == 0 and r["supuestos"] == {} and r["parametros"]["operaciones"][0]["operacion"] == 1
     assert [round(x, 3) for x in r["medidas"]["envolvente_mm"]] == [80, 50, 30] and r["enlace_taller"].startswith("https://jimmy-jdr.github.io/Cotas3D/#d1="); sana()
     assert doc().Parametros.Op1Diametro.Value == 7 and any(o.Label.startswith("Saliente 1") for o in doc().Cuerpo.Group)
-    d = bien("describir_parametros"); assert d["parametros"]["largo_mm"] == {"valor": 80, "minimum": 5, "maximum": 250, "celda": "Largo"}, d["parametros"]["largo_mm"]
+    d = bien("describir_parametros"); assert d["parametros"]["largo_mm"] == {"valor": 80, "minimum": 5, "maximum": 1000, "celda": "Largo"}, d["parametros"]["largo_mm"]
     assert set(d["catalogo"]["bases"]) == {"Caja abierta"} and d["parametros"]["operaciones"][0]["campos"]["cara"]["valor"] == "Suelo"
     print("Crear: pregunta, avisa y construye.", flush=True)
 

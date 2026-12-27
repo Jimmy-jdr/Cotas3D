@@ -1,10 +1,15 @@
-import {num,errorCota} from "./error-cota.js";
+import {num,errorCota,hasta,MAYOR} from "./error-cota.js";
 import {medidaTexto,calado} from "./letras-caja.js";
 import {tiras,areaTiras,TEXTO_MIN,ANGULO_PARED,motivoAngulo} from "./ventilacion.js";
 // «Pieza nueva»: una base, sus bordes y una lista de operaciones, guardadas como cotas sueltas.
 // Las de cada operación llevan delante su número, que no se reutiliza: op3_d es el diámetro de la operación 3.
 // El build escribe CATALOGO en libre.json, de donde lo lee el banco de FreeCAD. «alias» es el nombre en su hoja.
-const mm=(id,label,value,min,max,alias,help)=>({id,label,value,min,max,step:.1,alias,help});
+// Los máximos de cada cota: 250, 240 y 150 eran los de antes; ahora los decide la cama, y las cotas interiores, la pieza.
+const AMPLIADOS={250:MAYOR,240:MAYOR,150:MAYOR,120:MAYOR/2};
+const mm=(id,label,value,min,max,alias,help)=>{
+ const p={id,label,value,min,max,step:.1,alias,help};
+ return AMPLIADOS[max]?{...hasta(p,AMPLIADOS[max]),...(min===-max?{min:-AMPLIADOS[max]}:{})}:p;
+};
 const entero=(id,label,value,min,max,alias,help)=>({id,label,value,min,max,step:1,alias,help});
 const opcion=(id,label,choices,help)=>({id,label,value:choices[0],choices,help});
 const borde=(id,label,alias)=>[opcion(id,label,["Sin borde","Redondeo","Chaflán"]),mm(id+"R",label+" · tamaño",1,.2,60,alias)];

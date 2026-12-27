@@ -58,6 +58,7 @@ Object.assign(pieza,{op1_place:"En las esquinas"});
 output("ejemplos/intercambio/libre.json",{...sample(plantilla("libre")),values:pieza});
 // El banco de FreeCAD lee de aquí las bases, las operaciones y sus límites.
 output("complementos/freecad/Cotas3D/cotas3d_fc/libre.json",CATALOGO);
+output("complementos/freecad/Cotas3D/cotas3d_fc/camas.json",beds); // Para decir a Claude en qué impresoras cabe.
 const plate = sample(templates.find(t=>t.id==="placa"));
 const invalid = {
   "unidades":{...plate,units:"in"}, "version":{...plate,schema:2},
