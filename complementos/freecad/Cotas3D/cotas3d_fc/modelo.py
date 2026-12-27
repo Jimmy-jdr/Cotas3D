@@ -5,7 +5,8 @@ import math
 import FreeCAD as App
 import Part
 import Sketcher
-from .contrato import NOMBRES, PARAM, leer, volumen, validar_cotas, intervalos, contornos_puente
+from . import ventilacion
+from .contrato import GRADOS, NOMBRES, PARAM, leer, volumen, validar_cotas, intervalos, contornos_puente
 
 V = App.Vector
 C = Sketcher.Constraint
@@ -232,7 +233,8 @@ def importar(path,compartida=False):
                 hoja.setAlias(celda,"Opcion"+clave)
                 continue
             hoja.set("A"+str(fila),PARAM[clave])
-            hoja.set(celda,str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave=="angle" else " mm")))
+            # Con «=» delante: sin él, la hoja toma una cota negativa por texto.
+            hoja.set(celda,"="+str(valor)+("" if clave in ("cols","rows","teeth","mate","count") else (" deg" if clave in GRADOS else " mm")))
             hoja.setAlias(celda,PARAM[clave])
         doc.recompute()
         if pieza in AMPLIADAS:
@@ -290,7 +292,9 @@ def valores_actuales(doc,pieza,recalcular=True):
         return segun_arbol(doc,leer_hoja(doc.Parametros))
     reglas=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==pieza)["properties"]["values"]
     v={}
-    for clave in reglas["required"]:
+    for clave in reglas["properties"]:
+        # Los documentos anteriores no tienen en su hoja las cotas que se han añadido después.
+        if clave not in reglas["required"] and not doc.Parametros.getCellFromAlias(PARAM.get(clave,"Opcion"+clave)):continue
         if clave not in PARAM:
             v[clave]=getattr(doc.Parametros,"Opcion"+clave,"") if clave=="mark" else getattr(doc.Parametros,"Opcion"+clave)
             continue
@@ -298,7 +302,9 @@ def valores_actuales(doc,pieza,recalcular=True):
         if clave in ("cols","rows","teeth","mate","count"):
             v[clave]=float(dato)
         else:
-            v[clave]=dato.getValueAs("deg" if clave=="angle" else "mm").Value
+            v[clave]=dato.getValueAs("deg" if clave in GRADOS else "mm").Value
     datos=validar_cotas(pieza,v)
-    if pieza=="carcasa":datos["Distribucion"]=doc.Parametros.OpcionDistribucion
+    if pieza=="carcasa":
+        datos["Distribucion"]=doc.Parametros.OpcionDistribucion
+        ventilacion.comprobar(pieza,datos)
     return datos

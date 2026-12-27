@@ -1,5 +1,7 @@
 import {draw,makeBox,makeCylinder,sketchPolysides,sketchText} from "replicad";
-import {thermalDims} from "./advanced-designs.js";
+import {thermalDims,thermalTabs} from "./advanced-designs.js";
+import {tiras,tirasTapa,zonaTapa} from "./ventilacion.js";
+import {cortaPared,cortaTapa,textoTapa} from "./ventilacion-cad.js";
 const box=(x,y,z,w,d,h)=>makeBox([x,y,z],[x+w,y+d,z+h]);
 const cylinder=(x,y,z,r,h)=>makeCylinder(r,h,[x,y,z]);
 const part=(name,shape)=>({name,shape});
@@ -9,7 +11,7 @@ function profile(points,plane){
  return path.close().sketchOnPlane(plane);
 }
 function thermal(v){
- const t=v.wall,g=v.gap,{W,D,H,divide,chamberEnd,boardX,boardY,sensorX,sensorY}=thermalDims(v);
+ const t=v.wall,g=v.gap,{W,D,H,stand,divide,chamberEnd,boardX,boardY,sensorX,sensorY}=thermalDims(v);
  let base=box(0,0,0,W,D,H).cut(box(t,t,t,W-2*t,D-2*t,H));
  for(const x of [divide,divide+t+v.air]){
  base=base.fuse(box(x,t,t,t,D-2*t,H-t));
@@ -17,22 +19,29 @@ function thermal(v){
  base=base.cut(box(divide-.2,D/2-v.pass/2,t,2*t+v.air+.4,v.pass,3.5));
  // Two short edge supports on each side leave the projecting pin rows accessible.
  for(const x of [boardX+6,boardX+v.boardL-10])for(const y of [boardY-1.2,boardY+v.boardW-1.5]){
- base=base.fuse(box(x,y,t,4,2.7,v.stand));
+ base=base.fuse(box(x,y,t,4,2.7,stand));
  const outer=y<boardY?boardY-1.2-g:boardY+v.boardW+g;
- base=base.fuse(box(x,outer,t,4,1.2,v.stand+1.6));
+ base=base.fuse(box(x,outer,t,4,1.2,stand+1.6));
+ }
+ if(v.hold==="Pestañas"){
+ const {profile:points,ys}=thermalTabs(v);
+ for(const y of ys)base=base.fuse(profile(points,"XZ").extrude(v.tabW).translate(0,y+v.tabW,0));
  }
  // Slots in the floor allow mechanical retention of both modules with cable ties.
- for(const y of [boardY-2.8,boardY+v.boardW+1.3]){
+ if(v.hold==="Bridas")for(const y of [boardY-2.8,boardY+v.boardW+1.3]){
  base=base.cut(box(boardX+v.boardL*.5-2,y,-1,4,1.5,t+2));
  }
  for(const x of [sensorX-g-1.4,sensorX+v.sensorW+g]){
  base=base.fuse(box(x,sensorY,t,1.4,v.sensorL,2.4));
  base=base.cut(box(x+(x<sensorX?-2:1.65),D/2-2,-.1,1.5,4,t+.2));
  }
- const usbCenterY=D/2+v.usbY,usbCenterZ=t+v.stand+v.usbZ;
+ const usbCenterY=D/2+v.usbY,usbCenterZ=t+stand+v.usbZ;
  base=base.cut(box(-1,usbCenterY-v.usbW/2,usbCenterZ-v.usbH/2,t+2,v.usbW,v.usbH));
  // Cold air enters low on the electronics side and exits high to the exterior.
- for(let i=0;i<4;i++){
+ if(v.wallA){
+ const x=boardX+v.boardL*.27+7;
+ base=base.cut(cortaPared(tiras(14,5,2,2,v.wallA,0),x,t+4.3,-.5,t+.5)).cut(cortaPared(tiras(14,6,2,2,v.wallA,0),x,H-2*t-6,D-t-.5,D+.5));
+ }else for(let i=0;i<4;i++){
  const x=boardX+v.boardL*.27+i*4;
  base=base.cut(box(x,-.5,t+1.8,2,t+1,5));
  base=base.cut(box(x,D-t-.5,H-2*t-9,2,t+1,6));
@@ -65,7 +74,9 @@ function thermal(v){
  // The independent inner cover is held down by the outer lid when assembled.
  for(const y of [inset+4,D-inset-6])inner=inner.fuse(box(divide-8,y,t,3,2,H-coverZ-t-g));
  const cx=sensorX+v.sensorW/2,cy=D/2,span=v.sensorL-3,b=v.opening,pitch=b+2;
- if(v.grille==="Ranuras"){
+ if(v.grille==="Texto")top=top.cut(textoTapa(v.vent_text,v.ventSize,zonaTapa("termica",v),chamberEnd+(v.sensorW+15)/2,cy,t));
+ else if(v.grille==="Ranuras"&&v.ventA)top=top.cut(cortaTapa(tirasTapa("termica",v),cx,cy,t));
+ else if(v.grille==="Ranuras"){
  const n=Math.max(1,Math.floor((v.sensorW+2)/pitch));
  for(let j=0;j<n;j++)top=top.cut(box(cx+(j-(n-1)/2)*pitch-b/2,cy-span/2,-1,b,span,t+2));
  }else{

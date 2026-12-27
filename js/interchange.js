@@ -1,9 +1,10 @@
 import {num,errorCota} from "./error-cota.js";
 // Contrato de diseño 1. La versión del lector y la revisión geométrica son independientes.
-import { plantilla, defaults, validate } from "./templates.js";
+import { plantilla, completarCotas, defaults, validate } from "./templates.js";
 import { firstPlacement, layout } from "./catalog.js";
 import { gearInfo } from "./gear-info.js";
 import { completar } from "./libre.js";
+import { validarVentilacion } from "./ventilacion.js";
 
 export const beds = {
   "X1 / P1": [256, 256, 256], A1: [256, 256, 256],
@@ -13,7 +14,7 @@ export const maxBytes = 100000;
 const countKeys = new Set(["rows", "cols", "teeth", "mate", "count"]);
 export function unitOf(p) {
   const id = p.id.replace(/^op\d+_/, "");
-  if (p.id === "angle" || p.id === "pressure") return "deg";
+  if (["angle","pressure","ventA","wallA","ang"].includes(id)) return "deg";
   if (countKeys.has(id)) return "1";
   return typeof p.value === "number" ? "mm" : null;
 }
@@ -31,6 +32,7 @@ function requireValue(ok, path, detail) {
   if (!ok) throw new Error(path + " · " + detail);
 }
 export function checkGeometryOptions(id, v) {
+  if (id === "caja") validarVentilacion(id, v, v.length, v.width);
   if (id === "caja" && v.pcb === "Cuatro postes") {
     const maxX=v.length-2*v.wall-5, maxY=v.width-2*v.wall-5;
     if(v.pitchX>maxX)errorCota("pitchX length wall pcb","El paso X de "+num(v.pitchX)+" mm supera los "+num(maxX)+" mm disponibles para los postes.");
@@ -63,6 +65,7 @@ export function validateDesign(s) {
   requireValue(conocida(s.id), "id", "Plantilla desconocida. Elige una de las 19 plantillas o una pieza nueva.");
   requireValue(isRecord(s.values), "values", "Faltan las cotas de la plantilla.");
   const t = plantilla(s.id, s.values);
+  s = {...s, values: completarCotas(t, s.values)};
   for (const p of t.params) {
     const v = s.values[p.id], path = "values." + p.id;
     requireValue(Object.hasOwn(s.values, p.id), path, "Falta " + p.label + ".");
@@ -85,7 +88,8 @@ export function validateDesign(s) {
       requireValue(c.id === undefined || typeof c.id === "string", "placements[" + i + "].component.id", "El identificador debe ser texto.");
       requireValue(c.window === undefined || typeof c.window === "boolean", "placements[" + i + "].component.window", "Usa verdadero o falso.");
     }
-    layout(s.placements, s.values.margin, s.values.wall);
+    const {W,D} = layout(s.placements, s.values.margin, s.values.wall);
+    validarVentilacion(s.id, s.values, W, D);
   }
   // En una pieza nueva, las cotas que no son de ninguna operación se descartan.
   return {...s, ...(s.id === "libre" ? {values: completar(s.values)} : {}), bed: [...(beds[s.plate] ?? s.bed)]};

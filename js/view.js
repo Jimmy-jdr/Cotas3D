@@ -32,6 +32,8 @@ export function createView(host){
  const grid=new T.BufferGeometry();grid.setAttribute("position",new T.Float32BufferAttribute(lines,3));plate=new T.LineSegments(grid,new T.LineBasicMaterial({color:0xafc7bd}));scene.add(plate);remove(dim);dim=null;setCamera();
  return size.toArray();
  }
+ // Tamaño de cada pieza tal como está girada en la placa.
+ const sizes=()=>group.children.map(m=>new T.Box3().setFromObject(m,true).getSize(new T.Vector3()).toArray());
  function highlight(axis,length){
  remove(dim);dim=null;if(!group.children.length||!length){render();return}
  const start=center.clone(),end=center.clone();start.z=end.z=box.max.z+.5;
@@ -54,9 +56,9 @@ export function createView(host){
  const v=s.values;refs.rotation.copy(group.rotation);refs.position.copy(group.position);
  function block(x,y,z,w,d,h,color,opacity){const geo=new T.BoxGeometry(w,d,h),mat=new T.MeshStandardMaterial({color,transparent:true,opacity});const mesh=new T.Mesh(geo,mat);mesh.position.set(x+w/2,y+d/2,z+h/2);refs.add(mesh)}
  if(s.id==="termica"){
- const {boardX,boardY,sensorX,sensorY}=thermalDims(v);
- block(boardX,boardY,v.wall+v.stand,v.boardL,v.boardW,1.6,0xd89935,.9);
- block(boardX,boardY,v.wall+v.stand+1.6,v.boardL,v.boardW,v.boardH-1.6,0xe2ac4d,.25);
+ const {boardX,boardY,sensorX,sensorY,stand}=thermalDims(v);
+ block(boardX,boardY,v.wall+stand,v.boardL,v.boardW,v.boardT,0xd89935,.9);
+ block(boardX,boardY,v.wall+stand+v.boardT,v.boardL,v.boardW,v.boardH-v.boardT,0xe2ac4d,.25);
  block(sensorX,sensorY,v.wall,v.sensorW,v.sensorL,v.sensorH,0x5779af,.7);
  }
  if(s.id==="carcasa"){const L=layout(s.placements,v.margin,v.wall);
@@ -74,5 +76,5 @@ export function createView(host){
  }}
  render();
  }
- return {group,update,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ return {group,update,sizes,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }

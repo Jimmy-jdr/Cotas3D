@@ -10,11 +10,12 @@ import re
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
+from . import ventilacion
 from .letras import caras as letras, medida
 
 CATALOGO=json.loads(Path(__file__).with_name("libre.json").read_text(encoding="utf-8"))
 CARAS=CATALOGO["caras"]
-NOMBRES={"Taladro":"Taladro","Hueco":"Hueco o ranura","Rejilla":"Rejilla","Saliente":"Saliente","Texto":"Texto"}
+NOMBRES={"Taladro":"Taladro","Hueco":"Hueco o ranura","Rejilla":"Rejilla","Saliente":"Saliente","Texto":"Texto","Pestaña":"Pestaña"}
 BORDES=(("inner","Ángulo interior"),("corner","Esquinas"),("top","Borde superior"),("bottom","Borde inferior"))
 LETRAS=re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}")
 ENTEROS=("cols","rows","count")
@@ -30,7 +31,35 @@ def numeros(v):
 
 def operacion(v,n):
     tipo=v["op%d_type"%n]
-    return {"n":n,"type":tipo,**{p["id"]:v["op%d_%s"%(n,p["id"])] for p in CATALOGO["operaciones"][tipo]}}
+    # A una pieza anterior pueden faltarle las cotas nuevas: valen su valor de partida, que la deja como estaba.
+    dato=lambda k,p:v.get(k,p["value"]) if p.get("nueva") else v[k]
+    return {"n":n,"type":tipo,**{p["id"]:dato("op%d_%s"%(n,p["id"]),p) for p in CATALOGO["operaciones"][tipo]}}
+
+def es_pared(base,cara):
+    """Las caras verticales se imprimen de pie."""
+    return CARAS[base].get(cara,{"v":[0,0,0]})["v"][2]==1
+
+def caras(base,tipo):
+    """Una pestaña nace de una cara horizontal: en una pared quedaría en el aire al imprimir."""
+    return [c for c in CARAS[base] if tipo!="Pestaña" or not es_pared(base,c)]
+
+def nuevas(v):
+    return {k:p["value"] for k,p in parametros(v) if p.get("nueva")}
+
+def completar(v):
+    return {**nuevas(v),**v}
+
+def ajustar(antes,v):
+    """Las cotas nuevas entran en una rejilla anterior solo cuando la cambian: así su árbol no se rehace sin motivo."""
+    v=completar(v)
+    for n in numeros(v):
+        clave="op%d_"%n
+        if v[clave+"type"]!="Rejilla" or antes.get(clave+"type")!="Rejilla" or clave+"ang" in antes:continue
+        if v[clave+"mesh"]!="Texto" and not v[clave+"ang"]:v={k:x for k,x in v.items() if k not in (clave+"ang",clave+"text",clave+"size")}
+    return v
+
+def _presentes(v):
+    return [(k,p) for k,p in parametros(v) if k in v or not p.get("nueva")]
 
 def titulo(v,n):
     return NOMBRES[v["op%d_type"%n]]+" "+str(n)
@@ -38,7 +67,7 @@ def titulo(v,n):
 def lugares(base,tipo,cara):
     cara=CARAS[base].get(cara) if isinstance(cara,str) else None
     if cara and "rect" not in cara:return ["Centrado","Desde el centro"]+(["En círculo"] if tipo=="Taladro" else [])
-    return ["Centrado","Desde los bordes"]+(["En las esquinas"] if tipo not in ("Rejilla","Texto") else [])
+    return ["Centrado","Desde los bordes"]+(["En las esquinas"] if tipo not in ("Rejilla","Texto","Pestaña") else [])
 
 def parametros(v):
     """Pares (clave, regla) de todas las cotas del diseño, en el orden de la hoja."""
@@ -49,7 +78,9 @@ def parametros(v):
         if not isinstance(tipo,str) or tipo not in CATALOGO["operaciones"]:raise ValueError("Operación desconocida: "+str(tipo)[:40]+".")
         lista.append(("op%d_type"%n,{"id":"type","label":titulo(v,n)+" · Tipo","choices":[tipo]}))
         for p in CATALOGO["operaciones"][tipo]:
-            if p["id"]=="face":p={**p,"choices":list(CARAS[v["base"]])}
+            if p["id"]=="face":p={**p,"choices":caras(v["base"],tipo)}
+            if p["id"]=="ang" and es_pared(v["base"],v.get("op%d_face"%n)):
+                p={**p,"min":-CATALOGO["anguloPared"],"max":CATALOGO["anguloPared"],"motivo":CATALOGO["motivoAngulo"]}
             if p["id"]=="place":p={**p,"choices":lugares(v["base"],tipo,v.get("op%d_face"%n))}
             lista.append(("op%d_%s"%(n,p["id"]),{**p,"label":titulo(v,n)+" · "+p["label"]}))
     return lista
@@ -62,7 +93,7 @@ def interviene(v,k):
     suelto=o["place"]=="Centrado" or o["place"].startswith("Desde")
     fondo=not saliente or o["bore"]=="Con taladro"
     if k=="type":return False
-    if k=="face":return len(CARAS[v["base"]])>1
+    if k=="face":return len(caras(v["base"],o["type"]))>1
     if k=="end":return fondo
     if k=="depth":return o["end"]=="Ciego" and fondo
     if k=="bd":return o["bore"]=="Con taladro"
@@ -75,7 +106,11 @@ def interviene(v,k):
     if k in ("cols","rows"):return suelto
     if k=="px":return suelto and o["cols"]>1
     if k=="py":return suelto and o["rows"]>1
-    if k=="dir":return o["mesh"]=="Ranuras"
+    if o["type"]=="Rejilla":
+        if k in ("w","l","opening","bar"):return o["mesh"]!="Texto"
+        if k in ("text","size"):return o["mesh"]=="Texto"
+        if k=="dir":return o["mesh"]=="Ranuras" and o["dir"]=="A lo largo de X"
+        if k=="ang":return o["mesh"]=="Ranuras" and o["dir"]!="A lo largo de X"
     return True
 
 def alias(clave):
@@ -115,8 +150,18 @@ def centros(v,o):
     cols,rows=int(o.get("cols",1)),int(o.get("rows",1));px,py=o.get("px",0),o.get("py",0)
     return [(cx+(i-(cols-1)/2)*px if medio else o["x"]+i*px,cy+(j-(rows-1)/2)*py if medio else o["y"]+j*py) for j in range(rows) for i in range(cols)]
 
+# Hacia dónde queda la pestaña desde el borde de la placa: al contrario que su gancho.
+FUERA={"Izquierda":(1,0),"Derecha":(-1,0),"Delante":(0,1),"Detrás":(0,-1)}
+DOBLA_MAX=4
+
+def pestana(o):
+    """Medidas y perfil de una pestaña, como en js/libre.js: (distancia desde el borde de la placa, altura) con sus fórmulas."""
+    vuelo=o["gap"]+o["hook"];punta=o["under"]+o["board"]+.1+o["hook"];alto=punta+.4+2*vuelo;atras=o["gap"]+o["tt"]
+    return {"fuera":FUERA[o["look"]],"alto":alto,"desde":-o["hook"],"hasta":atras+max(.8,o["hook"]),"dobla":150*o["tt"]*o["hook"]/punta**2,
+            "perfil":[(o["gap"],0),(o["gap"],punta-vuelo),(-o["hook"],punta),(-o["hook"],punta+.4),(o["gap"],alto),(atras,alto),(atras,.8),(atras+.8,0)]}
+
 def sobresale(o):
-    return o["type"]=="Saliente" or o["type"]=="Texto" and o["mode"]=="En relieve"
+    return o["type"] in ("Saliente","Pestaña") or o["type"]=="Texto" and o["mode"]=="En relieve"
 
 def _talla(v,k):
     return v[k+"R"] if v.get(k,"Sin borde")!="Sin borde" else 0
@@ -147,24 +192,32 @@ def _holgura(v,o,x,y,corta=None):
     l=max(r,v.get("wall",0))
     return recta(l,max(b,v.get("floor",0)),c["rect"][2]-l,v["height"]-t)
 
-def aberturas(w,l,mesh,dir,opening,bar):
-    """Aberturas de la rejilla respecto a su centro: (x, y, ancho, largo), o (x, y, radio) si son agujeros."""
+def aberturas(w,l,mesh,dir,opening,bar,ang=0,*_):
+    """Aberturas de la rejilla respecto a su centro: (x, y, ancho, largo), (x, y, radio) si son agujeros o la lista de
+    vértices de cada ranura girada."""
     tramos=lambda t:int(math.floor((t+bar)/(opening+bar)+1e-9));paso=opening+bar
     eje=lambda k,n:(k-(n-1)/2)*paso
     if mesh=="Agujeros":
         nx,ny=tramos(w),tramos(l)
         return [(eje(i,nx),eje(j,ny),opening/2) for j in range(ny) for i in range(nx)]
+    if ang and dir=="A lo largo de Y":return ventilacion.tiras(w,l,opening,bar,ang)
     if dir=="A lo largo de Y":
         n=tramos(w);return [(eje(i,n),0,opening,l) for i in range(n)]
     n=tramos(l);return [(0,eje(j,n),w,opening) for j in range(n)]
 
 MALLA=("w","l","mesh","dir","opening","bar")
+CALADA=(*MALLA,"ang","text","size")
+
+def paso_rejilla(o):
+    """Superficie abierta, en mm²."""
+    if o["mesh"]=="Texto":return ventilacion.calado(o["text"],o["size"])[1]
+    return sum(math.pi*a[2]**2 if len(a)==3 and o["mesh"]=="Agujeros" else ventilacion.area(a) if isinstance(a,list) else a[2]*a[3] for a in aberturas(*(o[k] for k in CALADA)))
 
 def _silueta(o):
     """Radio, o medidas en X y en Y, de lo que ocupa cada forma en la cara."""
     if o["type"]=="Taladro":return (max(o["sink"],o["d"]) if o["seat"]=="Avellanado" else o["d"])/2,0,0
     if o.get("form")=="Cilíndrico":return o["d"]/2,0,0
-    if o["type"]=="Texto":return (0,*medida(o["text"],o["size"]))
+    if o["type"]=="Texto" or o.get("mesh")=="Texto":return (0,*medida(o["text"],o["size"]))
     return 0,o["w"],o["l"]
 
 def _separacion(a,b):
@@ -173,6 +226,9 @@ def _separacion(a,b):
     return (math.hypot(max(dx,0),max(dy,0)) if dx>0 or dy>0 else max(dx,dy))-a[2]-b[2]
 
 def _siluetas(v,o):
+    if o["type"]=="Pestaña":
+        p=pestana(o);dx,dy=p["fuera"];m=(p["desde"]+p["hasta"])/2;largo=p["hasta"]-p["desde"]
+        return [(x+dx*m,y+dy*m,0,*((largo,o["tw"]) if dx else (o["tw"],largo))) for x,y in centros(v,o)]
     s=_silueta(o)
     return [(x,y,*s) for x,y in centros(v,o)]
 
@@ -180,7 +236,7 @@ def _chocan(v,a,b):
     """En el perfil en L, lo que sale de un ala puede chocar con lo que sale de la otra."""
     if v["base"]!="Perfil en L" or a["face"]==b["face"]:return False
     if a["face"]=="Ala vertical":a,b=b,a
-    pared=CATALOGO["pared"];sale=lambda o:o["carve"] if o["type"]=="Texto" else o["rise"]
+    pared=CATALOGO["pared"];sale=lambda o:o["carve"] if o["type"]=="Texto" else pestana(o)["alto"] if o["type"]=="Pestaña" else o["rise"]
     for x,y,pr,pw,pl in _siluetas(v,a):
         for x2,y2,qr,qw,ql in _siluetas(v,b):
             if (abs(x-x2)-(pr or pw/2)-(qr or qw/2)<pared and v["width"]-v["wall"]-sale(b)-(y+(pr or pl/2))<pared
@@ -188,8 +244,8 @@ def _chocan(v,a,b):
     return False
 
 def cuantos(o):
-    if o["type"]=="Rejilla":return len(aberturas(*(o[k] for k in MALLA)))
-    if o["type"]=="Texto":return len(o["text"])
+    if o["type"]=="Texto" or o.get("mesh")=="Texto":return len(o["text"])
+    if o["type"]=="Rejilla":return len(aberturas(*(o[k] for k in CALADA)))
     return 4 if o["place"]=="En las esquinas" else int(o["count"]) if o["place"]=="En círculo" else int(o["cols"]*o["rows"])
 
 def _validar_base(v):
@@ -229,6 +285,18 @@ def _validar_base(v):
     if suma>v["height"]-pared+1e-9:
         raise ValueError("Los bordes superior e inferior suman "+num(suma)+" mm. Deben dejar al menos "+num(pared)+" mm de los "+num(v["height"])+" mm de altura.")
 
+def _mayor_calado(v,o):
+    """Mayor letra, en pasos de 0,1 mm, con la que cabe un texto calado en su sitio."""
+    def cabe(t):
+        x={**o,"size":t/10};(cx,cy,_,ancho,alto),=_siluetas(v,x)
+        return min(_holgura(v,x,cx+a*ancho/2,cy+b*alto/2) for a in (-1,1) for b in (-1,1))>=CATALOGO["pared"]-1e-9
+    a,b=0,round(o["size"]*10)
+    while b-a>1:
+        m=(a+b)//2
+        if cabe(m):a=m
+        else:b=m
+    return a/10
+
 def _validar_operacion(v,n):
     pared=CATALOGO["pared"];o=operacion(v,n);c=cara(v,o);ciego=o.get("end")=="Ciego";perforado=o.get("bore")=="Con taladro"
     def falla(texto):raise ValueError(titulo(v,n)+". "+texto)
@@ -242,12 +310,15 @@ def _validar_operacion(v,n):
         fondo=o["depth"] if ciego else c["fondo"]
         if (o["sink"]-o["d"])/2>=fondo-1e-6:
             falla("El avellanado llega a "+num((o["sink"]-o["d"])/2)+" mm de profundidad y debe quedar por encima de "+num(fondo)+" mm.")
+    if o["type"]=="Pestaña" and pestana(o)["dobla"]>DOBLA_MAX:
+        falla("La pestaña se doblaría un "+num(math.floor(pestana(o)["dobla"]*10+.5)/10)+" % y se partiría. El máximo es "+str(DOBLA_MAX)+" %: sube los apoyos o reduce el grosor o el gancho.")
     lista=_siluetas(v,o);_,_,radio,ancho,alto=lista[0]
     if radio:ancho=alto=2*radio
     if perforado and o["bd"]>min(ancho,alto)-2*pared+1e-9:falla("El taladro de "+num(o["bd"])+" mm debe dejar "+num(pared)+" mm de pared en el saliente.")
     if o["type"]=="Rejilla":
-        corto=min(o["w"],o["l"]) if o["mesh"]=="Agujeros" else o["w"] if o["dir"]=="A lo largo de Y" else o["l"]
-        if o["opening"]>corto:falla("La abertura de "+num(o["opening"])+" mm no cabe en la rejilla.")
+        giro=o["ang"]*math.pi/180
+        corto=min(o["w"],o["l"]) if o["mesh"]=="Agujeros" else o["l"] if o["dir"]=="A lo largo de X" else o["w"]*abs(math.cos(giro))+o["l"]*abs(math.sin(giro))
+        if o["mesh"]!="Texto" and (o["opening"]>corto+1e-9 or not aberturas(*(o[k] for k in CALADA))):falla("La abertura de "+num(o["opening"])+" mm no cabe en la rejilla.")
     elif o["place"]=="En círculo":
         cuerda=o["pcd"]*math.sin(math.pi/o["count"])
         if cuerda<ancho+pared:falla("Los taladros se tocan: hay "+num(round(cuerda,2))+" mm entre centros y hacen falta "+num(ancho+pared)+" mm.")
@@ -262,7 +333,12 @@ def _validar_operacion(v,n):
         if radio:d=_holgura(v,o,x,y)-radio
         else:d=min(_holgura(v,o,x+a*ancho/2,y+b*alto/2) for a in (-1,1) for b in (-1,1))
         return min(d,_holgura(v,o,x,y,True)-o["bd"]/2) if perforado else d
-    if min(margen(x,y) for x,y,*_ in lista)<pared-1e-9:falla("No cabe en la cara: debe quedar a "+num(pared)+" mm o más del borde.")
+    if min(margen(x,y) for x,y,*_ in lista)<pared-1e-9:
+        if o.get("mesh")=="Texto":
+            maximo=_mayor_calado(v,o)
+            if maximo<CATALOGO["letraCalada"]:falla("«"+o["text"]+"» no cabe calado ahí: la letra más pequeña que se imprime bien es de "+num(CATALOGO["letraCalada"])+" mm. Usa menos letras, otra posición o una cara mayor.")
+            falla("«"+o["text"]+"» de "+num(o["size"])+" mm no cabe calado ahí. El tamaño máximo es "+num(maximo)+" mm.")
+        falla("No cabe en la cara: debe quedar a "+num(pared)+" mm o más del borde.")
     # Lo que sobresale no puede cruzarse con nada: así el orden de la lista no cambia la pieza.
     for m in numeros(v):
         if m==n:continue
@@ -280,7 +356,9 @@ def validar(v):
     if not isinstance(v,dict):raise ValueError("Faltan las cotas de la pieza.")
     limpio={}
     for clave,p in parametros(v):
-        if clave not in v:raise ValueError("Falta "+clave+".")
+        if clave not in v:
+            if p.get("nueva"):continue
+            raise ValueError("Falta "+clave+".")
         x=limpio[clave]=v[clave]
         if "choices" in p:
             comprobar_opcion(p,x)
@@ -291,7 +369,7 @@ def validar(v):
             continue
         if type(x) not in (int,float) or not math.isfinite(x):raise ValueError("Introduce un número en "+p["label"]+".")
         if not p["min"]<=x<=p["max"]:
-            raise ValueError("Revisa "+p["label"]+". Valor introducido: "+num(x)+". El intervalo permitido es de "+num(p["min"])+" a "+num(p["max"])+".")
+            raise ValueError("Revisa "+p["label"]+". Valor introducido: "+num(x)+". El intervalo permitido es de "+num(p["min"])+" a "+num(p["max"])+"."+(" "+p["motivo"] if "motivo" in p else ""))
         if p["step"]==1:
             if x!=int(x):raise ValueError(p["label"]+" requiere un entero. Has indicado "+num(x)+".")
             limpio[clave]=int(x)
@@ -317,20 +395,21 @@ def _escribir(hoja,fila,clave,p,x):
 def _texto(clave,x):
     if isinstance(x,str):return "'"+x
     if clave.rpartition("_")[2] in ENTEROS:return str(x)
+    if clave.endswith("_ang"):return "="+str(x)+" deg"
     return ("=" if x<0 else "")+str(x)+" mm" # FreeCAD guarda «-5 mm» como texto si no va como fórmula.
 
-def _medida(x):
+def _medida(x,unidad="mm"):
     """Número de una celda. Entiende también lo tecleado sin unidad o que FreeCAD ha dejado como texto."""
     if isinstance(x,str):
         from FreeCAD import Units
         try:x=Units.Quantity(x.replace(",","."))
         except Exception:return x
-        if x.Unit!=Units.Length and x.Unit!=Units.Quantity("1").Unit:return str(x)
+        if x.Unit!=(Units.Angle if unidad=="deg" else Units.Length) and x.Unit!=Units.Quantity("1").Unit:return str(x)
         return x.Value
-    return float(x) if isinstance(x,(int,float)) else x.getValueAs("mm").Value
+    return float(x) if isinstance(x,(int,float)) else x.getValueAs(unidad).Value
 
 def crear_hoja(hoja,v):
-    for fila,(clave,p) in enumerate(parametros(v),1):_escribir(hoja,fila,clave,p,v[clave])
+    for fila,(clave,p) in enumerate(_presentes(v),1):_escribir(hoja,fila,clave,p,v[clave])
 
 def _celdas(hoja):
     """Celda de cada cota, por su nombre."""
@@ -342,21 +421,22 @@ def leer_hoja(hoja):
         if CLAVE.fullmatch(a[6:]) and a.startswith("Opcion") and a.endswith("_type"):v[a[6:]]=getattr(hoja,a)
     for clave,p in parametros(v):
         a=alias(clave)
+        if a not in celdas and p.get("nueva"):continue
         if a not in celdas:raise ValueError("Falta "+a+" en la hoja. Para cambiar la base o las operaciones usa Taller.")
-        x=getattr(hoja,a);v[clave]=x if "choices" in p else _medida(x) if "min" in p else x if isinstance(x,str) else num(x)
+        x=getattr(hoja,a);v[clave]=x if "choices" in p else _medida(x,"deg" if p["id"]=="ang" else "mm") if "min" in p else x if isinstance(x,str) else num(x)
     return validar(v)
 
 def actualizar_hoja(hoja,antes,v):
     """Escribe las cotas que cambian. Las filas de lo que se quita se vacían al final, cuando nada las usa."""
     celdas=_celdas(hoja);fila=max([int(re.sub(r"\D","",c)) for c in hoja.getUsedCells()] or [0])
-    for clave,p in parametros(v):
+    for clave,p in _presentes(v):
         if clave not in antes:fila+=1;_escribir(hoja,fila,clave,p,v[clave])
         elif antes[clave]!=v[clave]:hoja.set(celdas[alias(clave)],_texto(clave,v[clave]))
 
 def ordenar_hoja(hoja,v):
     """Devuelve su unidad a las cotas tecleadas a mano que FreeCAD no trata como longitud."""
     for a,celda in _celdas(hoja).items():
-        for clave,p in parametros(v):
+        for clave,p in _presentes(v):
             if alias(clave)==a and "min" in p and clave.rpartition("_")[2] not in ENTEROS and not hasattr(getattr(hoja,a),"getValueAs"):
                 hoja.set(celda,_texto(clave,v[clave]))
 
@@ -415,11 +495,14 @@ def _formas(v,o):
         elif o["type"]=="Texto":
             fuera=sobresale(o)
             (pone if fuera else quita).append(recta(letras([o["text"]],o["size"],[(0,0)]),x,y,0 if fuera else -o["carve"],o["carve"]))
+        elif o["type"]=="Pestaña":
+            p=pestana(o);dx,dy=p["fuera"];a=o["tw"]/2;puntos=[V(x+dx*d-dy*a,y+dy*d+dx*a,z) for d,z in p["perfil"]]
+            pone.append(Part.Face(Part.makePolygon(puntos+puntos[:1])).extrude(V(dy*2*a,-dx*2*a,0)))
         elif o["type"]=="Saliente":
             alto=o["rise"];pone.append(Part.makeCylinder(o["d"]/2,alto,V(x,y,0)) if o["form"]=="Cilíndrico" else recta(_ranura(o["w"],o["l"],False),x,y,0,alto))
             if o["bore"]=="Con taladro":
                 baja=o["depth"] if o["end"]=="Ciego" else alto+c["fondo"];quita.append(Part.makeCylinder(o["bd"]/2,baja,V(x,y,alto-baja)))
-        else:quita.append(recta(rejilla(*(o[k] for k in MALLA)) if o["type"]=="Rejilla" else _ranura(o["w"],o["l"],o["shape"]=="Redondeados"),x,y,-hondo,hondo))
+        else:quita.append(recta(rejilla(*(o[k] for k in CALADA)) if o["type"]=="Rejilla" else _ranura(o["w"],o["l"],o["shape"]=="Redondeados"),x,y,-hondo,hondo))
     sitio=Placement(V(*c["o"]),_giro(c))
     for f in pone+quita:f.Placement=sitio.multiply(f.Placement)
     return pone,quita
@@ -463,12 +546,15 @@ def _ranura(w,l,redonda):
     if l>w:cara.rotate(V(0,0,0),V(0,0,1),90)
     return cara
 
-def rejilla(w,l,mesh,dir,opening,bar):
+def rejilla(w,l,mesh,dir,opening,bar,ang=0,text="",size=0):
     """Todas las aberturas de una rejilla en una sola cara compuesta, centrada en el origen."""
     import Part
     from FreeCAD import Vector as V
+    if mesh=="Texto":return ventilacion.cara_texto(text,size)
+    lista=aberturas(w,l,mesh,dir,opening,bar,ang)
+    if lista and isinstance(lista[0],list):return ventilacion.cara_tiras(lista)
     caras=[]
-    for a in aberturas(w,l,mesh,dir,opening,bar):
+    for a in lista:
         cara=Part.Face(Part.Wire(Part.makeCircle(a[2]))) if len(a)==3 else _ranura(a[2],a[3],False)
         cara.translate(V(a[0],a[1],0));caras.append(cara)
     return Part.makeCompound(caras)
@@ -493,8 +579,9 @@ def etapas(v):
     if v["base"]=="Caja abierta":pasos["hueco"]=()
     for n in numeros(v):
         o=operacion(v,n);suelto=o["place"] not in ("En las esquinas","En círculo")
-        firma=[*(o.get(k) for k in ("type","face","place","end","seat","shape","form","bore","mode")),suelto and o.get("cols",1)>1,suelto and o.get("rows",1)>1]
+        firma=[*(o.get(k) for k in ("type","face","place","end","seat","shape","form","bore","mode","look")),suelto and o.get("cols",1)>1,suelto and o.get("rows",1)>1]
         if o.get("shape")=="Redondeados":firma.append((o["w"]>o["l"])-(o["w"]<o["l"]))
+        if o["type"]=="Rejilla":firma.append("op%d_ang"%n in v) # Las anteriores usan otro perfil.
         pasos["op%d"%n]=tuple(firma)
     return pasos
 
@@ -554,7 +641,8 @@ def _hacer_operacion(body,v,n):
     esquinas=o["place"]=="En las esquinas";circulo=o["place"]=="En círculo"
     if o["type"]=="Rejilla":
         from .perfiles import Ref,crear
-        sk=crear(body,titulo(v,n),"rejilla",{dato:Ref("op%d_%s"%(n,k)) for dato,k in zip(("ancho","largo","dibujo","sentido","abertura","separacion"),MALLA)},v)
+        nueva="op%d_ang"%n in v
+        sk=crear(body,titulo(v,n),"ventilacion" if nueva else "rejilla",{dato:Ref("op%d_%s"%(n,k)) for dato,k in zip(("ancho","largo","dibujo","sentido","abertura","separacion","angulo","texto","tamano"),CALADA if nueva else MALLA)},v)
     elif o["type"]=="Texto":
         from .perfiles import Ref,crear
         sk=crear(body,titulo(v,n),"texto",{"texto":Ref("op%d_text"%n),"tamano":Ref("op%d_size"%n)},v)
@@ -569,8 +657,14 @@ def _hacer_operacion(body,v,n):
         if o["place"].startswith("Desde"):pos.append(e(eje))
         elif not esquinas and not circulo and o.get(veces,1)>1:pos.append((medio[i] or "0 mm")+" - ("+e(veces)+" - 1) / 2 * "+e(paso))
         else:pos.append(medio[i])
+    canto=c
+    if o["type"]=="Pestaña":
+        # El perfil se dibuja de canto, desde el borde de la placa hacia fuera, y se estira a lo ancho.
+        dx,dy=pestana(o)["fuera"];canto={"u":(dx,dy,0),"v":(0,0,1),"n":(dy,-dx,0)};a=o["tw"]/2
+        x-=dy*a;y+=dx*a;i=1 if dx else 0
+        pos[i]=(pos[i] or "0 mm")+(" + " if (dx if dx else -dy)>0 else " - ")+e("tw")+" / 2"
     def colocar(sk,z=0,ez=None):
-        sk.Placement.Rotation=_giro(c)
+        sk.Placement.Rotation=_giro(canto)
         sk.Placement.Base=V(*(c["o"][i]+c["u"][i]*x+c["v"][i]*y+c["n"][i]*z for i in range(3)))
         for i,eje in enumerate("xyz"):
             expr=_mas(_formula(tabla["o"][i]),_por(c["u"][i],pos[0]),_por(c["v"][i],pos[1]),_por(c["n"][i],ez))
@@ -595,6 +689,11 @@ def _hacer_operacion(body,v,n):
             else:cota(sk,e(lado),"Diameter",g,o[lado])
     if o["type"]=="Taladro" or o.get("form")=="Cilíndrico" or o.get("shape")=="Redondeados" and o["w"]==o["l"]:
         circulos(sk,"w" if o["type"]=="Hueco" else "d")
+    elif o["type"]=="Pestaña":
+        G,H,P=e("gap"),e("hook"),"%s + %s + 0.1 mm + %s"%(e("under"),e("board"),e("hook"))
+        T="%s + 0.4 mm + 2 * (%s + %s)"%(P,G,H);A=G+" + "+e("tt")
+        formulas=[(G,None),(G,"%s - %s - %s"%(P,G,H)),("-("+H+")",P),("-("+H+")",P+" + 0.4 mm"),(G,T),(A,T),(A,"0.8 mm"),(A+" + 0.8 mm",None)]
+        poligono(sk,[(*p,*f) for p,f in zip(pestana(o)["perfil"],formulas)])
     elif o["type"] in ("Hueco","Saliente"):
         w,l=o["w"],o["l"]
         primero=None
@@ -629,7 +728,7 @@ def _hacer_operacion(body,v,n):
             op.HoleCutType=2;op.HoleCutCountersinkAngle=90;op.setExpression("HoleCutDiameter",e("sink"))
     elif sobresale(o):
         op=body.newObject("PartDesign::Pad","Saliente");op.Profile=sk
-        op.setExpression("Length",e("carve" if o["type"]=="Texto" else "rise"))
+        op.setExpression("Length",e({"Texto":"carve","Pestaña":"tw"}.get(o["type"],"rise")))
     else:
         op=body.newObject("PartDesign::Pocket","Corte");op.Profile=sk
         op.setExpression("Length",e("carve") if o["type"]=="Texto" else e("depth") if o.get("end")=="Ciego" else fondo)
@@ -655,7 +754,11 @@ def _hacer_operacion(body,v,n):
     for recta,veces,paso in ejes:
         patron=body.newObject("PartDesign::LinearPattern","PatronColumnas" if veces=="cols" else "PatronFilas")
         if multi is None:patron.Originals=originales
-        patron.Direction=(sk,[recta])
+        if o["type"]=="Pestaña":
+            # El croquis está de canto: sus ejes no son los de la cara.
+            i=0 if veces=="cols" else 1;propio="H_Axis" if canto["u"][i] else "N_Axis"
+            patron.Direction=(sk,[propio]);patron.Reversed=(canto["u"][i] or canto["n"][i])<0
+        else:patron.Direction=(sk,[recta])
         patron.setExpression("Occurrences",e(veces));patron.setExpression("Length","("+e(veces)+" - 1) * "+e(paso))
         patrones.append(patron)
     if multi:multi.Transformations=patrones
@@ -772,7 +875,7 @@ def describir(antes,v):
     """Cambios de la hoja y del árbol, para enseñarlos antes de adoptarlos."""
     lineas=["Se quita "+titulo(antes,n)+"." for n in numeros(antes) if n not in numeros(v)]
     texto=lambda x:x if isinstance(x,str) else num(x)
-    return "\n".join(lineas+[p["label"]+": "+texto(antes[k])+" → "+texto(v[k]) for k,p in parametros(v) if k in antes and antes[k]!=v[k]])
+    return "\n".join(lineas+[p["label"]+": "+texto(antes[k])+" → "+texto(v[k]) for k,p in _presentes(v) if k in antes and antes[k]!=v[k]])
 
 def podar(doc,v):
     """Olvida lo borrado por el alumno y vuelve a enlazar lo que se apoyaba en ello. Devuelve las cotas que

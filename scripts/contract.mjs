@@ -12,8 +12,8 @@ function parameter(p) {
   let rule;
   if (p.choices) rule = {enum:p.choices};
   else if (typeof p.value === "number") rule = {...number(p.min,p.max),type:p.step===1?"integer":"number"};
-  else rule = {type:"string", minLength:p.id==="text"?1:0, maxLength:12,
-    pattern:"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$", ...(p.id==="text"?{not:{pattern:"^\\s*$"}}:{})};
+  else rule = {type:"string", minLength:/(^|_)text$/.test(p.id)?1:0, maxLength:12,
+    pattern:"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$", ...(/(^|_)text$/.test(p.id)?{not:{pattern:"^\\s*$"}}:{})};
   return {...rule,title:p.label,description:[p.help, unitOf(p) && "Unidad: "+unitOf(p)].filter(Boolean).join(" "),default:p.value};
 }
 const component = object({
@@ -47,7 +47,7 @@ const schema = {$schema:"https://json-schema.org/draft/2020-12/schema",
   not:{type:"object",properties:{format:{const:"cotas3d-reto-1"}},required:["format"]},
   $defs:{placement},
   oneOf:[...templates.map(t=>object({
-    id:{const:t.id},values:object(Object.fromEntries(t.params.map(p=>[p.id,parameter(p)]))),
+    id:{const:t.id},values:object(Object.fromEntries(t.params.map(p=>[p.id,parameter(p)])),t.params.filter(p=>!p.nueva).map(p=>p.id)),
     ...(t.id==="carcasa"?{placements:array({$ref:"#/$defs/placement"},1,12)}:{})
   })),libre]};
 output("intercambio/design-1.schema.json",schema);
@@ -58,6 +58,7 @@ Object.assign(pieza,{op1_place:"En las esquinas"});
 output("ejemplos/intercambio/libre.json",{...sample(plantilla("libre")),values:pieza});
 // El banco de FreeCAD lee de aquí las bases, las operaciones y sus límites.
 output("complementos/freecad/Cotas3D/cotas3d_fc/libre.json",CATALOGO);
+output("complementos/freecad/Cotas3D/cotas3d_fc/camas.json",beds); // Para decir a Claude en qué impresoras cabe.
 const plate = sample(templates.find(t=>t.id==="placa"));
 const invalid = {
   "unidades":{...plate,units:"in"}, "version":{...plate,schema:2},

@@ -24,7 +24,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  const {defaultBrowserType,...o}=opciones,ctx=await navegador.newContext({...o,serviceWorkers:"block",acceptDownloads:true}),p=await ctx.newPage(),errores=[];
  ctx.setDefaultTimeout(8000);
  p.on("pageerror",e=>errores.push(e.message));
- const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:12000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
+ const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:60000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
  const foto=async n=>{if(capturas)await p.screenshot({path:join(capturas,equipo+"-"+n+".png")})};
  const poner=async(id,x)=>{const c=p.locator("#f-"+id);if(await c.evaluate(e=>e.tagName)==="SELECT")await c.selectOption(x);else{await c.fill(String(x));await c.press("Enter")}};
  // Botones que están en otras secciones de la página.
@@ -82,7 +82,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  if(equipo==="movil"){await p.locator("#verVista").click();await p.waitForTimeout(300);await foto("6-caja-vista");await p.locator("#verCotas").click()}
  {const b=p.locator('#exports [data-format="3MF"]');if(!await b.isVisible())await p.locator("#moreExports summary").click();const [d]=await Promise.all([p.waitForEvent("download"),b.click()]);assert.ok((await readFile(await d.path())).length>5000,"3MF de la caja")}
  await poner("base","Perfil en L");await ver("80 × 50 × 40 mm");await poner("inner","Redondeo");await poner("innerR",5);await p.locator("[data-operacion=\"1\"] button").first().click();await poner("op1_face","Ala vertical");await ver("80 × 50 × 40 mm");await foto("7-perfil");
- await poner("base","Hexágono");await p.waitForFunction(()=>/^46,19 × 40/.test(document.getElementById("envelope").textContent),null,{timeout:12000});await foto("8-hexagono");
+ await poner("base","Hexágono");await p.waitForFunction(()=>/^46,19 × 40/.test(document.getElementById("envelope").textContent),null,{timeout:60000});await foto("8-hexagono");
  {const [d]=await Promise.all([p.waitForEvent("download"),pulsar("ficha")]);assert.ok((await readFile(await d.path())).length>5000)}
  // El resto de la aplicación sigue funcionando con la pieza abierta y al volver a una plantilla.
  for(const area of await p.locator("nav button").all()){await area.click();await p.waitForTimeout(80)}

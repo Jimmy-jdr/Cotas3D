@@ -1,11 +1,12 @@
 import {iniciarActualizacion,iniciarConexion} from "./taller-local.js";
+import {maximo,recorrido,motivoCama,encaje,esbelta,pasaDeAntes} from "./medidas.js";
 import {beds as presets, readDesign, validateDesign as checked, unitOf, writeDesign} from "./interchange.js";
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
 import {reportPages,fichaPDF} from "./report.js";
 import {reportDrawings} from "./plano.js";
 import {classroom} from "./exercises.js";
-import {catalog} from "./catalog.js";
+import {catalog,layout} from "./catalog.js";
 import {gearSummary} from "./gear-info.js";
 import {firstPlacement} from "./catalog.js";
 import {componentPanel,fitNotes} from "./components-ui.js";
@@ -13,7 +14,9 @@ import {qualityReady,qualityPending,saveFit} from "./quality.js";
 import {sheetsForArchive,openSheet,geometryReady,receiveSheet,invalidateSheet} from "./plano.js";
 import {resetAnalysis,updateAnalysis} from "./phase2.js";
 import {PROJECT as P} from "./config.js";
-import {templates,plantilla,defaults} from "./templates.js";
+import {templates,plantilla,defaults,completarCotas} from "./templates.js";
+import {tabNotice,thermalDims} from "./advanced-designs.js";
+import {pasoAire} from "./ventilacion.js";
 import {visibles} from "./libre.js";
 import {panelLibre} from "./libre-ui.js";
 import {createView} from "./view.js";
@@ -98,8 +101,11 @@ function validarEntrada(input,p,value,write,confirmar) {
  for(const msg of document.querySelectorAll(".field .field-error"))msg.textContent="";
  for(const control of document.querySelectorAll(".field [aria-invalid]"))control.removeAttribute("aria-invalid");
  try{
+   const cama=typeof p.min==="number"?maximo(p,{...candidate,values:{...candidate.values,[p.id]:state.values[p.id]}}):p.max;
+   if(cama<p.max&&value>cama&&value!==state.values[p.id])
+     throw Error(p.label+". Valor introducido: "+numberES.format(value)+". El máximo es "+numberES.format(cama)+". "+motivoCama(candidate));
    if(typeof p.min==="number" && (!Number.isFinite(value)||value<p.min||value>p.max))
-     throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(p.max)+".");
+     throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(cama)+"."+(p.motivo?" "+p.motivo:""));
    checked(candidate);
  }catch(error){
    const field=(error.campos?.includes(p.id)?p.id:error.campos?.find(k=>$("f-"+k))) || p.id;
@@ -113,15 +119,22 @@ function validarEntrada(input,p,value,write,confirmar) {
  if(!confirmar)return;
  if(JSON.stringify(candidate)===JSON.stringify(state)){candidate=null;buttons();return;}
  const next=candidate;
- const structural=["pcb","window","closure","insert","key","gland","fasten"].some(k=>state.values[k]!==next.values[k])||state.plate!==next.plate||state.id==="libre"&&visibles(state.values)!==visibles(next.values);
+ const structural=["pcb","window","closure","insert","key","gland","fasten","vent","grille"].some(k=>state.values[k]!==next.values[k])||state.plate!==next.plate||state.id==="libre"&&visibles(state.values)!==visibles(next.values)||state.id==="termica"&&thermalForm(state)!==thermalForm(next);
  commit(next,structural);
+}
+// Los topes de cada campo dependen de la cama y de las demás cotas: se rehacen con cada cambio.
+const topes=new Map();
+function ponerTopes(p,input,range){
+ const valor=state.values[p.id],propia=Object.hasOwn(state.values,p.id)&&typeof valor==="number"&&unitOf(p)!=="deg",max=propia?maximo(p,state):p.max;
+ const barra=propia?recorrido(p,state,max,valor):p;
+ input.min=p.min;input.max=max;range.min=Math.max(p.min,barra.min);range.max=barra.max;range.value=input.value;
 }
 function field(host,p,value,write){
  const wrap=el("div");wrap.className="field";
  const label=el("label"),input=el(p.choices?"select":"input");
  input.id="f-"+p.id;label.htmlFor=input.id;label.textContent=p.label;
  if(p.choices){for(const v of p.choices)input.add(new Option(v,v))}
- else if(typeof value==="number"){input.type="number";for(const k of ["min","max","step"])input[k]=p[k]}
+ else if(typeof value==="number"){input.type="number";input.step=p.step}
  else input.type="text";
  input.value=value;
  const read=()=>input.type==="number"?input.valueAsNumber:input.value;
@@ -131,7 +144,7 @@ function field(host,p,value,write){
  if(input.type==="number"){
    range=el("input");range.type="range";range.setAttribute("aria-label",p.label);
    range.setAttribute("aria-describedby",error.id);
-   for(const k of ["min","max","step"])range[k]=p[k];range.value=value;
+   range.step=p.step;topes.set(p.id,()=>ponerTopes(p,input,range));ponerTopes(p,input,range);
    const slide=confirm=>{input.value=range.value;validarEntrada(input,p,input.valueAsNumber,write,confirm)};
    range.oninput=()=>slide(false);range.onchange=()=>slide(true);wrap.append(range);
  }
@@ -144,18 +157,41 @@ function field(host,p,value,write){
  host.append(wrap)
 }
 const libre=panelLibre({host:$("fields"),getState:()=>state,commit,field,marcar:view.outline,avisar:status});
+// Lo que el formulario de la caja ESP32 muestra a partir de varias cotas a la vez.
+const thermalForm=s=>{const {H0,stand}=thermalDims(s.values);return JSON.stringify([H0,stand,s.values.hold,tabNotice(s.values,s.material)])};
+// La caja nunca es más baja de lo que necesita la placa: el campo parte de esa altura y muestra la real.
+function boxHeight(target,p){
+ const {H0,stand}=thermalDims(state.values),min=Math.ceil(H0*10-1e-6)/10,value=Math.max(min,state.values.boxH);
+ const help="Esta placa necesita "+numberES.format(min)+" mm. Si pones más, los apoyos, las pestañas y la ventana USB suben en proporción."+(value>min?" Ahora los apoyos miden "+numberES.format(Math.round(stand*100)/100)+" mm.":"");
+ field(target,{...p,min,label:p.label+" (mm)",help},value,(s,v)=>s.values.boxH=v<=min?p.min:v);
+}
+// Superficie abierta de la ventilación. Se rehace con cada cambio, también sin volver a dibujar el formulario.
+function airBox(target){const box=el("p");box.className="paso-aire";box.id="pasoAire";target.append(box);airNotice()}
+function airNotice(){
+ const box=$("pasoAire");if(!box)return;
+ const {tapa,paredes}=pasoAire(state.id,state.id==="carcasa"?{...state.values,width:layout(state.placements,state.values.margin,state.values.wall).D}:state.values);
+ box.hidden=!tapa;
+ const mm2=x=>numberES.format(Math.round(x))+" mm²";
+ box.textContent="Paso de aire: "+mm2(tapa)+" en la tapa"+(paredes===undefined?".":" y "+mm2(paredes)+" en las paredes.");
+}
 const thermalSections=new Set(["boardL"]);
-function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level!==2&&t.level!==3;$("guide6").hidden=t.level!==4;$("pieceName").textContent=t.name;$("goal").textContent=t.goal;$("fields").replaceChildren();$("settings").replaceChildren();
+function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level!==2&&t.level!==3;$("guide6").hidden=t.level!==4;$("pieceName").textContent=t.name;$("goal").textContent=t.goal;$("fields").replaceChildren();$("settings").replaceChildren();topes.clear();
  let target=$("fields");
  if(t.id==="libre")libre.dibujar();else view.outline();
- const starts={boardL:"Alojamiento del ESP32",sensorL:"Alojamiento del sensor",wall:"Paredes y cámara de aire",usbW:"Conectores y cableado",grille:"Rejilla del sensor",fasten:"Cierre y montaje"};
- for(const p of t.id==="libre"?[]:t.params.filter(p=>!((p.id==="glandD"&&state.values.gland!=="Pasacables")||(["pilotD","pilotL"].includes(p.id)&&state.values.fasten!=="M3 con insertos")||(["screw","insert"].includes(p.id)&&state.values.closure!=="Tornillos")||(["insertD","insertL"].includes(p.id)&&(state.values.closure!=="Tornillos"||state.values.insert!=="Inserto térmico"))||(t.id==="caja"&&["pitchX","pitchY","pilot","stand"].includes(p.id)&&state.values.pcb!=="Cuatro postes")||(p.id==="windowH"&&!state.values.window)||(p.id==="keyW"&&state.values.key!=="Chavetero")||(p.id==="keyD"&&state.values.key==="Circular")))){
+ const starts={boardL:"Alojamiento del ESP32",sensorL:"Alojamiento del sensor",wall:"Paredes y cámara de aire",usbW:"Conectores y cableado",grille:"Ventilación",fasten:"Cierre y montaje"};
+ for(const p of t.id==="libre"?[]:t.params.filter(p=>!((p.id==="glandD"&&state.values.gland!=="Pasacables")||(["boardT","tabW","tabT","tabHook"].includes(p.id)&&state.values.hold!=="Pestañas")||(p.id==="opening"&&state.values.grille==="Texto")||(p.id==="ventA"&&(state.values.grille??state.values.vent)!=="Ranuras")||(["vent_text","ventSize"].includes(p.id)&&(state.values.grille??state.values.vent)!=="Texto")||(["pilotD","pilotL"].includes(p.id)&&state.values.fasten!=="M3 con insertos")||(["screw","insert"].includes(p.id)&&state.values.closure!=="Tornillos")||(["insertD","insertL"].includes(p.id)&&(state.values.closure!=="Tornillos"||state.values.insert!=="Inserto térmico"))||(t.id==="caja"&&["pitchX","pitchY","pilot","stand"].includes(p.id)&&state.values.pcb!=="Cuatro postes")||(p.id==="windowH"&&!state.values.window)||(p.id==="keyW"&&state.values.key!=="Chavetero")||(p.id==="keyD"&&state.values.key==="Circular")))){
+ if(p.id==="boxH"){boxHeight(target,p);continue}
  if(t.id==="termica"&&starts[p.id]){
  const section=el("details"),summary=el("summary");summary.textContent=starts[p.id];section.append(summary);
  section.open=thermalSections.has(p.id);section.ontoggle=()=>{if(section.isConnected){if(section.open)thermalSections.add(p.id);else thermalSections.delete(p.id)}};
  $("fields").append(section);target=section;
  }
- field(target,{...p,label:p.label+(unitOf(p)==="mm"&&!p.label.includes("(mm)")?" (mm)":"")},state.values[p.id],(s,v)=>s.values[p.id]=v);}
+ if(p.id==="mount"&&["caja","carcasa"].includes(t.id))airBox(target);
+ field(target,{...p,label:p.label+(unitOf(p)==="mm"&&!p.label.includes("(mm)")?" (mm)":"")},state.values[p.id],(s,v)=>s.values[p.id]=v);
+ const notice=p.id==="tabHook"&&tabNotice(state.values,state.material);
+ if(p.id==="wallA")airBox(target);
+ if(notice){const box=el("p");box.className="aviso-cota";box.id="avisoPestana";box.textContent=notice;target.append(box)}
+ }
  const settings=[{id:"plate",label:"Impresora",choices:[...Object.keys(presets),"Personalizada"]},{id:"rotation",label:"Giro en placa (°)",min:0,max:360,step:5},{id:"tolerance",label:"Holgura diametral global (mm)",min:0,max:1,step:.05},{id:"material",label:"Material",choices:["PLA","PETG","ABS/ASA","TPU"]},{id:"layer",label:"Altura de capa (mm)",min:.05,max:.6,step:.01},{id:"nozzle",label:"Boquilla (mm)",choices:[.2,.4,.6,.8]}];
  for(const p of settings)field($("settings"),p,state[p.id],(s,v)=>{s[p.id]=p.id==="nozzle"?Number(v):v;if(p.id==="plate"&&presets[v])s.bed=[...presets[v]]});
  if(state.plate==="Personalizada")["Ancho X","Fondo Y","Altura Z"].forEach((label,i)=>field($("settings"),{id:"bed"+i,label:label+" (mm)",min:10,max:1000,step:1},state.bed[i],(s,v)=>s.bed[i]=v));
@@ -183,10 +219,18 @@ function showSize(size){
  });
  $("delta").textContent=changes.join(" · ");lastSize=numbers;lastTemplate=state.id;
 }
+// Qué cabe en la cama: cada pieza por separado puede imprimirse aunque el conjunto no quepa de una vez.
+function bedNotice(size){
+ const piezas=view.sizes(),{sueltas,juntas}=encaje(state.id,piezas,size,state.bed),fina=esbelta(piezas);lastFit=sueltas;
+ const cama=juntas?"":sueltas?"Las piezas no caben juntas en la cama. En Bambu Studio, repártelas en varias placas con Organizar.":"La pieza no cabe en la cama de "+state.bed.join(" × ")+" mm. Cambia las cotas, el giro o la impresora.";
+ const aviso=[cama,fina&&"Es una pieza alta y estrecha: puede despegarse al imprimir. Añade un borde de adherencia."].filter(Boolean).join(" ");
+ $("avisoCama").textContent=aviso;$("avisoCama").hidden=!aviso;
+ $("fit").textContent=aviso||"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.";
+}
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
- $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
- $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+ $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();airNotice();for(const poner of topes.values())poner();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
+ $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
  const pending=sheetWait;sheetWait=null;if(!pending)return;
@@ -198,7 +242,7 @@ worker.onmessage=({data})=>{
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
  if(data.type==="error"){valid=false;$("envelope").textContent="Geometría pendiente";$("draftState").textContent=data.message;buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);lastFit=size.every((v,i)=>v<=state.bed[i]+.001);$("fit").textContent=lastFit?"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.":"La pieza supera el volumen de la impresora. Cambia las cotas o la placa.";showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
+ if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);bedNotice(size);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));
@@ -266,7 +310,7 @@ iniciarActualizacion(P.version,()=>{
 });
 const conexion=iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
  step,actual(){return state;},
- identificar(){
+ pasaDeAntes,identificar(){
    if(!state.pieza_id){state.pieza_id=crypto.randomUUID();state.cad="freecad";guardarVinculo();}
    return state.pieza_id;
  },
@@ -275,7 +319,8 @@ const conexion=iniciarConexion(()=>{if(!valid||candidate||componentPending) thro
    const mismo=(a,b)=>a&&b&&[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>!Object.hasOwn(state.values,k)&&state.id!=="libre"||a[k]===b[k]);
    if(!mismo(state.values,antes))return false;
    const v=datos.parametros;
-   const valores=datos.valores_taller??{cols:v.columnas,rows:v.filas,pitch:v.paso_mm,bore:v.taladro_mm,sink:v.avellanado_mm,height:v.altura_mm};
+   const recibidos=datos.valores_taller??{cols:v.columnas,rows:v.filas,pitch:v.paso_mm,bore:v.taladro_mm,sink:v.avellanado_mm,height:v.altura_mm};
+   const valores=state.id==="libre"?recibidos:completarCotas(tCurrent(),recibidos);
    if(!mismo(state.values,valores)&&!forzar&&!mismo(state.values,state.cotas_cad))return false;
    const nuevo={...state,values:valores,revision_cad:datos.revision,cotas_cad:{...valores}};
    if(!mismo(state.values,valores))return commit(nuevo);

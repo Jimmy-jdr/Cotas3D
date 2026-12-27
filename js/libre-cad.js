@@ -1,6 +1,7 @@
 import {makeBox,makeCylinder,makeCompound,sketchCircle,draw,drawRectangle,sketchText,getOC,Plane} from "replicad";
-import {aberturas,caraDe,centros,enPieza,numeros,operacion,sobresale,titulo} from "./libre.js";
+import {aberturas,caraDe,centros,enPieza,numeros,operacion,pestana,sobresale,titulo} from "./libre.js";
 import {medidaTexto} from "./letras-caja.js";
+import {prismasTexto,prismasTiras} from "./ventilacion-cad.js";
 function solidos(shape){
  const oc=getOC(),e=new oc.TopExp_Explorer(shape.wrapped,oc.TopAbs_ShapeEnum.TopAbs_SOLID,oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
  let n=0;
@@ -33,7 +34,9 @@ function formas(v,o){
   return {quita};
  }
  if(o.type==="Rejilla"){
-  const [[cx,cy]]=lista;
+  const [[cx,cy]]=lista,plano=(x,y)=>new Plane(enPieza(c,cx+x,cy+y,-hondo),c.u,c.n);
+  if(o.mesh==="Texto")return {quita:[[prismasTexto(o.text,o.size,plano,hondo)]]};
+  if(o.ang&&o.dir==="A lo largo de Y"&&o.mesh==="Ranuras")return {quita:[[prismasTiras(aberturas(o).map(a=>a.p),plano,hondo)]]};
   return {quita:[aberturas(o).map(a=>a.r?cilindro(a.r,cx+a.x,cy+a.y,-hondo,hondo):prisma(drawRectangle(a.w,a.l),cx+a.x,cy+a.y,-hondo,hondo))]};
  }
  if(o.type==="Texto"){
@@ -41,6 +44,12 @@ function formas(v,o){
   // El texto se centra moviendo su plano: con startX, replicad coloca mal las letras.
   const letras=[sketchText(o.text,{fontSize:o.size},{plane:new Plane(enPieza(c,x-cx,y-cy,fuera?0:-o.carve),c.u,c.n)}).extrude(o.carve)];
   return fuera?{pone:letras}:{quita:[letras]};
+ }
+ if(o.type==="Pestaña"){
+  const {fuera:[dx,dy],perfil}=pestana(o),eje=[0,1,2].map(i=>c.u[i]*dx+c.v[i]*dy),lado=[0,1,2].map(i=>c.u[i]*dy-c.v[i]*dx);
+  // El perfil se dibuja de canto y se estira a lo ancho.
+  return {pone:lista.map(([x,y])=>perfil.slice(1).reduce((d,p)=>d.lineTo(p),draw(perfil[0])).close()
+   .sketchOnPlane(new Plane(enPieza(c,x-dy*o.tw/2,y+dx*o.tw/2),eje,lado)).extrude(o.tw))};
  }
  if(o.type==="Saliente"){
   const pone=lista.map(([x,y])=>o.form==="Cilíndrico"?cilindro(o.d/2,x,y,0,o.rise):prisma(drawRectangle(o.w,o.l),x,y,0,o.rise));

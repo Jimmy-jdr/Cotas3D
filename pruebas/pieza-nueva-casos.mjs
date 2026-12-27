@@ -22,7 +22,7 @@ function variar(v){
  if(que<.3&&n.length<5)return L.anadir(v,uno(TIPOS)).values;
  if(que<.4&&n.length)return L.quitar(v,uno(n));
  if(que<.45)return L.cambiarBase(v,uno(BASES.filter(b=>b!==v.base)));
- if(que<.5&&n.length)return L.cambiarCara(v,uno(n),uno(L.caras(v.base)));
+ if(que<.5&&n.length){const k=uno(n);return L.cambiarCara(v,k,uno(L.caras(v.base,v["op"+k+"_type"])))}
  const nuevo={...v};
  for(const p of [...L.parametros(v)].filter(p=>p.id!=="base"&&!p.id.endsWith("_type")&&L.interviene(v,p.id)).sort(()=>azar()-.5).slice(0,1+Math.floor(azar()*3)))nuevo[p.id]=agitar(v,p);
  return nuevo;
@@ -41,6 +41,7 @@ function dimensionar(x,n){
  pon("d",g(2),g(6));pon("sink",g(6.5),g(9));pon("depth",.4,c.fondo);pon("margin",g(4),m*.3);pon("w",g(3),g(12));pon("l",g(3),g(9));pon("opening",g(.8),g(3));pon("bar",.6,3);
  pon("rise",.4,8);pon("bd",g(1),g(3));pon("size",3,Math.max(3,g(9)));pon("carve",.2,Math.min(1.5,c.fondo*.6));
  for(const [k,a,b] of [["x",x0,x1],["y",y0,y1]])if("op"+n+"_"+k in x)x["op"+n+"_"+k]=entre(a+(b-a)*.2,b-(b-a)*.2);
+ pon("under",3,15);pon("board",.8,3);pon("tw",g(2),g(8));pon("tt",.8,1.5);pon("hook",.3,1);pon("gap",.1,.5);
  pon("pcd",d*.8,d*1.4);if("op"+n+"_text" in x)x["op"+n+"_text"]=uno(TEXTOS);
 }
 // Todas las opciones deben salir a menudo: la mitad de las veces, una operación nueva llega con las suyas al azar.
@@ -54,9 +55,10 @@ const valida=v=>{for(let i=0;i<400;i++){const x=sortear(variar(v));if(JSON.strin
 // Cada secuencia empieza con una combinación asignada, y se sortean medidas hasta que cabe.
 const parejas=(tipos,lugares)=>lugares.flatMap(l=>tipos.filter(t=>L.lugares("Placa",t,"Superior").includes(l)||L.lugares("Cilindro",t,"Superior").includes(l)).map(t=>[t,l]));
 const PLANAS=BASES.flatMap(b=>L.caras(b).filter(c=>L.CATALOGO.caras[b][c].rect).map(c=>[b,c])),REDONDAS=BASES.flatMap(b=>L.caras(b).filter(c=>!L.CATALOGO.caras[b][c].rect).map(c=>[b,c]));
-const enPlana=parejas(TIPOS,["Desde los bordes","En las esquinas","Centrado"]),enRedonda=parejas(TIPOS,["Desde el centro","En círculo"]);
-// Cada cara, con una operación y una colocación distintas: 18 planas y 6 en caras redondas.
-const mezcla=[...PLANAS.map((c,i)=>[...c,...enPlana[i%enPlana.length]]),...enRedonda.map((o,i)=>[...REDONDAS[i%REDONDAS.length],...o])];
+const SUELTAS=TIPOS.filter(t=>t!=="Pestaña"),enPlana=parejas(SUELTAS,["Desde los bordes","En las esquinas","Centrado"]),enRedonda=parejas(SUELTAS,["Desde el centro","En círculo"]);
+// Cada cara, con una operación y una colocación distintas: 18 planas, 6 en caras redondas y una pestaña en cada base.
+const mezcla=[...PLANAS.map((c,i)=>[...c,...enPlana[i%enPlana.length]]),...enRedonda.map((o,i)=>[...REDONDAS[i%REDONDAS.length],...o]),
+ ...BASES.map((b,i)=>[b,L.caras(b)[0],"Pestaña",L.lugares(b,"Pestaña",L.caras(b)[0])[i%2]])];
 const combos=mezcla.map((_,i)=>mezcla[(i*7+semilla)%mezcla.length]);
 function arranque(i){
  const [b,face,tipo,place]=combos[i%combos.length];
@@ -64,6 +66,10 @@ function arranque(i){
   const v=L.anadir(base(b),tipo).values,n=L.numeros(v).at(-1),x={...v,["op"+n+"_face"]:face,["op"+n+"_place"]:place};dimensionar(x,n);
   // Las opciones de dos valores se alternan, para que ninguna dependa de la suerte.
   L.CATALOGO.operaciones[tipo].filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").forEach((p,j)=>x["op"+n+"_"+p.id]=p.choices[(i+(semilla>>j))%p.choices.length]);
+  // Las ranuras se giran con el ángulo; «A lo largo de X» solo queda en diseños anteriores y nunca en una pared.
+  if(tipo==="Rejilla"){const antes=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo),k=antes.length,pared=L.esPared(b,face),tumbada=!pared&&antes.filter(c=>!L.esPared(c[0],c[1])).length%2===0;
+   Object.assign(x,{["op"+n+"_mesh"]:tumbada?"Ranuras":["Ranuras","Texto","Ranuras","Agujeros"][k%4],["op"+n+"_dir"]:tumbada?"A lo largo de X":"A lo largo de Y",["op"+n+"_ang"]:pared?entre(-45,45):entre(-90,90),["op"+n+"_size"]:8+Math.floor(azar()*4)})}
+  if(tipo==="Pestaña")x["op"+n+"_look"]=L.CATALOGO.operaciones[tipo].find(p=>p.id==="look").choices[combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length%4];
   // El fondo de un saliente solo cuenta si lleva taladro.
   if(tipo==="Saliente"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length;Object.assign(x,{["op"+n+"_form"]:k%2?"Cilíndrico":"Rectangular",["op"+n+"_bore"]:k===2?"Macizo":"Con taladro",["op"+n+"_end"]:k%4===1?"Pasante":"Ciego"})}
   for(const c of ["cols","rows"])if("op"+n+"_"+c in x&&azar()<.4){x["op"+n+"_"+c]=2+Math.floor(azar()*2);x["op"+n+"_p"+(c==="cols"?"x":"y")]=entre(10,18)}
@@ -83,7 +89,7 @@ const revisar=Array.from({length:reglas},()=>{let x=variar(v);if(azar()<.3)x=var
 if(secuencias*pasos>=60){
  const vistas=new Set(listas.flat().flatMap(v=>L.parametros(v).filter(p=>p.choices&&L.interviene(v,p.id)).map(p=>p.id.replace(/^op\d+_/,v["op"+p.n+"_type"]+".")+"="+v[p.id])));
  const caras=new Set(listas.flat().flatMap(v=>L.numeros(v).map(n=>v.base+"."+v["op"+n+"_face"])));
- const faltan=[...enPlana,...enRedonda].map(([t,l])=>t+".place="+l).concat(Object.entries(L.CATALOGO.operaciones).flatMap(([t,ps])=>ps.filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").flatMap(p=>p.choices.map(c=>t+"."+p.id+"="+c)))).filter(x=>!vistas.has(x))
+ const faltan=[...enPlana,...enRedonda].map(([t,l])=>t+".place="+l).concat(Object.entries(L.CATALOGO.operaciones).flatMap(([t,ps])=>ps.filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").flatMap(p=>p.choices.map(c=>t+"."+p.id+"="+c)))).filter(x=>x!=="Rejilla.dir=A lo largo de Y"&&!vistas.has(x))
   .concat([...PLANAS,...REDONDAS].map(c=>c.join(".")).filter(c=>!caras.has(c)));
  if(faltan.length)throw Error("Opciones sin probar: "+faltan.join(", "));
 }

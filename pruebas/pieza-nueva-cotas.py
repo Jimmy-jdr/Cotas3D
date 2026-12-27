@@ -33,7 +33,8 @@ PIEZAS = {
                     **op(3, "Saliente", "Ala vertical", w=14, l=8, bore="Con taladro", end="Ciego", depth=7), **op(4, "Texto", "Ala horizontal", place="Desde los bordes", x=40, y=12, size=8)},
     "Caja abierta": {**base("Caja abierta", corner="Redondeo", cornerR=4, bottom="Chaflán", bottomR=1.5),
                      **op(1, "Saliente", "Suelo", place="En las esquinas", margin=8, form="Cilíndrico", d=7, bore="Con taladro", end="Ciego", depth=5), **op(2, "Rejilla", "Suelo", w=30, l=14),
-                     **op(3, "Hueco", "Izquierda", w=12, l=6, rows=2, py=9), **op(4, "Texto", "Frontal", mode="Grabado", carve=.6), **op(5, "Taladro", "Trasera", d=4, cols=3, px=9)},
+                     **op(3, "Hueco", "Izquierda", w=12, l=6, rows=2, py=9), **op(4, "Texto", "Frontal", mode="Grabado", carve=.6), **op(5, "Taladro", "Trasera", d=4, cols=3, px=9),
+                     **op(6, "Pestaña", "Suelo", place="Desde los bordes", x=62, y=20, rows=2, py=11)},
 }
 
 

@@ -39,6 +39,9 @@
     "op2_dir": "A lo largo de Y",
     "op2_opening": 2.5,
     "op2_bar": 2,
+    "op2_ang": 0,
+    "op2_text": "AIRE",
+    "op2_size": 10,
     "op2_place": "Centrado",
     "op2_x": 20,
     "op2_y": 15

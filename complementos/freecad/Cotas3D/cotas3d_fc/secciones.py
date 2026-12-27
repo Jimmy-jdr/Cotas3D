@@ -36,13 +36,16 @@ def construir_cuerpo(doc,v,ops,body):
     from .modelo import poligono,cota
     from .perfiles import crear
     # Los perfiles calculados van primero: el texto del llavero da las medidas de su placa.
-    calculados={i:crear(body,op[0],*op[6],v) for i,op in enumerate(ops) if op[2]=='CAL'}
+    calculados={i:crear(body,op[0],*op[6],v) for i,op in enumerate(ops) if op[2].startswith('CAL')}
     if calculados:doc.recompute()
     for i,(titulo,cortar,plano,z,altura,contorno,radio) in enumerate(ops):
         def dim(x):return Cota(x,v,'Parametros.')
-        if plano=='CAL':
+        if plano.startswith('CAL'):
             sk=calculados[i]
             centro=[dim(e) for e in (*contorno[0],z)]
+            if plano=='CALXZ':
+                sk.Placement.Rotation=App.Rotation(*(App.Vector(*vec) for vec in PLANOS['XZ']),'ZXY')
+                centro=[centro[0],dim('-('+str(z)+')'),centro[1]]
             sk.Placement.Base=App.Vector(*(c.n for c in centro))
             for eje,c in zip('xyz',centro):
                 if c.variable:sk.setExpression('Placement.Base.'+eje,c.expr)

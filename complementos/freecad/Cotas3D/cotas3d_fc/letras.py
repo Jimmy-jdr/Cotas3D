@@ -48,8 +48,8 @@ def medida(texto,tamano):
     x0,y0,x1,y1=_caja(texto);k=tamano/_fuente()["unidades"]
     return (x1-x0)*k,(y1-y0)*k
 
-def caras(textos,tamano,centros):
-    """Caras planas de los textos en XY, cada uno con el centro de su envolvente en su punto."""
+def caras(textos,tamano,centros,mover=lambda x,y:(x,y)):
+    """Caras planas de los textos en XY, cada uno con el centro de su envolvente en su punto. «mover» gira o refleja el dibujo."""
     import Part
     from FreeCAD import Vector
     k=tamano/_fuente()["unidades"];hilos=[]
@@ -58,7 +58,7 @@ def caras(textos,tamano,centros):
         for contorno in _contornos(texto):
             aristas=[]
             for tramo in contorno:
-                p=[Vector(u+(x-cx)*k,w+(y-cy)*k,0) for x,y in tramo]
+                p=[Vector(*mover(u+(x-cx)*k,w+(y-cy)*k),0) for x,y in tramo]
                 if len(p)==2:aristas.append(Part.makeLine(*p))
                 else:
                     curva=Part.BezierCurve();curva.setPoles(p);aristas.append(curva.toShape())

@@ -18,10 +18,10 @@ const ediciones={escuadra:["length",2],carril:["width",2],bisagra:["leaf",2],cor
  termica:["boardL",2],garita:["spacing",1],engranaje:["height",2],llavero:["height",1],calibre:["height",1],carcasa:["margin",1]};
 for(const t of templates){
  const d=readDesign(await readFile(new URL("ejemplos/intercambio/"+t.id+".json",root),"utf8"));
- const variantes=[["nominal",{}]];
+ const variantes=[["nominal",{}]]; // El máximo es el que había al registrar las referencias: esas piezas no pueden cambiar.
  if(ediciones[t.id]){
   const [k,inc]=ediciones[t.id],p=t.params.find(x=>x.id===k);
-  variantes.push(["edicion",{[k]:d.values[k]+inc}],["minimo",{[k]:p.min}],["maximo",{[k]:p.max}]);
+  variantes.push(["edicion",{[k]:d.values[k]+inc}],["minimo",{[k]:p.min}],["maximo",{[k]:p.antes??p.max}]);
  }
  if(t.id==="caja")variantes.push(["presion",{closure:"Pestañas",mount:"Orejetas",pcb:"Cuatro postes",window:10}],["insertos",{closure:"Tornillos",insert:"Inserto térmico",mount:"Bocallaves"}]);
  catalogo[t.id]=[];
@@ -30,6 +30,8 @@ for(const t of templates){
   readDesign(JSON.stringify({...d,values}));
   rev++;await pedir({type:"build",id:t.id,values,placements:d.placements});
   const {parts}=await pedir({type:"reference"});assert(parts.every(p=>p.solids===1&&p.valid&&p.volumeMm3>0));
+  // Las referencias son anteriores a algunas cotas: con sus valores de partida, la pieza debe ser la misma.
+  for(const p of t.params)if(p.nueva)delete values[p.id];
   catalogo[t.id].push({caso,values,parts,...(d.placements?{placements:d.placements}:{})});
  }
 }

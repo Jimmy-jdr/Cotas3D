@@ -9,8 +9,9 @@ CATALOGO=libre.CATALOGO
 FUERA={**{x:k for k,x in LIBRE_BASE.items()},"base":"base"}
 FUERA_OP={x:k for k,x in LIBRE_OPERACION.items()}
 # Lo que nadie ha pedido no se añade ni se pregunta.
-NEUTRAS=("corner","top","bottom","inner","seat","bore","shape","cols","rows")
-SOLO_SI={"d":{"Saliente":"forma = Cilíndrico"},"w":{"Saliente":"forma = Rectangular"},"l":{"Saliente":"forma = Rectangular"},
+NEUTRAS=("ang","corner","top","bottom","inner","seat","bore","shape","cols","rows","tw","tt","hook","gap")
+SOLO_SI={"d":{"Saliente":"forma = Cilíndrico"},"w":{"Saliente":"forma = Rectangular","Rejilla":"dibujo distinto de Texto"},"l":{"Saliente":"forma = Rectangular","Rejilla":"dibujo distinto de Texto"},
+    "opening":"dibujo distinto de Texto","bar":"dibujo distinto de Texto","ang":"dibujo = Ranuras y sentido = A lo largo de Y","text":{"Rejilla":"dibujo = Texto"},"size":{"Rejilla":"dibujo = Texto"},
     "bd":"interior = Con taladro","end":{"Saliente":"interior = Con taladro"},"depth":"fondo = Ciego","sink":"boca = Avellanado",
     "x":"colocacion = Desde los bordes o Desde el centro","y":"colocacion = Desde los bordes o Desde el centro",
     "margin":"colocacion = En las esquinas","pcd":"colocacion = En círculo","count":"colocacion = En círculo",
@@ -62,12 +63,13 @@ def catalogo(base=None):
         "bases":{b:{FUERA[p["id"]]:_regla(p) for p in CATALOGO["bases"][b]} for b in bases},
         "caras":{b:_caras(b) for b in bases},
         "colocaciones":{"caras rectangulares":libre.lugares("Placa","Taladro","Superior"),"caras redondas o hexagonales":libre.lugares("Cilindro","Taladro","Superior"),
-            "excepciones":"En las esquinas no vale para Rejilla ni Texto. En círculo solo vale para Taladro."},
+            "excepciones":"En las esquinas no vale para Rejilla, Texto ni Pestaña. En círculo solo vale para Taladro. Pestaña solo va en caras horizontales: "+", ".join(sorted({c for b in CATALOGO["caras"] for c in libre.caras(b,"Pestaña")}))+". Su posición es el borde de la placa que sujeta."},
         "operaciones":{t:{FUERA_OP[p["id"]]:_regla(p,t) for p in lista if p["id"] not in ("face","place")} for t,lista in CATALOGO["operaciones"].items()},
         "maximos":{"operaciones":CATALOGO["maxOperaciones"],"formas_repetidas":CATALOGO["maxAgujeros"]}}
 
 def externo(v):
     """La pieza con los nombres de Claude. Solo salen las cotas que cuentan con las opciones elegidas."""
+    v=libre.completar(v)
     d={"base":v["base"],**{FUERA[p["id"]]:v[p["id"]] for p in CATALOGO["bases"][v["base"]] if libre.interviene(v,p["id"])}}
     d["operaciones"]=[{"operacion":n,"tipo":v["op%d_type"%n],**{FUERA_OP[p["id"]]:v["op%d_%s"%(n,p["id"])]
         for p in CATALOGO["operaciones"][v["op%d_type"%n]] if libre.interviene(v,"op%d_%s"%(n,p["id"]))}} for n in libre.numeros(v)]
@@ -75,11 +77,12 @@ def externo(v):
 
 def describir(v):
     """Valor, límites y celda de la hoja Parametros de cada cota que cuenta."""
+    escritas=set(v);v=libre.completar(v)
     d={};operaciones={n:{"operacion":n,"tipo":v["op%d_type"%n],"campos":{}} for n in libre.numeros(v)}
     for clave,p in libre.parametros(v):
         if not libre.interviene(v,clave):continue
         m=libre.CLAVE.fullmatch(clave)
-        r={"valor":v[clave],**({"enum":p["choices"]} if "choices" in p else {"minimum":p["min"],"maximum":p["max"]} if "min" in p else {}),"celda":libre.alias(clave)}
+        r={"valor":v[clave],**({"enum":p["choices"]} if "choices" in p else {"minimum":p["min"],"maximum":p["max"]} if "min" in p else {}),**({"celda":libre.alias(clave)} if clave in escritas else {})}
         if m:operaciones[int(m.group(1))]["campos"][FUERA_OP[m.group(2)]]=r
         else:d[FUERA[clave]]=r
     return {**d,"operaciones":list(operaciones.values())}
@@ -151,7 +154,7 @@ def _resolver(antes,cambios,sup,modo):
     v={**previo,**enviado}
     for n in libre.numeros(v):
         cara,lugar="op%d_face"%n,"op%d_place"%n
-        if cara not in enviado and v.get(cara) not in CATALOGO["caras"][base]:v.pop(cara,None);previo.pop(cara,None)
+        if cara not in enviado and v.get(cara) not in libre.caras(base,v["op%d_type"%n]):v.pop(cara,None);previo.pop(cara,None)
         if lugar not in enviado and v.get(lugar) not in libre.lugares(base,v["op%d_type"%n],v.get(cara,next(iter(CATALOGO["caras"][base])))):v.pop(lugar,None);previo.pop(lugar,None)
     partida=_partida(v)
     v={k:v.get(k,x) for k,x in partida.items()}
@@ -160,6 +163,10 @@ def _resolver(antes,cambios,sup,modo):
         for k,p in libre.parametros(v):
             if "choices" in p:libre.comprobar_opcion(p,v[k])
     except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
+    for n in libre.numeros(v):
+        k="op%d_dir"%n
+        if v.get(k)=="A lo largo de X" and libre.es_pared(base,v["op%d_face"%n]) and (antes.get(k)!=v[k] or antes.get("op%d_face"%n)!=v["op%d_face"%n]):
+            raise ErrorOrden("regla_incumplida",libre.titulo(v,n)+". "+CATALOGO["motivoAngulo"]+" Usa sentido = A lo largo de Y y angulo_ranuras_grados de -45 a 45.")
     pendientes=[]
     for k in v:
         corta=k.rpartition("_")[2];cuenta=libre.interviene(v,k)

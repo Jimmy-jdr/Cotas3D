@@ -15,7 +15,10 @@ TERMICA = {"largo_placa_mm":"boardL","ancho_placa_mm":"boardW","alto_placa_mm":"
     "paso_hilos_mm":"pass","ancho_usb_mm":"usbW","alto_usb_mm":"usbH","centro_usb_mm":"usbZ",
     "descentrado_usb_mm":"usbY","paso_exterior":"gland","diametro_pasacables_mm":"glandD",
     "rejilla":"grille","abertura_mm":"opening","cierre":"fasten","taladro_inserto_mm":"pilotD",
-    "profundidad_inserto_mm":"pilotL","fijacion":"mount","grabado":"mark"}
+    "profundidad_inserto_mm":"pilotL","fijacion":"mount","grabado":"mark",
+    "altura_caja_mm":"boxH","sujecion_placa":"hold","grosor_placa_mm":"boardT","ancho_pestana_mm":"tabW",
+    "grosor_pestana_mm":"tabT","gancho_mm":"tabHook","angulo_paredes_grados":"wallA","angulo_ranuras_grados":"ventA",
+    "texto_calado":"vent_text","tamano_texto_mm":"ventSize"}
 PLANTILLAS_EDITABLES = {"placa":CAMPOS,"arandela":ARANDELA,"termica":TERMICA}
 DIMENSIONES = {"largo_mm":"length","ancho_mm":"width","altura_mm":"height"}
 PLANTILLAS_EDITABLES.update({
@@ -68,6 +71,9 @@ REGENERABLES = {
     "diametro_inserto_mm": "insertD",
     "largo_inserto_mm": "insertL",
     "ventilacion": "vent",
+    "angulo_ranuras_grados": "ventA",
+    "texto_calado": "vent_text",
+    "tamano_texto_mm": "ventSize",
     "fijacion": "mount",
     "soportes_placa": "pcb",
     "paso_x_mm": "pitchX",
@@ -110,6 +116,9 @@ REGENERABLES = {
     "diametro_inserto_mm": "insertD",
     "largo_inserto_mm": "insertL",
     "ventilacion": "vent",
+    "angulo_ranuras_grados": "ventA",
+    "texto_calado": "vent_text",
+    "tamano_texto_mm": "ventSize",
     "fijacion": "mount"
   },
   "llavero": {
@@ -135,14 +144,15 @@ LIBRE_BASE = {**DIMENSIONES, "diametro_exterior_mm":"outer", "entre_caras_mm":"f
 LIBRE_OPERACION = {"tipo":"type", "cara":"face", "forma":"form", "diametro_mm":"d", "medida_x_mm":"w", "medida_y_mm":"l",
     "extremos":"shape", "altura_saliente_mm":"rise", "interior":"bore", "diametro_interior_mm":"bd", "fondo":"end",
     "profundidad_mm":"depth", "boca":"seat", "avellanado_mm":"sink", "dibujo":"mesh", "sentido":"dir", "abertura_mm":"opening",
-    "separacion_mm":"bar", "texto":"text", "tamano_letra_mm":"size", "acabado":"mode", "relieve_mm":"carve",
+    "separacion_mm":"bar", "angulo_ranuras_grados":"ang", "texto":"text", "tamano_letra_mm":"size", "acabado":"mode", "relieve_mm":"carve",
     "colocacion":"place", "x_mm":"x", "y_mm":"y", "margen_mm":"margin", "circulo_centros_mm":"pcd", "cantidad":"count",
+    "gancho_hacia":"look", "altura_apoyos_mm":"under", "grosor_placa_mm":"board", "ancho_pestana_mm":"tw", "grosor_pestana_mm":"tt", "gancho_mm":"hook", "holgura_mm":"gap",
     "columnas":"cols", "paso_x_mm":"px", "filas":"rows", "paso_y_mm":"py"}
 REQUIEREN_NODE = [p for p in REGENERABLES if p not in NATIVAS]
 TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {
     "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",
-    "crear_pieza":"Crea una de las 19 plantillas paramétricas o, si ninguna sirve, una «Pieza nueva» (plantilla libre): una base y una lista de operaciones (taladros, huecos, rejillas, salientes y texto). Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
+    "crear_pieza":"Crea una de las 19 plantillas paramétricas o, si ninguna sirve, una «Pieza nueva» (plantilla libre): una base y una lista de operaciones (taladros, huecos, rejillas, salientes, texto y pestañas que sujetan una placa electrónica). Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
     "estado_conexion":"Consulta la disponibilidad del adaptador y el modo aula.",
     "listar_piezas":"Enumera las piezas compartidas abiertas y sus UUID.",
     "estado_pieza":"Lee el contrato de la pieza por su UUID y su revisión.",

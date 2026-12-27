@@ -45,14 +45,14 @@ def ejecutar():
             def taller(id,accion,**extra):return post("/contrato",{"protocolo":"1.0","cad":"freecad","pieza_id":id,"accion":accion,**extra},server.clave)
             for id in (a,b):assert taller(id,"enviar",diseno=diseno)["revision"]==0
             assert {p["pieza_id"] for p in herramienta("listar_piezas")["piezas"]}=={a,b}
-            assert herramienta("describir_parametros",a)["parametros"]["paso_mm"]["maximum"]==35
+            assert herramienta("describir_parametros",a)["parametros"]["paso_mm"]["maximum"]==1000
             def cambio(**cotas):
                 sim=herramienta("simular_cambio",a,cambios=cotas)
                 return herramienta("aplicar_cambio",a,simulacion_id=sim["simulacion_id"])
             assert herramienta("medir",a)["medidas"]["envolvente_mm"]==[45,30,4]
             assert cambio(paso_mm=18)["medidas"]["envolvente_mm"]==[54,36,4]
             assert cambio(columnas=4)["medidas"]["taladros"]==8
-            for cotas,cod in [({"avellanado_mm":3},"regla_incumplida"),({"paso_mm":500},"fuera_de_rango")]:
+            for cotas,cod in [({"avellanado_mm":3},"regla_incumplida"),({"paso_mm":1500},"fuera_de_rango")]:
                 assert herramienta("simular_cambio",a,cambios=cotas)["error"]==cod
             assert herramienta("deshacer",a,revision=2)["medidas"]["envolvente_mm"]==[54,36,4]
             assert Path(herramienta("guardar",a)["archivo"]).is_file()

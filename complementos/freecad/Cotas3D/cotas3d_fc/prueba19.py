@@ -14,6 +14,7 @@ import FreeCAD as App
 from cotas3d_catalogo import PLANTILLAS_EDITABLES
 from .adaptador import Adaptador
 from .conexion import Sesion
+from .contrato import completar, cotas_nuevas
 
 CAMBIOS = {
     "placa": ("paso_mm", 20), "arandela": ("diametro_exterior_mm", 30),
@@ -62,6 +63,13 @@ def comprobar_estado(estado, esperado):
     for campo in ("pieza_id", "plantilla", "revision", "parametros"):
         exigir(estado[campo] == esperado[campo], "Difiere " + campo)
     comprobar_medidas(estado["medidas"], esperado["medidas"])
+
+
+def completar_estado(tipo, estado):
+    """Un informe del banco anterior no trae las cotas añadidas después: valen su valor de partida."""
+    nuevas = cotas_nuevas(tipo)
+    partida = {externo: nuevas[interno] for externo, interno in PLANTILLAS_EDITABLES[tipo].items() if interno in nuevas}
+    return dict(estado, parametros={**partida, **estado["parametros"]})
 
 
 def entorno():
@@ -132,8 +140,9 @@ class Caso:
                 "pieza_id": self.ident, "revision": None, "accion": "enviar", "diseno": diseno})
             exigir(estado["revision"] == 0 and estado["plantilla"] == tipo
                    and estado["pieza_id"] == self.ident, "Identidad o revisión inicial incorrecta")
+            valores = completar(tipo, diseno["values"])
             for externo, interno in PLANTILLAS_EDITABLES[tipo].items():
-                exigir(estado["parametros"][externo] == diseno["values"][interno],
+                exigir(estado["parametros"][externo] == valores[interno],
                        "El nominal difiere del ejemplo en " + externo)
             return estado
         inicial = self.paso("enviar", enviar)
@@ -186,9 +195,10 @@ class Caso:
                    and sha(ruta) == fila["sha256"], "FCStd ausente o huella incorrecta")
             return fila, ruta
         fila, ruta = self.paso("comprobar_origen", comprobar)
+        nominal, editado = (completar_estado(tipo, fila[k]) for k in ("nominal", "editado"))
         copia = self.paso("copiar", lambda: shutil.copyfile(ruta, destino / (tipo + ".FCStd")))
-        self.paso("reabrir", lambda: self.verificar_archivo(copia, fila["editado"]))
-        self.paso("deshacer", lambda: self.deshacer(fila["nominal"], fila["editado"]))
+        self.paso("reabrir", lambda: self.verificar_archivo(copia, editado))
+        self.paso("deshacer", lambda: self.deshacer(nominal, editado))
 
 
 def ejecutar(carpeta, origen=None, ejemplos=None):

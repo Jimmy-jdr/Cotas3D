@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     # La lista incluye la pieza nueva con sus límites y consejos.
     lista = bien("listar_plantillas"); assert len(lista["plantillas"]) == 20
     ficha = next(p for p in lista["plantillas"] if p["id"] == "libre")
-    assert ficha["nombre"] == "Pieza nueva" and ficha["reglas"] and ficha["parametros"]["operaciones"]["Taladro"]["diametro_mm"]["maximum"] == 150
+    assert ficha["nombre"] == "Pieza nueva" and ficha["reglas"] and ficha["parametros"]["operaciones"]["Taladro"]["diametro_mm"]["maximum"] == 1000
 
     # «Haz una caja de 80 × 50 con cuatro salientes para tornillos»: primero pregunta y no abre nada.
     antes = len(App.listDocuments())
@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     assert r["revision"] == 0 and r["supuestos"] == {} and r["parametros"]["operaciones"][0]["operacion"] == 1
     assert [round(x, 3) for x in r["medidas"]["envolvente_mm"]] == [80, 50, 30] and r["enlace_taller"].startswith("https://jimmy-jdr.github.io/Cotas3D/#d1="); sana()
     assert doc().Parametros.Op1Diametro.Value == 7 and any(o.Label.startswith("Saliente 1") for o in doc().Cuerpo.Group)
-    d = bien("describir_parametros"); assert d["parametros"]["largo_mm"] == {"valor": 80, "minimum": 5, "maximum": 250, "celda": "Largo"}, d["parametros"]["largo_mm"]
+    d = bien("describir_parametros"); assert d["parametros"]["largo_mm"] == {"valor": 80, "minimum": 5, "maximum": 1000, "celda": "Largo"}, d["parametros"]["largo_mm"]
     assert set(d["catalogo"]["bases"]) == {"Caja abierta"} and d["parametros"]["operaciones"][0]["campos"]["cara"]["valor"] == "Suelo"
     print("Crear: pregunta, avisa y construye.", flush=True)
 
@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     motor.modo = "proponer"
     for base in libre.CATALOGO["bases"]:
         r = nueva(base=base); assert r["supuestos"] and r["parametros"]["base"] == base; sana()
-        for tipo, extra in {"Taladro": {"diametro_mm": 3}, "Hueco": {"medida_x_mm": 6, "medida_y_mm": 4}, "Saliente": {"medida_x_mm": 8, "medida_y_mm": 6}, "Texto": {"texto": "A1"}, "Rejilla": {"medida_x_mm": 16, "medida_y_mm": 12}}.items():
+        for tipo, extra in {"Taladro": {"diametro_mm": 3}, "Hueco": {"medida_x_mm": 6, "medida_y_mm": 4}, "Saliente": {"medida_x_mm": 8, "medida_y_mm": 6}, "Texto": {"texto": "A1"}, "Pestaña": {"altura_apoyos_mm": 6}, "Rejilla": {"medida_x_mm": 16, "medida_y_mm": 12}}.items():
             r = cambia(operaciones=[{"tipo": tipo, **extra}]); n = r["parametros"]["operaciones"][-1]["operacion"]; sana()
             cambia(operaciones=[{"operacion": n, "quitar": True}]); sana()
         App.closeDocument(doc().Name)

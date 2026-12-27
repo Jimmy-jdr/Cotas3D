@@ -5,3 +5,7 @@ export function errorCota(campos,mensaje){
  e.campos=campos.split(" ");
  throw e;
 }
+// Amplía el máximo de una cota. «antes» es el que admiten los bancos de FreeCAD de ediciones anteriores.
+export const hasta=(p,max)=>({...p,antes:p.max,max});
+// Lo que mide una pieza por fuera llega hasta aquí; Taller lo limita además a la cama elegida.
+export const MAYOR=1000;

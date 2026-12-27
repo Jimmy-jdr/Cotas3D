@@ -14,6 +14,7 @@ from cotas3d_catalogo import campos_creacion
 from .contrato import NOMBRES
 from .contrato import SCHEMA, PARAM, validar_cotas
 
+from .camas import impresion
 from .reglas_placa import LIMITES, validar_placa
 
 def uuid_nuevo():
@@ -234,6 +235,8 @@ class Adaptador:
                 orden={**orden,"argumentos":args}
             validar(nombre,args)
             datos=self.accion(nombre,args)
+            dimensiones=datos.get("medidas") or datos.get("previsto")
+            if isinstance(dimensiones,dict) and "envolvente_mm" in dimensiones:datos.update(impresion(dimensiones,datos.get("plantilla") or args.get("plantilla")))
             if activa is not None:
                 datos["documento"]=activa.Label
                 datos["pieza_id"]=args["pieza_id"]
