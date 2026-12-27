@@ -1,0 +1,414 @@
+# Postura de impresión, tareas, corrección y modo guiado: diseño
+
+27 de diciembre de 2026. **Pendiente de aprobación.** Rama `aula-entregas`, desde `main` en 3ecc54a. No hay nada programado.
+
+Marcas de este documento: **[F]** sale de una fuente, citada al final · **[C]** es criterio de la app y se puede cambiar ·
+**[M]** lo he medido en un ensayo desechable, fuera del repositorio.
+
+## Para qué
+
+- Un docente de FP reparte una tarea, recibe las entregas y las corrige.
+- Quien empieza en impresión 3D llega de la idea a la pieza sin ayuda.
+- Cada pieza sale ya colocada en la mejor postura.
+
+**No entra:** cuentas, servidor, seguimiento en directo, garantizar la autoría, ni laminar dentro de la app. La entrega lleva el diseño
+de Taller: lo que el alumno añada a mano en FreeCAD no viaja en ella.
+
+**Sería un fracaso** que un diseño guardado diera otra pieza, que la app dijera «sin soportes» y no fuera cierto, que un
+archivo dañado borrara trabajo, o que el nombre de un alumno acabara en un archivo.
+
+## Decisiones que necesito de ti
+
+1. **El archivo de entrega.** Propongo un solo PDF que se lee en cualquier sitio y lleva los datos dentro (Fase 2, «Entregar»).
+2. **Tres ajustes en el orden de decisión de la postura** (Fase 1, «Orden de decisión»). Seguido al pie de la letra, tu orden pone
+   los platos de la garita de canto, sin apoyo, y un hexágono de 11 mm de grueso a 97 mm de alto para ahorrar 6 mm² de soporte.
+
+---
+
+# Fase 1 · Postura de impresión
+
+## Lo que hay hoy (confirmado en el código)
+
+- `js/view.js` solo gira el conjunto sobre Z, y `exports.js` exporta ese grupo al STL y al 3MF.
+- El selector `up` de `js/phase2.js` alimenta la vista de capas, los avisos y la masa. No llega ni al STL ni al 3MF.
+- El 3MF sale centrado en el origen, con coordenadas negativas. La norma pide que quede en la zona positiva, con el origen en la
+  esquina delantera izquierda de la cama **[F1]**.
+- Si dos cuerpos de un 3MF ajeno no comparten la misma Z mínima, Bambu Studio los funde en un solo objeto sin preguntar **[F2]**.
+  Hoy todos la comparten; con la postura automática hay que garantizarlo cuerpo a cuerpo.
+- Bambu Studio conserva el giro y las separaciones de un 3MF ajeno, y recentra el conjunto en la cama **[F2]**.
+
+## Lo que dice el ensayo
+
+He medido las seis posturas de cada cuerpo de las 19 plantillas en valores nominales, mínimos y máximos (los máximos, en X1), y de
+80 «Piezas nuevas» sacadas del generador que ya usa la batería.
+
+- **En las plantillas la postura de diseño ya es la mejor**, en nominales y en mínimos (al engranaje no le medí los mínimos: mi combinación no
+  se podía construir). Solo cambian dos casos extremos: el llavero
+  de 256 mm de alto y el clip de carril de 256 mm de ancho. En las plantillas lo que se gana es la colocación, los avisos y la explicación.
+- **Donde la postura automática cambia algo es en «Pieza nueva»**: 7 de 80. Ejemplo: una placa pasa de 196 mm² de soporte a cero al darle la vuelta.
+- **Necesitan soportes en su mejor postura:** los platos y el techo de la garita (unos 1360 mm² cada uno), la base de la Caja ESP32 (205 mm²) y
+  la caja con una ventana de más de 20 mm.
+
+## Cómo se ve
+
+Sustituye al selector «Eje vertical», debajo de la vista 3D:
+
+```
+ Para imprimir                         Placa 1 de 2  [<] [>]
+ ┌───────────────────────────────────────────────────────┐
+ │  Base de dos cámaras                                   │
+ │  ▲ Necesita soportes: 205 mm², a 22,5 mm de altura.    │
+ │    Es la zona naranja de la vista.                     │
+ │    Ninguna postura lo evita; esta es la que menos pide.│
+ │    [Ver la zona]  [Cambiar postura]                    │
+ │                                                        │
+ │  Tapa interior ESP32                                   │
+ │  ✓ Apoyada en esta cara porque no necesita soportes.   │
+ │    [Por qué]  [Cambiar postura]                        │
+ └───────────────────────────────────────────────────────┘
+```
+
+«Cambiar postura» abre la lista con lo que cuesta cada una:
+
+```
+ Cara que va sobre la cama
+ (•) Inferior    sin soportes          12 mm de alto   recomendada
+ ( ) Superior    soportes 215 mm²      12 mm
+ ( ) Lado 2      puentes de 4 mm       12 mm
+ ( ) Lado 1      no se sostiene
+ La has cambiado a mano.   [Volver a la recomendada]
+```
+
+- «Por qué» muestra la misma lista, para que sirva en clase.
+- En modo ejercicio la explicación se oculta, igual que hoy se ocultan las comparaciones que dan la respuesta.
+- Las lecciones siguen usando el cálculo por ejes de siempre: sus resultados no cambian. La ficha dirá la postura real de cada cuerpo.
+
+## Orden de decisión
+
+| | Criterio | Cómo se mide |
+|---|---|---|
+| 1 | Cabe en la impresora **y no vuelca** | El centro de masas cae dentro del apoyo, con un margen de 1/40 de la altura **[C]** |
+| 2 | Menos soporte | Superficie que mira hacia abajo a más de 45° **[F3]**, sin contar puentes ni repisas pequeñas |
+| 3 | Apoyo y estabilidad | Aviso de pieza esbelta que ya existe: 60 mm o más y más de cuatro veces su lado menor |
+| 4 | Resistencia | Solo si se conoce la carga: las capas siguen la línea de la pinza en la abrazadera y el clip de carril **[C]** |
+| 5 | Menos puentes | Desempata antes que la altura; si no, el distanciador hexagonal se imprimiría tumbado y su taladro saldría ovalado. Para dejar la del diseño hace falta menos de la mitad **[C]** |
+| 6 | Menos altura | También menos tiempo: la pieza es la misma y lo que cambia es el número de capas. Diferencias de menos del 10 % no cuentan **[C]** |
+| = | Empate | La postura del diseño |
+
+**Los tres ajustes sobre tu orden**
+- «No vuelca» pasa al principio. Una postura que se cae no es una candidata.
+- Si ninguna postura evita los soportes, solo se deja la del diseño cuando otra pide menos de la mitad y conserva la mitad del apoyo.
+- Los puentes que se salvan no cuentan como soporte, pero desempatan.
+
+### Umbrales
+
+| | Valor | De dónde sale |
+|---|---|---|
+| Voladizo | más de 45° desde la vertical | **[F3]**. Es más prudente que Bambu Studio, que por defecto pone soporte a partir de 60° **[F4]** |
+| Puente sin aviso | hasta 10 mm | **[F4]**: Bambu Studio no lo soporta |
+| Puente con aviso | de 10 a 20 mm | **[C]**; 20 mm es el límite que ya usa la app |
+| Puente que pide soporte | más de 20 mm | **[C]** |
+| Repisa tolerada | hasta 1,5 mm de ancho | **[C]**. Bambu Studio deja sin soporte franjas de hasta unos 2,1 mm **[F4]**. Es más estricto a propósito y está sin ensayar |
+| «Necesita soportes» | desde 10 mm² | **[C]** |
+| Separación entre cuerpos | 5 mm | **[C]** |
+
+## Cómo funciona
+
+- **`js/postura.js`**, sin DOM: recibe las mallas ya calculadas y devuelve la postura de cada cuerpo, las medidas y la zona con soporte.
+  Mira la pieza por columnas en una rejilla fija, así que el mismo diseño da siempre el mismo resultado. **El motor no cambia**, ni su huella.
+- **Candidatas:** los seis sentidos de los ejes y, en «Pieza nueva», las caras planas de la base que pueden apoyar (los seis lados del hexágono).
+- **Se calcula en un proceso aparte** del navegador. Mientras tanto se ve la postura del diseño y las descargas esperan. En el ensayo tardó 0,7 s
+  de media por «Pieza nueva» y 19 s en la peor, un organizador de 256 mm, con el ordenador ocupado **[M]**. Hay que acelerarlo: objetivo, menos de 1 s en una
+  pieza normal en iPhone. Si no se logra, lo diré al cerrar la fase.
+- **Colocación:** cuerpos en filas, centrados. Giro en planta de 0°, 90° o, si no cabe, el menor que quepa. Lo que no cabe pasa a otra placa. La garita
+  nominal cabe en una placa de la X1 y necesita dos en la A1 mini **[M]**.
+- **La esquina de 18 × 28 mm** delantera izquierda de X1/P1 no se puede usar **[F5]**. Si la pieza la ocupa, se avisa.
+- **Excepciones:** la bisagra es un solo bloque y no se gira. Una cara a 1 mm o menos de otra pieza del mismo bloque cuenta como apoyada: es la holgura que la hace
+  funcionar, y un soporte ahí la soldaría **[C]**. La probeta de puentes no se gira y sus voladizos se llaman «el ensayo». La de flexión
+  conserva la postura; se puede cambiar a mano, con el aviso «cambia lo que mide el ensayo».
+
+### Qué usa la postura
+
+| Usa la postura | Conserva las coordenadas del modelo |
+|---|---|
+| Vista 3D, sección, avisos, límites de medidas, STL, 3MF, ZIP, GLB, capas y masa | STEP, planos, DXF, FreeCAD, ejercicios |
+
+**Límites de medidas.** El máximo de cada cota pasa a ser el mayor con el que la pieza cabe en alguna postura admitida, también en diagonal. La probeta de flexión de
+20 mm de ancho pasa de 256 a unos 340 mm en X1. Hay que cambiar las pruebas que hoy fijan 256 y la copia de esas reglas en el banco (`camas.py`).
+
+**3MF.** Un archivo por placa (`caja-placa-1-de-2.3mf`), cada cuerpo con su malla en Z = 0 y su sitio en la cama. El ZIP los lleva todos.
+
+### Qué se guarda
+
+- La postura recomendada **no se guarda**. La cambiada a mano va en un dato opcional: `"postura":[{"cuerpo":"Techo","arriba":"-Z"}]`, también en el enlace.
+- El banco actual acepta datos opcionales que no conoce. Lo comprobaré enviando un diseño con postura a la versión publicada.
+- El «Giro en placa» guardado se respeta tal cual. El antiguo `analysis.up` se sigue leyendo y no se convierte en postura: nunca llegó al STL.
+
+## Las reglas que suponen la pieza apoyada en su base
+
+Ranuras de pared hasta 45°, texto recto en pared y pestañas solo en caras horizontales.
+
+**Propongo mantenerlas.** Garantizan que siempre haya una postura buena, la de diseño, y esa postura siempre compite. La automática solo la
+sustituye si la pieza real, medida ya con sus ranuras y su texto, sale mejor en otra. Así las reglas no tienen que ser ciertas en la postura nueva: lo comprueba la medida.
+Lo que cambia es el texto del motivo: «Con más de 45°, la ranura necesitaría soportes con la pieza apoyada en su base».
+
+Descarto que las reglas dependan de la postura. La postura depende de la geometría y la geometría de las reglas: una ranura válida podría dejar de serlo al añadir un taladro,
+los diseños guardados podrían rechazarse y FreeCAD tendría que conocer la postura.
+
+## «Exportar para imprimir» de FreeCAD
+
+| | A favor | En contra |
+|---|---|---|
+| **A. Copia del módulo en Python (propuesta)** | Mide la pieza real, con lo que ha añadido el alumno. Sin Node ni conexión | Dos versiones que comparar en las pruebas |
+| B. Usar la postura que envía Taller | Poco trabajo | Falla en cuanto el alumno añade algo, que es para lo que está FreeCAD |
+| C. Ejecutar el JavaScript con Node | Un solo código | Vuelve a exigir Node, que ya se quitó |
+
+Con A, la orden pregunta la impresora (la recuerda), escribe un 3MF por placa y dice lo mismo que Taller. Una casilla permite exportar «tal como está». Respeta la postura cambiada a mano
+que venga en el diseño. Los sólidos del documento no se mueven.
+
+## Garita y Caja ESP32: cambios de diseño, sin aplicar
+
+**Garita.** El alero baja 5 mm en 8: 58° desde la vertical. Con **desnivel 8 y paso vertical 11** queda a 45° y el soporte pasa de 1360 mm² por plato a **cero [M]**. El canal de aire entre
+platos queda parecido (de 7,0 a 6,5 mm, calculado) y cada plato mide 1 mm más de paso.
+No basta con cambiar los valores de partida: los enlaces `#d1` solo guardan lo que difiere de ellos, y una garita ya compartida cambiaría de forma. Propongo un botón
+«Evitar soportes» que ponga esas dos cotas, o un valor inicial distinto del valor de partida, solo para diseños nuevos.
+
+**Base de la Caja ESP32.** Son dos repisas interiores de 2 mm a lo largo de las paredes largas, a 22,5 mm de altura, donde se apoya la tapa interior. Ninguna cota las reduce. Propongo un chaflán de
+45° por debajo. Cambia la geometría, así que sería una opción nueva («Repisa: recta o con chaflán») y los diseños guardados seguirían con la recta. Toca el motor y el banco. La ventana USB es un puente de 11,7 mm: se avisa y se
+imprime sin soporte.
+
+**Caja con ventana.** Hasta 20 mm es un puente; con 22 mm ya pide soporte **[M]**. El aviso dirá «ventana de 20 mm o menos».
+
+## Pruebas de la fase
+
+- Las 19 plantillas en nominales, mínimos y máximos, en las cuatro impresoras, y al menos 80 piezas nuevas con operaciones en todas las caras.
+- Se lee el **archivo exportado**: cada cuerpo toca Z = 0, cabe, no se solapa, está en la zona positiva y conserva su volumen.
+- El mismo diseño, dos veces y con los cuerpos en otro orden, da lo mismo.
+- Taller y FreeCAD eligen la misma postura. Diseños, enlaces y retos antiguos, igual que ahora.
+- Recorrido en iPhone y ordenador: cambiar, volver a la recomendada, recargar, enlace, placas.
+- **Tres 3MF para ti:** una «Pieza nueva» que se da la vuelta, la Caja ESP32 (tres cuerpos) y la garita (seis).
+
+---
+
+# Fase 2 · Tareas y entregas
+
+## El profesor crea la tarea
+
+```
+ Nueva tarea
+ Título       [ Caja para sensor              ]
+ Pieza        (•) Plantilla [Caja con tapa v]  ( ) Pieza nueva
+ Enunciado    [ …                             ]
+ Fecha        [ 15/02/2027 ]  orientativa: la app no cierra la entrega
+ Solución     [ ] El alumno puede verla al entregar
+
+ Criterios                                      Puntos
+ 1 Largo       de 50 a 90, de 5 en 5     dato     2
+ 2 Pared       de 1,6 a 2,8, de 0,4      dato     1
+ 3 Masa        como mucho 25 g                    2
+ 4 Sin soportes                                   1
+ Preguntas
+ 5 Volumen de la pieza, en cm³   cálculo ±2 %     2
+ 6 ¿Por qué se apoya en esta cara?   abierta      2
+ [+ Criterio] [+ Pregunta]                Total  10
+
+ Datos: 36 combinaciones distintas. Hasta 36 alumnos no se repite ninguna. ✓
+ [Probar como alumno 7]   [Compartir]   [Guardar copia del profesor]
+```
+
+- **Criterios:** cota con valor propio o igual para todos, medida (tamaño, volumen, masa), sin soportes, cabe en la impresora y, en «Pieza nueva»,
+  número de operaciones de un tipo («al menos 4 taladros de 5 mm»).
+- **Preguntas:** de cálculo (la respuesta sale de la pieza del alumno, con tolerancia), de cuestionario (también del banco actual) y abiertas, que puntúa el profesor.
+- **Formato nuevo `cotas3d-tarea-1`.** Los `cotas3d-reto-1` se abren igual y dan los mismos datos que hoy.
+- **Compartir:** enlace `#t1=…` y QR con los mismos límites que los diseños. Si no cabe, se ofrece el archivo y se dice por qué.
+- **Sin servidor no hay secretos.** Si el alumno no puede ver la solución, el enlace no lleva las respuestas del cuestionario: quedan en la copia del profesor. Las de cálculo se deducen de la pieza,
+  y quien sepa programar podría obtenerlas.
+- **Si se pierde la copia del profesor**, los criterios se corrigen igual con el enlace. Solo faltarían las respuestas del cuestionario.
+
+### Datos distintos para cada alumno
+
+Hoy cada criterio tiene tres valores. Con dos criterios, 40 alumnos se reparten **6 combinaciones [M]**.
+
+Propongo mínimo, máximo y paso por criterio, y repartir las combinaciones por número de lista sin repetir hasta agotarlas. Con 9 × 7 valores, **40 alumnos reciben 40 combinaciones distintas [M]**.
+
+- Los datos salen de la tarea y del número, sin azar del dispositivo: son iguales en cualquier móvil. «07» y «7» son el mismo alumno.
+- Un alias de texto recibe una combinación al azar fija, que sí puede coincidir con otra.
+- Al crear la tarea se comprueba que todas las combinaciones se pueden construir y se avisa si hay menos que alumnos.
+
+## El alumno la hace
+
+```
+ Caja para sensor · hasta el 15/02/2027
+ Tu número de lista o un alias. No escribas tu nombre.
+ [ 7 ]  [Empezar]
+```
+```
+ Tarea · alumno 7                          Guardado hace 5 s
+ Te falta: 3 de 6
+ ✓ Largo: 65 mm
+ ✗ Pared: 2,0 mm       ahora 1,6           [Ir a la cota]
+ ✓ Masa: como mucho 25 g    ahora 21 g
+ ✓ Sin soportes
+ ○ Volumen de la pieza      sin responder  [Responder]
+ ○ Por qué se apoya aquí    sin responder  [Responder]
+ [Entregar]
+```
+
+- Si el alias parece un nombre y apellidos, se avisa y se pide otro.
+- Cada tarea se guarda aparte: abrirla **no toca el diseño** que el alumno tuviera. «Salir de la tarea» vuelve a él. En un ordenador compartido hay «Borrar mi trabajo de este equipo».
+- Safari puede borrar lo guardado tras siete días de uso sin entrar en la página **[F6]**. Se dice en la tarea y se ofrece descargar una copia.
+- En las preguntas solo se dice si están respondidas, no si son correctas.
+
+## Entregar
+
+| | A favor | En contra |
+|---|---|---|
+| **A. Un PDF con los datos dentro (propuesta)** | Un solo archivo. El aula virtual lo muestra y el profesor lo lee sin la app. Los datos son un adjunto normal de PDF **[F7]** | Si el alumno lo «imprime a PDF» o lo rehace, se pierden los datos. La app lo detecta y lo dice |
+| B. Un ZIP con el PDF y los datos | Fácil de entender | Safari en Mac lo descomprime al descargar por defecto **[F8]** y el alumno sube solo una parte. No se ve en el aula virtual |
+| C. Dos archivos | Sencillo de programar | No es un único archivo: faltará uno |
+
+He metido un diseño dentro de un PDF hecho con el generador de la app, lo he abierto y vuelto a guardar con otro programa, y los datos salen idénticos **[M]**. No lo he probado en Moodle ni en un iPhone real.
+
+```
+ Entrega lista: entrega-caja-sensor-07.pdf
+ Súbelo a la tarea del aula virtual. No lo cambies ni lo vuelvas a guardar.
+ [Descargar]     Aún te falta 1 cosa: «Por qué se apoya aquí»
+```
+
+Lleva la tarea, el alias, las respuestas, la justificación y el diseño completo (`cotas3d-entrega-1`). **No lleva** autor, grupo ni identificadores del dispositivo, aunque estuvieran en el plano. Se puede entregar incompleta.
+
+---
+
+# Fase 3 · Corrección
+
+```
+ Corregir · Caja para sensor
+ Tarea   [copia del profesor]      Clase  del 1 al [24]
+ Arrastra aquí las entregas o el ZIP del aula virtual   [Elegir archivos]
+ Rehaciendo piezas… 14 de 22   [Parar]
+
+ Alias  Entrega   Criterios  Nota   Avisos
+ 1      sí        6 de 6     10,0
+ 2      sí        4 de 6      6,5
+ 3      no                          Sin entrega
+ 7      sí        5 de 6      8,5   Ha entregado 2 veces
+ 8      sí        4 de 6      6,0   Falta valorar 1 pregunta abierta
+ 9      sí        1 de 6      1,5   Usa los datos del alumno 6
+ ?      dañada                      «PDF sin datos»: pide que la repita
+ Un aviso no es una acusación. Decides tú.
+ [Notas en CSV]  [Comentarios en PDF]  [Copia de seguridad]
+```
+```
+ Alumno 7                                        [<] [>]
+ [ pieza en 3D ]    Esperado     Entregado   Puntos
+ Largo              65 mm        65 mm       2 / 2
+ Pared              2,0 mm       1,6 mm      0 / 1
+ Masa               ≤ 25 g       21 g        2 / 2
+ Sin soportes       sí           sí          1 / 1
+ Volumen            18,4 cm³     18,2        2 / 2
+ Por qué…           «No necesita soportes»   [1,5] / 2
+ Comentario  [ …                                ]
+ Propuesta 7,0 + 1,5 de la abierta = 8,5   Tu nota [ 8,5 ]
+```
+
+- **La pieza se rehace** con el motor desde el diseño, y los criterios se calculan con **la tarea del profesor**, no con la que trae el archivo. Si el archivo traía otro resultado, se avisa.
+- **Avisos:** entrega repetida (cuenta la última cargada y se puede elegir otra), datos de otro alumno, diseños idénticos, tarea distinta, alias fuera de la lista y archivo dañado. Si la tarea pide lo mismo a
+  todos, «diseños idénticos» solo informa.
+- **ZIP del aula virtual:** en Moodle las carpetas suelen llevar nombre y apellidos **[F9]**. La app las usa solo para localizar un archivo dañado, en pantalla. No las guarda ni las exporta.
+- **Límites [C]:** 300 archivos, 10 MB por archivo, 200 MB descomprimidos y un ZIP dentro de otro. Un archivo malo no detiene a los demás.
+- **CSV:** separado por punto y coma, con coma decimal y marca UTF-8, que es lo que abre Excel con Windows en español **[F10]**. Una celda que empiece por `=`, `+`, `-` o `@` se escribe como texto, para que Excel no la
+  ejecute. Lo confirmarás tú en tu Excel: aquí no lo tengo.
+- **PDF de comentarios:** un ZIP con un PDF por alumno, con el alias en el nombre.
+
+```
+ Seguimiento
+ Alias  Soporte  Caja  Engranaje     Lo que más falla
+ 1      7,5      10,0   9,0          Holgura de la tapa   14 de 22
+ 2      5,0       6,5   7,0          Masa                  9 de 22
+```
+
+Se guarda en el dispositivo del profesor, con copia de seguridad en un archivo (`cotas3d-aula-1`), restaurar y borrar, los dos con confirmación. El manual dirá que sin servidor no hay seguimiento en directo y que un archivo
+local no garantiza la autoría.
+
+---
+
+# Fase 4 · Para quien empieza
+
+```
+ 1 Elige ─── 2 Pon tus medidas ─── 3 Comprueba ─── 4 Imprime
+ ┌───────────────────────────────────────┐
+ │ ✓ Lista para imprimir                 │
+ │ ✓ Cabe        en tu A1 mini           │
+ │ ✓ Apoyo       firme                   │
+ │ ✓ Soportes    no necesita             │
+ │ ▲ Borde       ponlo: base estrecha    │
+ │ ✓ Material    PLA                     │
+ │   Unos 40 min y 12 g, aproximados     │
+ └───────────────────────────────────────┘
+ [ Descargar para imprimir ]
+ Más opciones: STL, STEP, JSON, ZIP, FreeCAD       [Modo completo]
+```
+
+- **Modo guiado** para quien no tenga ningún diseño guardado. Quien lo tenga sigue en el completo. Se cambia con un toque y se recuerda. Los enlaces de tareas y diseños se abren igual en los dos.
+- **Al tocar una cota** se marca en la pieza lo que mide. Hoy solo algunas señalan algo; hay que completar la lista por plantilla y decir cuáles no tienen una medida que señalar.
+- **Cada error** dice qué pasa y trae un botón: «La pared de 0,6 mm es más fina que dos pasadas. [Poner 0,8 mm]». El botón solo aparece si el arreglo se ha comprobado.
+- **La tarjeta** usa ✓, ▲ y ✗ con texto, además del color. Verde: todo bien. Ámbar: se imprime, con aviso. Rojo: no cabe o no se sostiene.
+- **Descargar para imprimir** da el 3MF, o uno por placa.
+- **«Mi primera pieza»:** el llavero con tus iniciales. Es pequeño, sale sin soportes y enseña las cuatro pantallas.
+- **«¿Cómo ha salido?»:** se despega, no encaja, hilos, esquinas levantadas. Cada una con su causa probable y qué cambiar; «No encaja» lleva a la galga y a la cota de holgura.
+- **Accesibilidad:** WCAG 2.2 AA **[F11]**: contraste 4,5:1 en texto y 3:1 en controles, botones de 24 × 24 px como mínimo, foco siempre visible, nada que dependa solo del color y avisos que lee el lector de pantalla. Se mide en
+  móvil y ordenador, y el recorrido completo con teclado.
+
+# Fase 5 · Cierre
+
+Batería completa, `INVENTARIO.md`, manual, CHANGELOG y una práctica para una Unidad de Trabajo (UT): la tarea, tres entregas ficticias (una bien, una incompleta y una con los datos de otro número) y la solución. Después
+te pediré permiso para publicar.
+
+---
+
+# Común a todas las fases
+
+**No se rompe:** JSON, enlaces `#d1`, QR, `cotas3d-reto-1` y documentos de FreeCAD. Cada fase pasa `disenos-anteriores`, `legado` y `geometria-anterior`.
+
+**Todo lo que llega se valida:** tamaño, formato, versión y límites, y se muestra como texto, nunca como HTML. Primero se comprueba y después se guarda; un archivo malo no cambia nada.
+
+**Sin conexión:** los archivos nuevos entran en la lista del modo sin conexión.
+
+# Punto de partida comprobado
+
+- `cajas-pestanas` está publicada en `main` (PR 7, 3ecc54a).
+- Batería sin FreeCAD, en Linux con Node 22.24: **78 correctas y 0 con fallo**. Se omiten `esquema.cjs`, porque falta ajv, y las que piden FreeCAD o Windows.
+- Batería con FreeCAD 26.3 y 1.1.3: en marcha.
+- Windows y Mac: se lanzan al subir esta rama, ya añadida a los dos archivos de prueba.
+
+# Para quien lo programe
+
+- `pruebas/motor-publicado.mjs` fija la huella de `js/engine.js`. La fase 1 no toca el motor: si esa prueba falla, algo sobra.
+- Un archivo nuevo que se sirva aparte (el proceso de la postura) va en `scripts/cache.mjs` y en `npm run build`.
+- `shareURL` omite las cotas iguales a su valor de partida: **no se puede cambiar un valor de partida** sin cambiar enlaces ya repartidos.
+- Las lecciones usan `analyse(…)` por ejes (`js/lessons.js`): esa función se queda como está.
+- Fase 1 cambia a propósito las pruebas que fijan 256 mm como máximo y las que usan `#up`. Las demás no se tocan para que pasen.
+- `js/challenges.js`: `seed` y `assigned` se quedan igual, porque de ellos salen los datos de los retos ya repartidos.
+- `state.drawing` guarda autor y grupo: se quitan al entregar.
+- Claves del navegador en uso: `Cotas3D-design`, `Cotas3D-reto`, `Cotas3D-theme`, `Cotas3D-metrologia/…`, `Cotas3D-componentes-v1`. Las nuevas: `Cotas3D-tarea/…` y la base `Cotas3D-aula`.
+
+# Lo que no he hecho
+
+- No he abierto ningún 3MF en Bambu Studio: he leído su código. Lo confirmarás tú con los tres archivos.
+- No he impreso nada. Los umbrales marcados [C] son de partida.
+- No he podido abrir las webs de Prusa ni de Bambu desde aquí. El dato de 45° es la cita que ya tenía la app. Los de Bambu salen de su código.
+- Falta tu resultado de la probeta de la pestaña. Si llega, ajusto los valores de partida.
+
+# Fuentes
+
+- **[F1]** [3MF Core Specification](https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md), «Coordinate Space»: sistema a derechas, origen en la esquina delantera izquierda; los objetos «SHOULD» quedar en el octante positivo.
+- **[F2]** Código de [Bambu Studio 02.09.02](https://github.com/bambulab/BambuStudio): `Model::looks_like_multipart_object` y la carga de archivos de `Plater.cpp`.
+- **[F3]** [Modelado con impresión 3D en mente](https://help.prusa3d.com/es/article/modelado-con-impresion-3d-en-mente_164135), Prusa. Ya citada por la app; no la he podido volver a abrir.
+- **[F4]** Bambu Studio, `PrintConfig.cpp`: `support_threshold_angle` 30° sobre la horizontal, `max_bridge_length` 10 mm, `support_remove_small_overhang` activado; `TreeSupport.cpp`: radio de 2,5 anchos de extrusión.
+- **[F5]** Bambu Studio, perfil `Bambu Lab X1 Carbon 0.4 nozzle`: `bed_exclude_area` de 18 × 28 mm.
+- **[F6]** WebKit, [política de almacenamiento](https://webkit.org/?p=14403) y [fallo 237350](https://bugs.webkit.org/show_bug.cgi?id=237350). Leídos en un resumen de búsqueda. La app instalada en la pantalla de inicio lleva su propia cuenta de días.
+- **[F7]** ISO 32000-1:2008, apartado 7.11.4, «Embedded file streams». Citada de memoria, sin abrir la norma.
+- **[F8]** Ajuste «Abrir archivos seguros al descargarlos» de Safari: [explicación](https://td.wku.edu/TDClient/34/Portal/KB/ArticleDet?ID=1759), en un resumen de búsqueda.
+- **[F9]** [Preguntas de la TU Darmstadt sobre Moodle](https://www.e-learning.tu-darmstadt.de/werkzeuge/moodle/moodle_faq_lehrende/artikel_details_52672.en.jsp), en un resumen de búsqueda. Cambia con la versión y los ajustes del centro.
+- **[F10]** Excel usa el separador de listas de Windows: [explicación](https://learn.microsoft.com/en-us/answers/a/11242502), en un resumen de búsqueda.
+- **[F11]** [WCAG 2.2](https://www.w3.org/TR/WCAG22/): 1.4.1, 1.4.3, 1.4.11, 2.4.7, 2.4.11, 2.5.8, 3.3.3 y 4.1.3.
