@@ -66,6 +66,8 @@ def leer(path):
     for k in ('plate','bed','rotation','tolerance','nozzle','layer','material'):
         revisar(s[k],SCHEMA['properties'][k],k)
     valores=validar_cotas(pieza,completar(pieza,s['values']) if isinstance(s['values'],dict) else s['values'])
+    from .impresion import postura_elegida
+    postura_elegida(s)
     if pieza=='carcasa':
         valores['Distribucion']=distribucion(s)
         ventilacion.comprobar(pieza,valores)

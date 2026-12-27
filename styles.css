@@ -37,6 +37,7 @@ nav button{min-height:44px}
 #study-editor fieldset{min-width:0;border:1px solid var(--line)}
 .study-launch,#exercise-return{margin-bottom:.8rem}
 body:has(#ejercicios:not([hidden])) #exercise-return{display:none}
+.exercise-active .postura :is(.titular,.detalle,small,em,.marca){display:none!important}.exercise-active .postura{border-inline-start-color:var(--line)}
 .exercise-active :is(#dims,#fit,#comparison,#warnings,#layerText,#usage,#verdict,#momentPlot,#steps,#printBeam,#paper,#paperStatus,#planPDF,#planDXF,#q-result,#q-correction,#q-table,#q-plot,#q-series){display:none!important}
 .exercise-active[data-lesson="ra"] :is(#fields,#settings,#q-nominal,#q-part),.exercise-active[data-lesson="plano"] #q-nominal{display:none!important}
 
@@ -123,3 +124,10 @@ header{height:auto;min-height:60px;padding-block:.35rem}header img{width:clamp(8
 @media(min-width:721px){#diseño:has(.grupo-libre) #panelVista{position:sticky;top:.5rem;align-self:start;max-height:calc(100vh - 6rem);overflow:auto}}
 .paso-aire{margin:4px 0 12px;font-size:.93rem}
 .aviso-cota{border-left:3px solid var(--gold);padding:6px 10px;margin:10px 0;font-size:.93rem}
+.para-imprimir{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.para-imprimir h3{margin:0;font-size:1.1rem}.para-imprimir .cabecera{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.placas{display:flex;align-items:center;gap:.5rem}.placas button{min-width:44px;min-height:44px}
+.postura{border:1px solid var(--line);border-inline-start:5px solid var(--accent);border-radius:8px;padding:.6rem .8rem;margin:.6rem 0}.postura[data-estado=aviso]{border-inline-start-color:#ae7418}.postura[data-estado=mal]{border-inline-start-color:#982626}
+.postura h4{margin:0 0 .3rem;font-size:1rem}.postura p{margin:0 0 .4rem}.postura .titular{display:flex;gap:.5rem;font-weight:600}.postura .detalle{color:var(--muted);font-size:.95rem}.postura details{margin:.3rem 0 0}.postura summary{min-height:32px;padding:.25rem 0}
+.postura .marca{color:var(--accent)}.postura[data-estado=aviso] .marca{color:#8a5a0b}.postura[data-estado=mal] .marca{color:#982626}.dark .postura[data-estado=aviso] .marca{color:var(--gold)}.dark .postura[data-estado=mal] .marca{color:#ffb5b2}
+.postura fieldset{border:0;padding:0;margin:.3rem 0}.postura legend{padding:0;color:var(--muted);font-size:.93rem}.postura label{display:grid;grid-template-columns:auto minmax(6rem,auto) 1fr;gap:.6rem;align-items:center;min-height:36px;border-bottom:1px solid var(--line)}.postura label small{color:var(--muted);text-align:right}.postura em{font-style:normal;color:var(--accent);font-weight:600}.postura input[type=radio]{width:1.15rem;height:1.15rem}
+@media(max-width:420px){.postura label{grid-template-columns:auto 1fr}.postura label small{grid-column:2;text-align:left;margin-bottom:.3rem}}

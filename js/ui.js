@@ -1,5 +1,8 @@
 import {iniciarActualizacion,iniciarConexion} from "./taller-local.js";
-import {maximo,recorrido,motivoCama,encaje,esbelta,pasaDeAntes} from "./medidas.js";
+import {maximo,recorrido,motivoCama,pasaDeAntes} from "./medidas.js";
+import {medirDiseno} from "./postura.js";
+import {ESBELTA,preparada} from "./postura-textos.js";
+import {panelPostura} from "./postura-ui.js";
 import {beds as presets, readDesign, validateDesign as checked, unitOf, writeDesign} from "./interchange.js";
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
@@ -12,7 +15,7 @@ import {firstPlacement} from "./catalog.js";
 import {componentPanel,fitNotes} from "./components-ui.js";
 import {qualityReady,qualityPending,saveFit} from "./quality.js";
 import {sheetsForArchive,openSheet,geometryReady,receiveSheet,invalidateSheet} from "./plano.js";
-import {resetAnalysis,updateAnalysis} from "./phase2.js";
+import {resetAnalysis,updateAnalysis,updatePrint} from "./phase2.js";
 import {PROJECT as P} from "./config.js";
 import {templates,plantilla,defaults,completarCotas} from "./templates.js";
 import {tabNotice,thermalDims} from "./advanced-designs.js";
@@ -59,12 +62,14 @@ const numberES=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
 let sheetWait=null;
 let previous=[],future=[],rev=0,valid=false,stepWait=null,installEvent,meshes=[],lastFit=false,arUrl;
 const view=createView($("viewport")),worker=new Worker("./js/engine.js",{type:"module"});
+// Postura de impresión: «impresion» es null mientras se calcula, y entonces las descargas de la pieza esperan.
+const medidor=new Worker("./js/posturas.js",{type:"module"});let impresion=null,placa=0,medidorRoto=false,medidosAqui=null;
 function status(s){$("status").textContent=s}
 function tCurrent(){return plantilla(state.id,state.values)}
 function commit(next, redraw=true){try{checked(next)}catch(e){status(e.message);return false}previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=next;refresh(redraw);return true}
 function change(fn){const next=structuredClone(state);fn(next);commit(next)}
 function pick(t){panelMovil("cotas");ultimoCampo=null;const v=defaults(t);
- const {pieza_id,cad,revision_cad,cotas_cad,ultima_operacion,...ajustes}=state;
+ const {pieza_id,cad,revision_cad,cotas_cad,ultima_operacion,postura,...ajustes}=state;
  commit({...ajustes,placements:t.id==="carcasa"?[firstPlacement()]:undefined,id:t.id,values:v,rotation:0,drawing:{...state.drawing,index:0,scale:"auto"}});tab("Diseño");window.scrollTo(0,0)}
 const compRender=componentPanel(()=>state,commit,on=>{
  componentPending=on;
@@ -105,7 +110,7 @@ function validarEntrada(input,p,value,write,confirmar) {
    if(cama<p.max&&value>cama&&value!==state.values[p.id])
      throw Error(p.label+". Valor introducido: "+numberES.format(value)+". El máximo es "+numberES.format(cama)+". "+motivoCama(candidate));
    if(typeof p.min==="number" && (!Number.isFinite(value)||value<p.min||value>p.max))
-     throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(cama)+"."+(p.motivo?" "+p.motivo:""));
+     throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(cama)+"."+(p.motivo?" "+p.motivo+" Vale para la pieza apoyada en su base.":""));
    checked(candidate);
  }catch(error){
    const field=(error.campos?.includes(p.id)?p.id:error.campos?.find(k=>$("f-"+k))) || p.id;
@@ -204,11 +209,14 @@ function buttons(){
  $("piezaCompartida").textContent=state.pieza_id?"Pieza compartida · "+state.pieza_id:"";
  $("recuperarCAD").hidden=!state.pieza_id;
  $("recuperarCAD").disabled=blocked||exporting;
- for(const id of ["makeShare","ficha","ar","enviarFreeCAD"])$(id).disabled=blocked;
+ for(const id of ["makeShare","ficha","enviarFreeCAD"])$(id).disabled=blocked;
  $("enviarFreeCAD").disabled=blocked||$("enviarFreeCAD").dataset.enviando==="si";
  $("compatibilidadCad").textContent="El banco indica si puede recibir esta pieza con sus cotas. Si requiere STEP, podrás cancelar antes del envío.";
  for(const b of $("exports").querySelectorAll("[data-format]"))
-   b.disabled=blocked||exporting||(["3MF","ZIP"].includes(b.dataset.format)&&!lastFit);
+   b.disabled=blocked||exporting||(["3MF","ZIP","STL"].includes(b.dataset.format)&&!impresion)||(["3MF","ZIP"].includes(b.dataset.format)&&!lastFit);
+ $("ar").disabled=blocked||!impresion;
+ const parte=impresion?.placas.length>1?" · placa "+(placa+1)+" de "+impresion.placas.length:"";
+ $("exports").querySelector('[data-format="3MF"]').textContent=parte?"3MF"+parte:"3MF (Bambu)";
 }
 function showSize(size){
  const numbers=size.map(x=>Math.round(x*100)/100);
@@ -219,13 +227,13 @@ function showSize(size){
  });
  $("delta").textContent=changes.join(" · ");lastSize=numbers;lastTemplate=state.id;
 }
-// Qué cabe en la cama: cada pieza por separado puede imprimirse aunque el conjunto no quepa de una vez.
-function bedNotice(size){
- const piezas=view.sizes(),{sueltas,juntas}=encaje(state.id,piezas,size,state.bed),fina=esbelta(piezas);lastFit=sueltas;
- const cama=juntas?"":sueltas?"Las piezas no caben juntas en la cama. En Bambu Studio, repártelas en varias placas con Organizar.":"La pieza no cabe en la cama de "+state.bed.join(" × ")+" mm. Cambia las cotas, el giro o la impresora.";
- const aviso=[cama,fina&&"Es una pieza alta y estrecha: puede despegarse al imprimir. Añade un borde de adherencia."].filter(Boolean).join(" ");
+function bedNotice(r){
+ lastFit=!r.fuera.length;const varias=r.cuerpos.length>1,una=r.cuerpos[r.fuera[0]];
+ const cama=r.fuera.length?(varias?r.fuera.map(i=>r.cuerpos[i].nombre).join(", ")+": ":"La pieza ")+"no cabe en la cama de "+state.bed.join(" × ")+" mm. "+(una.manual?"Vuelve a la postura recomendada, cambia las cotas o elige otra impresora.":"Cambia las cotas o la impresora."):
+  r.placas.length>1?"Las piezas no caben juntas en la cama: se reparten en "+r.placas.length+" placas, con un archivo para cada una.":"";
+ const aviso=[cama,r.cuerpos.some(c=>c.texto.frases.includes(ESBELTA))&&ESBELTA].filter(Boolean).join(" ");
  $("avisoCama").textContent=aviso;$("avisoCama").hidden=!aviso;
- $("fit").textContent=aviso||"La envolvente cabe en el volumen nominal. Comprueba las zonas excluidas en Bambu Studio.";
+ $("fit").textContent=aviso||"Cabe en el volumen nominal de la impresora, en la postura de «Para imprimir».";
 }
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
@@ -242,7 +250,7 @@ worker.onmessage=({data})=>{
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
  if(data.type==="error"){valid=false;$("envelope").textContent="Geometría pendiente";$("draftState").textContent=data.message;buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);bedNotice(size);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
+ if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));
@@ -255,12 +263,12 @@ function allSheets(convert=sheetsForArchive){
  return new Promise((resolve,reject)=>{sheetWait={resolve,reject,convert};worker.postMessage({type:"archiveSheets",rev})});
 }
 function step(){if(stepWait)throw Error("Ya hay una exportación STEP en curso.");return new Promise((resolve,reject)=>{stepWait={resolve,reject};worker.postMessage({type:"step",rev})})}
-for(const b of $("exports").querySelectorAll("[data-format]")){const format=b.dataset.format;b.onclick=async()=>{if(candidate||componentPending||!valid||exporting)return;exporting=true;buttons();try{view.explode(false);$("explode").checked=false;const base=state.id,snapshot=rev;const json=new Blob([writeDesign(state)],{type:"application/json"});let blob;
- if(format==="JSON")blob=json;else if(format==="STL")blob=stl(view.group);else if(format==="3MF")blob=threeMF(view.group);else if(format==="STEP")blob=await step();else{const entries={[base+".json"]:json,[base+".stl"]:stl(view.group),[base+".3mf"]:threeMF(view.group),[base+".step"]:await step()};if(rev!==snapshot)throw Error("El diseño ha cambiado. Repite la descarga.");const pages=reportPages(state,tCurrent());Object.assign(entries,await allSheets(projects=>({...sheetsForArchive(projects),"ficha-tecnica.pdf":fichaPDF(pages,reportDrawings(projects))})));blob=await archive(entries)}
- if(snapshot===rev&&!candidate&&!componentPending)save(blob,base+"."+format.toLowerCase());else status("El diseño ha cambiado. Repite la descarga.");
+for(const b of $("exports").querySelectorAll("[data-format]")){const format=b.dataset.format;b.onclick=async()=>{if(candidate||componentPending||!valid||exporting)return;exporting=true;buttons();try{view.explode(false);$("explode").checked=false;const base=state.id,snapshot=rev,r=impresion,varias=r?.placas.length>1,nombrePlaca=n=>base+(varias?"-placa-"+(n+1)+"-de-"+r.placas.length:"");let nombre=base;const json=new Blob([writeDesign(state)],{type:"application/json"});let blob;
+ if(format==="JSON")blob=json;else if(format==="STL"||format==="3MF"){blob=(format==="STL"?stl:threeMF)(view.piezas(r,placa));nombre=nombrePlaca(placa)}else if(format==="STEP")blob=await step();else{const entries={[base+".json"]:json,...Object.fromEntries(r.placas.flatMap((_,n)=>[[nombrePlaca(n)+".stl",stl(view.piezas(r,n))],[nombrePlaca(n)+".3mf",threeMF(view.piezas(r,n))]])),[base+".step"]:await step()};if(rev!==snapshot)throw Error("El diseño ha cambiado. Repite la descarga.");const pages=reportPages(state,tCurrent());Object.assign(entries,await allSheets(projects=>({...sheetsForArchive(projects),"ficha-tecnica.pdf":fichaPDF(pages,reportDrawings(projects))})));blob=await archive(entries)}
+ if(snapshot===rev&&!candidate&&!componentPending){save(blob,nombre+"."+format.toLowerCase());if(varias&&nombre!==base)siguientePlaca(format)}else status("El diseño ha cambiado. Repite la descarga.");
  }catch(err){status(err.message)}finally{exporting=false;buttons()}}}
 $("ar").onclick=async()=>{try{await import(new URL("./vendor/model-viewer.min.js",document.baseURI).href);const mv=document.querySelector("model-viewer");const standard=tCurrent().level===1&&!["viga","puente","libre"].includes(state.id)&&JSON.stringify(state.values)===JSON.stringify(defaults(tCurrent()))&&state.rotation===0;
- view.explode(false);$("explode").checked=false;const local=await glb(view.group);if(arUrl)URL.revokeObjectURL(arUrl);arUrl=URL.createObjectURL(local);
+ view.explode(false);$("explode").checked=false;const local=await glb(view.piezas(impresion,placa));if(arUrl)URL.revokeObjectURL(arUrl);arUrl=URL.createObjectURL(local);
  mv.setAttribute("ar-modes",standard?"webxr scene-viewer quick-look":"webxr quick-look");mv.src=standard?"./models/"+state.id+".glb":arUrl;
  $("arDialog").showModal();$("arStatus").textContent="Comprobando compatibilidad…";
  mv.addEventListener("load",()=>{$("arStatus").textContent=mv.canActivateAR?"Pulsa el botón de RA del visor.":"Este dispositivo o navegador solo admite la vista 3D.";},{once:true});
@@ -288,6 +296,26 @@ $("makeShare").onclick=()=>{try{const url=shareURL(state,document.baseURI);$("sh
 $("copyShare").onclick=async()=>{const field=$("shareURL");try{await navigator.clipboard.writeText(field.value);$("shareStatus").textContent="Enlace copiado."}catch{field.focus();field.select();$("shareStatus").textContent="Enlace seleccionado. Usa Copiar en el menú del dispositivo."}};
 document.addEventListener("click",e=>{const a=e.target.closest?.("a[download]");if(a&&!a.href.startsWith("blob:"))count("descarga-"+(a.pathname.split(".").pop()||"archivo"))});
 count("/");if(installed())count("apertura-instalada");window.addEventListener("appinstalled",()=>count("instalacion"));
+const posturas=panelPostura({host:$("panelVista"),cambiar:cambiarPostura,verPlaca:n=>ponerPlaca(placa+n),verZona:()=>{view.explode(false);$("explode").checked=false;view.setCamera("Debajo");$("viewport").scrollIntoView({block:"nearest"})}});
+const paraMedir=()=>{const {id,values,bed,rotation,postura,plate}=state;return {id,values,bed,rotation,postura,plate}};
+// Si el proceso aparte no se puede abrir, se mide aquí: tarda lo mismo, con la página parada.
+function medirAqui(nueva){try{if(nueva||!medidosAqui)medidosAqui=medirDiseno(state.id,state.values,meshes);ponerPostura(preparada(medidosAqui,paraMedir()))}catch(e){status("No se ha podido calcular la postura de impresión. "+e.message)}}
+function pedirPostura(nueva){
+ if(medidorRoto){medirAqui(nueva);return}
+ medidor.postMessage({rev,diseno:paraMedir(),...(nueva?{mallas:meshes.map(m=>({name:m.name,vertices:Float64Array.from(m.vertices),normals:Float32Array.from(m.normals),triangles:Uint32Array.from(m.triangles)}))}:{})});
+}
+medidor.onmessage=({data})=>{if(data.rev!==rev)return;if(data.error){medirAqui(true);return}ponerPostura(data)};
+medidor.onerror=()=>{medidorRoto=true;if(valid&&!impresion)medirAqui(true)};
+function ponerPostura(r){impresion=r;placa=Math.min(placa,r.placas.length-1);bedNotice(r);ponerPlaca(placa)}
+function ponerPlaca(n){placa=n;$("explode").checked=false;view.colocar(impresion,n);view.section(+$("section").value/100);if(state.id==="libre")libre.señalar();posturas.mostrar(impresion,n);updatePrint(state,impresion,n,view.piezas(impresion,n));buttons()}
+function siguientePlaca(format){const n=impresion.placas.length,falta=placa+1<n;status(format+" de la placa "+(placa+1)+" de "+n+" descargado."+(falta?" Se muestra la "+(placa+2)+": descárgala también.":""));if(falta)ponerPlaca(placa+1)}
+// La postura no cambia el sólido: solo se vuelve a elegir y a colocar. La recomendada no se guarda.
+function cambiarPostura(nombres,arriba){
+ const lista=(state.postura||[]).filter(p=>!nombres.includes(p.cuerpo)),{postura,...resto}=state;if(arriba)lista.push(...nombres.map(cuerpo=>({cuerpo,arriba})));
+ previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=lista.length?{...resto,postura:lista}:resto;
+ $("undo").disabled=false;$("redo").disabled=true;$("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent="";
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{}pedirPostura(false);
+}
 school=classroom({getState:()=>state,isValid:()=>valid&&!candidate&&!componentPending,navigate:tab,key:P.name,openAR:()=>$("ar").click(),start:(t,component)=>{
  const draft=fresh(t);
  if(component){draft.placements=[{component:structuredClone(catalog.find(c=>c.id===component)),x:0,y:0,turn:0}]}

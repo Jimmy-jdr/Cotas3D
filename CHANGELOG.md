@@ -1,3 +1,12 @@
+# Sin publicar · Postura de impresión
+
+- **Para imprimir**, debajo de la vista 3D: la app elige sobre qué cara va cada cuerpo, lo explica y dice cuánto soporte pide. Si ninguna postura lo evita, señala la zona y la cota que lo reduce.
+- El 3MF, el STL, el ZIP y la realidad aumentada salen ya colocados: cada cuerpo sobre la cama, separado y centrado. Si no caben juntos, un archivo por placa.
+- La postura se puede cambiar a mano. Solo entonces se guarda, en el campo opcional `postura` del diseño y del enlace. La versión anterior lo abre y lo ignora.
+- El máximo de cada cota cuenta con girar la pieza en la cama: una barra larga puede ir en diagonal.
+- Desaparece el selector «Eje vertical» de Fabricación, que no llegaba a los archivos. Las capas y la masa usan la postura elegida.
+- **FreeCAD:** «Exportar para imprimir» pregunta la impresora, coloca la pieza con las mismas reglas y mide también lo que ha añadido el alumno. Se puede exportar tal como está.
+
 # 1.4.0 · 27 de diciembre de 2026 · Pestañas, ventilación y medidas grandes
 
 Actualiza todos los ordenadores a la vez: el banco anterior no conoce estas cotas. Los diseños guardados dan la misma pieza.

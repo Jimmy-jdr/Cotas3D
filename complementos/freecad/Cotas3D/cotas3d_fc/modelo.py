@@ -1,7 +1,9 @@
 """Recetas nativas para FreeCAD 1.1, en milímetros."""
 from .medicion import envolvente, valida
 from .operaciones import AMPLIADAS, contrastar
+import json
 import math
+from pathlib import Path
 import FreeCAD as App
 import Part
 import Sketcher
@@ -211,6 +213,12 @@ def vaciar_organizador(doc,body,v,base):
 documentos_en_construccion = set()
 
 def importar(path,compartida=False):
+    doc=_importar(path)
+    from .impresion import anotar
+    anotar(doc,json.loads(Path(path).read_text(encoding="utf-8-sig")))
+    return doc
+
+def _importar(path):
     pieza,v=leer(path)
     doc=App.newDocument("Cotas3D")
     nombre = doc.Name

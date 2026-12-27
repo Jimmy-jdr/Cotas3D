@@ -28,7 +28,9 @@ const root = object({
   id:{enum:[...templates.map(t=>t.id),"libre"]}, values:{type:"object"},
   plate:{enum:[...Object.keys(beds),"Personalizada"]},bed:array(number(10,1000),3,3),
   rotation:number(0,360),tolerance:number(0,1),nozzle:{enum:[0.2,0.4,0.6,0.8]},
-  layer:number(0.05,0.6),material:{enum:["PLA","PETG","ABS/ASA","TPU"]}
+  layer:number(0.05,0.6),material:{enum:["PLA","PETG","ABS/ASA","TPU"]},
+  // Opcional: postura de impresión elegida a mano. Si falta, se calcula.
+  postura:array(object({cuerpo:{type:"string",minLength:1,maxLength:60},arriba:{enum:["+X","-X","+Y","-Y","+Z","-Z","30°","150°","210°","330°"]}}),0,40)
 },["schema","id","values","plate","bed","rotation","tolerance","nozzle","layer","material"]);
 // Pieza nueva: las cotas dependen de la base y de sus operaciones, op<número>_<cota>.
 const cotas=lista=>Object.fromEntries(lista.map(p=>[p.id,parameter(p)]));

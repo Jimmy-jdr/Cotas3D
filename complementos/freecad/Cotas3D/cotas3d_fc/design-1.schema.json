@@ -91,6 +91,39 @@
         "ABS/ASA",
         "TPU"
       ]
+    },
+    "postura": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cuerpo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "arriba": {
+            "enum": [
+              "+X",
+              "-X",
+              "+Y",
+              "-Y",
+              "+Z",
+              "-Z",
+              "30°",
+              "150°",
+              "210°",
+              "330°"
+            ]
+          }
+        },
+        "required": [
+          "cuerpo",
+          "arriba"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 40
     }
   },
   "required": [

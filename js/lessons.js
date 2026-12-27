@@ -29,7 +29,7 @@ export function lesson(kind,{s,a,f,t,code}){
  if(kind==="ra")return {prompt:"Observa el diseño a escala 1:1. Estima la altura vertical total desde la placa hasta el punto más alto. Puedes usar el visor 3D si tu dispositivo carece de RA.",items:[number("Altura estimada",a.size[2],Math.max(1,a.size[2]*.1),"Se compara con la extensión Z del modelo colocado en la placa.","mm")],estimate:true};
  if(kind==="fabricación"){
  const axes=["X","Y","Z"],risk=axes.map(k=>a.risk[k]),best=Math.min(...risk);
- return {prompt:"Inspecciona las tres orientaciones en Fabricación. Predice cuál minimiza la suma de proyecciones de caras descendentes en riesgo. Se admite empate. Explica dónde pondrías soporte y qué revisarías en Bambu Studio.",justify:true,items:[choice("Eje vertical que elegirías",axes,axes.map((_,i)=>i).filter(i=>risk[i]<=best+.01),"Áreas proyectadas: "+axes.map((k,i)=>k+" = "+fmt(risk[i],2)+" mm²").join(" · ")+". Se aceptan diferencias de hasta 0,01 mm². El laminador determina el soporte real.")]};
+ return {prompt:"Inspecciona las tres orientaciones: cámbialas en Diseño, «Para imprimir», y recorre las capas en Fabricación. Predice cuál minimiza la suma de proyecciones de caras descendentes en riesgo. Se admite empate. Explica dónde pondrías soporte y qué revisarías en Bambu Studio.",justify:true,items:[choice("Eje vertical que elegirías",axes,axes.map((_,i)=>i).filter(i=>risk[i]<=best+.01),"Áreas proyectadas: "+axes.map((k,i)=>k+" = "+fmt(risk[i],2)+" mm²").join(" · ")+". Se aceptan diferencias de hasta 0,01 mm². El laminador determina el soporte real.")]};
  }
  const b=a.beam;if(!b)return {message:"Revisa el caso de carga en Ingeniería → Cálculos y vuelve a comprobar."};
  const cant=b.mode==="cant",moment=cant?"F·a":"F·a·(L−a)/L";

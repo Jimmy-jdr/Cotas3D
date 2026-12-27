@@ -24,7 +24,8 @@ export function reportPages(s,t){
  line("Placa "+s.bed.join(" × ")+" mm · giro "+s.rotation+"° · boquilla "+s.nozzle+" mm · capa "+s.layer+" mm · holgura global "+s.tolerance+" mm.");
  line($("dims").textContent);line($("fit").textContent);line($("phase5notes").textContent);
  heading("Estimación de laminado");line($("usage").textContent);
- line("Orientación de estudio "+$("up").value+" · relleno "+$("fill").value+" % · perímetros "+$("loops").value+" · densidad "+$("density").value+" g/cm³ · caudal "+$("flow").value+" mm³/s. Confirmar en Bambu Studio.");
+ for(const p of $("paraImprimir").querySelectorAll(".postura"))line([...p.querySelectorAll("h4,.titular>span:last-child,.detalle")].map(x=>x.textContent).join(". ").replaceAll("..","."));
+ line("Relleno "+$("fill").value+" % · perímetros "+$("loops").value+" · densidad "+$("density").value+" g/cm³ · caudal "+$("flow").value+" mm³/s. Confirmar en Bambu Studio.");
  for(const li of $("warnings").children)line(li.textContent.replace(/Glosario$/,""));
  heading("Modelo de flexión");line("Viga rectangular idealizada. Identifica y justifica la sección antes de aplicar el resultado a la pieza.");line($("verdict").textContent);line($("steps").textContent);
  heading("Control dimensional");const rows=reportMeasurements(s);

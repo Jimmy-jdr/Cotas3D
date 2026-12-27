@@ -1,5 +1,5 @@
 // Diseños al azar de «Pieza nueva» con lo que responde el Taller, para comparar con el banco de FreeCAD.
-// Uso: node pruebas/pieza-nueva-casos.mjs SEMILLA SECUENCIAS PASOS REGLAS
+// Uso: node pruebas/pieza-nueva-casos.mjs SEMILLA SECUENCIAS PASOS REGLAS   (con MOTOR=no, solo los diseños, sin construirlos)
 import {execFileSync} from "node:child_process";
 import * as L from "../js/libre.js";
 import {validate,plantilla} from "../js/templates.js";
@@ -81,7 +81,7 @@ const listas=Array.from({length:secuencias},(_,i)=>{
  let v=i%4===3?apurar(arranque(i)):arranque(i);
  const lista=[v];for(let i=1;i<pasos;i++)lista.push(v=valida(v));return lista});
 const casos=listas.flat().map(values=>({id:"libre",values}));
-const medidas=casos.length?JSON.parse(execFileSync(process.execPath,["pruebas/motor-aislado.mjs",process.env.MOTOR||"js/engine.js"],{input:JSON.stringify(casos),maxBuffer:1e8})):[];
+const medidas=casos.length&&process.env.MOTOR!=="no"?JSON.parse(execFileSync(process.execPath,["pruebas/motor-aislado.mjs",process.env.MOTOR||"js/engine.js"],{input:JSON.stringify(casos),maxBuffer:1e8})):[];
 let v=base();
 const revisar=Array.from({length:reglas},()=>{let x=variar(v);if(azar()<.3)x=variar(x);
  if(azar()<.04){const p=uno(L.parametros(x).filter(p=>!p.choices));x={...x,[p.id]:uno([p.min-1,p.max+1,p.step===1?2.5:p.min-.1])}}const m=mensaje(x);if(!m||azar()<.02)v=m?base():x;return {values:x,mensaje:m,cuentan:L.parametros(x).filter(p=>L.interviene(x,p.id)).map(p=>p.id),enlace:L.resumida(x)}});

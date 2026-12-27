@@ -6,43 +6,44 @@ const num=(id,label,v,min,max,step)=>'<label>'+label+' <input id="'+id+'" type="
 const input=id=>$(id).valueAsNumber;
 const select=(id,label,options)=>'<label>'+label+' <select id="'+id+'">'+options.map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label>';
 const fab=$("fabricación"),calc=$("cálculos");
-fab.insertAdjacentHTML("beforeend",'<article class="p2"><h2>Sección por capas</h2>'+select("up","Eje vertical del modelo",[["Z","Z · diseño"],["X","X · de canto"],["Y","Y · de lado"]])+'<canvas id="layerView" width="700" height="320"></canvas><div class="actions"><button id="play">Reproducir</button><label>Capa <input id="layerNo" type="range" min="1" value="1"></label><output id="layerText"></output></div><small>Contorno a media capa. Verde: sección. Ámbar: cara descendente con inclinación superior a 45° respecto a la vertical. Violeta: candidato a puente superior a 20 mm entre apoyos. Rosa: pared nominal fina del casquillo o distanciador.</small></article><article class="p2"><h2>Comparar orientaciones</h2><div id="comparison"></div><h2>Avisos y ajustes de laminado</h2><ul id="warnings"></ul></article>');
+fab.insertAdjacentHTML("beforeend",'<article class="p2"><h2>Sección por capas</h2><p id="layerPlate"></p><canvas id="layerView" width="700" height="320"></canvas><div class="actions"><button id="play">Reproducir</button><label>Capa <input id="layerNo" type="range" min="1" value="1"></label><output id="layerText"></output></div><small>Contorno a media capa. Verde: sección. Ámbar: cara descendente con inclinación superior a 45° respecto a la vertical. Violeta: candidato a puente superior a 20 mm entre apoyos. Rosa: pared nominal fina del casquillo o distanciador.</small></article><article class="p2"><h2>Comparar los tres ejes</h2><div id="comparison"></div><h2>Avisos y ajustes de laminado</h2><ul id="warnings"></ul></article>');
 calc.querySelector("article").innerHTML='<h2>Consumo estimado</h2><div class="pinputs">'+num("fill","Relleno (%)",20,0,100,1)+num("loops","Perímetros",3,1,15,1)+num("density","Densidad (g/cm³)",1.24,.1,5,.01)+num("flow","Caudal medio (mm³/s)",6,.1,60,.1)+num("delay","Tiempo auxiliar (s/capa)",2,0,120,.1)+'</div><p id="usage"></p><small>Confirma material, soportes y tiempo con la previsualización de Bambu Studio.</small>';
 calc.insertAdjacentHTML("beforeend",'<article class="p2"><h2>¿Aguanta?</h2><p>Modela el brazo recto de un soporte como una viga rectangular. Introduce las cotas de su sección crítica y la distancia hasta la carga. Ganchos curvos, abrazaderas, tornillos y concentraciones de tensión requieren otro modelo.</p><div class="pinputs">'+select("support","Apoyo",[["cant","Voladizo"],["simple","Biapoyada"]])+select("mat","Filamento de referencia",Object.entries(profiles).map(([k,p])=>[k,p.name]))+select("axis","Eje longitudinal de la viga",[["XY","Paralelo a las capas (XY)"],["Z","Perpendicular a las capas (Z)"]])+num("L","Longitud libre o luz L (mm)",100,1,1000,.1)+num("a","Posición de la carga a (mm)",50,.1,1000,.1)+num("b","Ancho b (mm)",20,.1,500,.1)+num("h","Canto h (mm)",8,.1,500,.1)+num("F","Fuerza F (N)",10,.01,10000,.01)+num("skins","Capas en cada cara superior e inferior",4,1,100,1)+num("target","Coeficiente objetivo del ejercicio",2,1,20,.1)+'</div><p id="verdict" role="status"></p><canvas id="momentPlot" width="740" height="100" style="width:100%;max-width:740px" aria-label="Momento flector a lo largo de la viga"></canvas><details><summary>Informe de cálculo paso a paso</summary><pre id="steps"></pre><button id="printBeam">Imprimir informe / Guardar PDF</button></details><p><a href="./metodo.html">Método, límites y referencias técnicas</a></p></article>');
-const controls=["up","fill","loops","density","flow","delay","skins","L","a","b","h","F","target","support","mat","axis"];
+const controls=["fill","loops","density","flow","delay","skins","L","a","b","h","F","target","support","mat","axis"];
 let summary=null;
 export const studyAnalysis=()=>summary;
 let persist=()=>{};
-function remember(){if(state){state.analysis={...Object.fromEntries(controls.map(id=>[id,$(id).value])),designMaterial:state.material};persist()}}
-let state,models,volume,timer,thin=false,lastMaterial;
+function remember(){if(state){state.analysis={...(state.analysis?.up?{up:state.analysis.up}:{}),...Object.fromEntries(controls.map(id=>[id,$(id).value])),designMaterial:state.material};persist()}}
+let state,models,impresa,volume,timer,thin=false,lastMaterial;
 function stop(){clearInterval(timer);timer=null;$("play").textContent="Reproducir"}
-function layer(){if(!models)return;const m=models[$("up").value],i=+$("layerNo").value,H=state.layer;const z=(Math.min(i*H,m.size[2])+(i-1)*H)/2;
+// Las capas son las de la placa que se ve en Diseño, en la postura con la que se imprime.
+const vista=()=>impresa?.modelo||models.Z;
+const capas=()=>(impresa?.altos||[models.Z.size[2]]).reduce((n,h)=>n+Math.max(1,Math.ceil((h-1e-7)/state.layer)),0);
+function layer(){if(!models)return;const m=vista(),i=+$("layerNo").value,H=state.layer;const z=(Math.min(i*H,m.size[2])+(i-1)*H)/2;
  const bridges=bridgeCandidates(m,m.low[2]+z,m.low[2]+(i-1.5)*H);slice($("layerView"),m,m.low[2]+z,thin,bridges);$("layerText").textContent=i+" / "+$("layerNo").max+" · Z "+fmt(z)+" mm"+(bridges.length?" · Puente largo: revisa la dirección de extrusión y los soportes.":"");}
 function draw(){
  summary=null;
  $("momentPlot").getContext("2d").clearRect(0,0,740,100);
  if(!models)return;
- const m=models[$("up").value],count=x=>Math.max(1,Math.ceil((x.size[2]-1e-7)/state.layer));
+ const m=vista(),count=x=>Math.max(1,Math.ceil((x.size[2]-1e-7)/state.layer));
  $("layerNo").max=count(m);
  const wall=((state.values.outer??state.values.flat)-state.values.bore)/2;
  thin=Number.isFinite(wall)&&wall<2*state.nozzle;layer();
  const settings=["fill","loops","density","flow","delay","skins","L","a","b","h","F","target"];
  const bad=settings.find(id=>!$(id).validity.valid||!Number.isFinite(input(id)));
  if(bad){$("usage").textContent=$("verdict").textContent="Revisa el valor de "+$(bad).parentElement.textContent.trim();$("steps").textContent=$("comparison").textContent=$("warnings").textContent="";return}
- const mass=x=>estimate(volume,x.area,state.nozzle,input("loops"),input("fill"),input("density"),input("flow"),count(x),input("delay"));
- const e=mass(m);
- summary={mass:e.mass,risk:Object.fromEntries(Object.entries(models).map(([k,x])=>[k,x.risk])),size:models.Z.size};
+ const mass=(x,n)=>estimate(volume,x.area,state.nozzle,input("loops"),input("fill"),input("density"),input("flow"),n,input("delay"));
+ const e=mass(models.Z,capas());
+ summary={mass:e.mass,risk:Object.fromEntries(Object.entries(models).map(([k,x])=>[k,x.risk])),size:m.size};
  $("usage").textContent="Volumen CAD: "+fmt(volume/1000)+" cm³ · Material: ≈ "+fmt(e.mass)+" g · Filamento Ø 1,75: ≈ "+fmt(e.metres)+" m · Tiempo base: ≈ "+fmt(e.minutes,1)+" min.";
- $("comparison").innerHTML='<table><caption>Comparación para un esfuerzo longitudinal en X del modelo</caption><tr><th>Vertical</th><th>Proyección de caras en riesgo¹</th><th>Tiempo base</th><th>Flexión de probeta²</th></tr>'+Object.entries(models).map(([k,x])=>'<tr><td>'+k+'</td><td>'+fmt(x.risk)+' mm²</td><td>'+fmt(mass(x).minutes,1)+' min</td><td>'+profiles[$("mat").value][k==="X"?"Z":"XY"][1]+' MPa</td></tr>').join("")+'</table><small>¹ Suma geométrica; puede contar proyecciones superpuestas. ² Referencia del filamento seleccionado en Cálculos. La simulación compara posiciones; las descargas mantienen la orientación de Diseño.</small>';
+ $("comparison").innerHTML='<table><caption>Comparación para un esfuerzo longitudinal en X del modelo</caption><tr><th>Vertical</th><th>Proyección de caras en riesgo¹</th><th>Tiempo base</th><th>Flexión de probeta²</th></tr>'+Object.entries(models).map(([k,x])=>'<tr><td>'+k+'</td><td>'+fmt(x.risk)+' mm²</td><td>'+fmt(mass(x,count(x)).minutes,1)+' min</td><td>'+profiles[$("mat").value][k==="X"?"Z":"XY"][1]+' MPa</td></tr>').join("")+'</table><small>¹ Suma geométrica; puede contar proyecciones superpuestas. ² Referencia del filamento seleccionado en Cálculos. La tabla sirve para estudiar los tres ejes del modelo. La postura con la que se imprime está en Diseño, «Para imprimir».</small>';
  const notices=[];
- if(!m.size.every((v,i)=>v<=state.bed[i]+.001))notices.push("Error · La pieza excede la placa o la altura disponible. Reorienta o cambia de impresora.");
+ for(const {nombre,texto} of impresa?.cuerpos||[])if(texto.estado!=="bien")notices.push((texto.estado==="mal"?"Error · ":"Advertencia · ")+nombre+". "+texto.frases.join(" "));
  if(thin)notices.push("Advertencia · Pared de "+fmt(wall)+" mm, inferior a dos diámetros de boquilla. Aumenta el exterior o reduce el agujero.");
- if(m.risk>.01)notices.push("Advertencia · Hay superficies descendentes en riesgo. Compara otra orientación y revisa los soportes en el laminador.");
- if($("up").value!=="Z"&&state.values.bore){notices.push("Información · Taladro horizontal de Ø "+fmt(state.values.bore)+" mm. Comprueba el techo; una sección en gota puede reducir el voladizo.");if(state.values.bore>20)notices.push("Advertencia · Abertura horizontal mayor de 20 mm. Ensaya una probeta antes de confiar en el puente.");}
  if(state.values.depth&&state.values.depth<state.layer)notices.push("Advertencia · El detalle es menor que una capa. Aumenta su altura.");
  if(state.tolerance<.05||state.tolerance>.5)notices.push("Información · Holgura fuera del intervalo de la galga. Mide una probeta específica.");
  notices.push("Ajustes iniciales · "+input("loops")+" perímetros y "+input("fill")+" % de relleno. Valora brim cuando la base sea estrecha y soportes donde el laminador confirme zonas sin apoyo.");
- $("warnings").replaceChildren(...notices.map(n=>{const li=document.createElement("li");li.textContent=n+" ";const link=document.createElement("a");link.href="./docs/glosario.html#"+(n.toLowerCase().includes("pared")?"pared":n.includes("holgura")||n.includes("Holgura")?"holgura":n.includes("descendentes")?"voladizo":"laminado");link.textContent="Glosario";li.append(link);return li}));
+ $("warnings").replaceChildren(...notices.map(n=>{const li=document.createElement("li");li.textContent=n+" ";const link=document.createElement("a");link.href="./docs/glosario.html#"+(n.toLowerCase().includes("pared")?"pared":n.includes("holgura")||n.includes("Holgura")?"holgura":/soportes|puente/.test(n)?"voladizo":"laminado");link.textContent="Glosario";li.append(link);return li}));
  const v=Object.fromEntries(["L","a","b","h","F"].map(k=>[k,input(k)]));
  try{const t=input("loops")*state.nozzle,skin=input("skins")*state.layer,mode=$("support").value;
  if(state.id==="viga"&&v.L>state.values.length)throw Error("La luz libre supera la longitud física de la probeta.");
@@ -66,13 +67,13 @@ function draw(){
  }catch(err){$("verdict").textContent=err.message;$("steps").textContent=""}
 }
 $("printBeam").onclick=()=>{if($("steps").textContent)window.print()};
-$("up").onchange=()=>{stop();$("layerNo").value=1;draw();remember()};$("layerNo").oninput=layer;
+$("layerNo").oninput=layer;
 $("play").onclick=()=>{if(timer){stop();return}if(!models)return;if(+$("layerNo").value>=+$("layerNo").max)$("layerNo").value=1;
  $("play").textContent="Pausar";timer=setInterval(()=>{if(fab.hidden||+$("layerNo").value>=+$("layerNo").max){stop();return}$("layerNo").value=+$("layerNo").value+1;layer()},90)};
 calc.addEventListener("input",()=>{draw();remember()});
-export function resetAnalysis(){summary=null;models=null;stop();for(const id of ["comparison","usage","steps","warnings","layerText","verdict"])$(id).textContent="";const c=$("layerView");c.getContext("2d").clearRect(0,0,c.width,c.height)}
+export function resetAnalysis(){summary=null;models=null;impresa=null;stop();for(const id of ["layerPlate","comparison","usage","steps","warnings","layerText","verdict"])$(id).textContent="";const c=$("layerView");c.getContext("2d").clearRect(0,0,c.width,c.height)}
 export function updateAnalysis(s,meshes,V,onSave){
- persist=onSave;
+ persist=onSave;impresa=null;
  state=s;volume=V;models=Object.fromEntries(["Z","X","Y"].map(k=>[k,analyse(meshes,k,s.rotation)]));
  if(lastMaterial!==s.material){const mat=s.material==="ABS/ASA"?"ABS":s.material;
  if(profiles[mat]){$("mat").value=mat;$("density").value=profiles[mat].rho}else{$("density").value="";}$("density").parentElement.title="Confirma la densidad en la ficha de tu bobina.";lastMaterial=s.material}
@@ -88,4 +89,11 @@ export function updateAnalysis(s,meshes,V,onSave){
  }}
  $("b").disabled=$("h").disabled=s.id==="viga";
  draw();
+}
+// Llega después que el sólido, cuando se ha medido la postura: piezas de la placa que se ve, y altura de cada placa.
+export function updatePrint(s,r,n,piezas){
+ if(!models)return;stop();state=s;
+ impresa={modelo:analyse(piezas,"Z"),altos:r.placas.map(p=>Math.max(...p.map(x=>{const c=r.cuerpos[x.cuerpo];return c.medidas.find(m=>m.clave===c.clave).tam[2]}))),cuerpos:r.cuerpos};
+ $("layerPlate").textContent=r.placas.length>1?"Placa "+(n+1)+" de "+r.placas.length+". Cámbiala en Diseño, «Para imprimir».":"";
+ $("layerNo").value=1;draw();
 }

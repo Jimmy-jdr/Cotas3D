@@ -1,21 +1,23 @@
 import {thermalDims} from "./advanced-designs.js";
 import {layout} from "./catalog.js";
+import {colocada} from "./postura.js";
 import * as T from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 export function createView(host){
- const group=new T.Group(), scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.1,4000);
- scene.background=new T.Color(0xe3efea); camera.up.set(0,0,1); scene.add(group);
+ // «marco» sigue a la primera pieza: lleva lo que se dibuja en las coordenadas del modelo.
+ const group=new T.Group(), marco=new T.Group(), zonas=new T.Group(), scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.1,4000);
+ scene.background=new T.Color(0xe3efea); camera.up.set(0,0,1); scene.add(group,marco,zonas);marco.matrixAutoUpdate=false;
  const material=new T.MeshStandardMaterial({color:0x36ac99,roughness:.58,metalness:.15,side:T.DoubleSide});
  scene.add(new T.HemisphereLight(0xffffff,0x6a8f85,2));
  const sun=new T.DirectionalLight(0xffffff,3);sun.position.set(-40,-100,180);scene.add(sun);
- let renderer,controls,plate,dim,box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
+ let renderer,controls,plate,dim,mallas=[],box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
  try{renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.prepend(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.addEventListener("change",render);
  new ResizeObserver(()=>{if(host.clientWidth){renderer.setSize(host.clientWidth,host.clientHeight);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();render()}}).observe(host);
  }catch{host.append("Vista 3D no disponible. Puedes seguir editando y exportando.");}
  function render(){renderer?.render(scene,camera)}
- function remove(obj){if(obj){scene.remove(obj);obj.geometry?.dispose();obj.material?.dispose()}}
+ function remove(obj){if(obj){obj.removeFromParent();obj.geometry?.dispose();obj.material?.dispose()}}
  function setCamera(mode="Isométrica"){
- if(!controls)return;const dir={"Alzado":[0,-1,0],"Planta":[0,-.0001,1],"Perfil":[1,0,0],"Isométrica":[1,-1.45,1.1]}[mode];
+ if(!controls)return;const dir={"Alzado":[0,-1,0],"Planta":[0,-.0001,1],"Perfil":[1,0,0],"Isométrica":[1,-1.45,1.1],"Debajo":[.8,-1.3,-.9]}[mode];
  camera.position.copy(center).addScaledVector(new T.Vector3(...dir).normalize(),Math.max(size.x,size.y,size.z,16)*2.9);controls.target.copy(center);controls.update();render();
  }
  function update(meshes,state){
@@ -24,21 +26,43 @@ export function createView(host){
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(m.vertices,3));g.setAttribute("normal",new T.Float32BufferAttribute(m.normals,3));g.setIndex(m.triangles);
  const mesh=new T.Mesh(g,material);mesh.name=m.name;group.add(mesh);
  }
- group.position.set(0,0,0);group.rotation.set(0,0,state.rotation*Math.PI/180);group.updateMatrixWorld(true);box.setFromObject(group,true);box.getCenter(center);
- const [w,d]=state.bed;group.position.set(w/2-center.x,d/2-center.y,-box.min.z);group.updateMatrixWorld(true);box.setFromObject(group,true);box.getCenter(center);box.getSize(size);
+ mallas=meshes;const [w,d]=state.bed;
  remove(plate);
  const lines=[];for(let x=0;x<w;x+=10)lines.push(x,0,-.12,x,d,-.12);for(let y=0;y<d;y+=10)lines.push(0,y,-.12,w,y,-.12);
  lines.push(w,0,-.12,w,d,-.12,0,d,-.12,w,d,-.12);
- const grid=new T.BufferGeometry();grid.setAttribute("position",new T.Float32BufferAttribute(lines,3));plate=new T.LineSegments(grid,new T.LineBasicMaterial({color:0xafc7bd}));scene.add(plate);remove(dim);dim=null;setCamera();
+ const grid=new T.BufferGeometry();grid.setAttribute("position",new T.Float32BufferAttribute(lines,3));plate=new T.LineSegments(grid,new T.LineBasicMaterial({color:0xafc7bd}));scene.add(plate);
+ // Mientras se mide la postura, el conjunto se ve como está en el diseño.
+ const giro=new T.Matrix4().makeRotationZ(state.rotation*Math.PI/180);poner(()=>giro);
+ const c=box.getCenter(new T.Vector3()),sitio=new T.Matrix4().makeTranslation(w/2-c.x,d/2-c.y,-box.min.z).multiply(giro);poner(()=>sitio);setCamera();
  return size.toArray();
  }
- // Tamaño de cada pieza tal como está girada en la placa.
- const sizes=()=>group.children.map(m=>new T.Box3().setFromObject(m,true).getSize(new T.Vector3()).toArray());
+ function poner(matriz){
+ remove(dim);dim=null;for(const z of zonas.children.slice()){z.geometry.dispose();z.material.dispose();zonas.remove(z)}
+ box.makeEmpty();
+ group.children.forEach((m,i)=>{const M=matriz(i);m.visible=!!M;if(!M)return;M.decompose(m.position,m.quaternion,m.scale);m.userData.z=m.position.z;m.updateMatrixWorld(true);box.expandByObject(m,true)});
+ const primera=matriz(0);marco.visible=!!primera;if(primera){marco.matrix.copy(primera);marco.matrixWorldNeedsUpdate=true}
+ box.getCenter(center);box.getSize(size);
+ }
+ // Lleva cada cuerpo de una placa a su postura y a su sitio, y pinta en naranja lo que necesita soporte.
+ function colocar(r,n){
+ const placa=r.placas[n],M=new Map();
+ for(const s of placa){const c=r.cuerpos[s.cuerpo];for(const i of c.mallas){const {giro:[p,q,t],origen:[x,y,z]}=colocada({vertices:[],triangles:[]},c,s);M.set(i,new T.Matrix4().set(...p,x,...q,y,...t,z,0,0,0,1))}}
+ poner(i=>M.get(i));
+ for(const s of placa){const c=r.cuerpos[s.cuerpo];if(!c.zona?.length)continue;
+ const paso=c.medidas.find(m=>m.clave===c.clave).paso/2,V=new Float32Array(c.zona.length*6);
+ for(let i=0,o=0;i<c.zona.length;i+=3)for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){V[o++]=c.zona[i]+a*paso;V[o++]=c.zona[i+1]+b*paso;V[o++]=c.zona[i+2]-.05}
+ const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(V,3));
+ const z=new T.Mesh(g,new T.MeshBasicMaterial({color:0xe06400,transparent:true,opacity:.55,side:T.DoubleSide,depthTest:false}));z.renderOrder=5;z.position.set(s.x,s.y,0);z.rotation.z=s.giro*Math.PI/180;zonas.add(z)}
+ setCamera();
+ }
+ // Las piezas de una placa, como se guardan en los archivos.
+ const piezas=(r,n)=>r.placas[n].flatMap(s=>{const c=r.cuerpos[s.cuerpo];return c.mallas.map(i=>({...colocada(mallas[i],c,s),...(c.mallas.length>1?{bloque:s.cuerpo,nombreBloque:c.nombre}:{})}))});
+ // Señala una longitud en la primera pieza, siguiendo su postura.
  function highlight(axis,length){
- remove(dim);dim=null;if(!group.children.length||!length){render();return}
- const start=center.clone(),end=center.clone();start.z=end.z=box.max.z+.5;
- if(axis==="z"){start.x=end.x=box.max.x+1;start.z=box.min.z;end.z=start.z+length}else{start.x-=length/2;end.x+=length/2}
- const g=new T.BufferGeometry().setFromPoints([start,end]);dim=new T.Line(g,new T.LineBasicMaterial({color:0xa84e00,depthTest:false}));dim.renderOrder=10;scene.add(dim);render()
+ remove(dim);dim=null;const g0=group.children[0]?.geometry;if(!g0||!length){render();return}
+ g0.computeBoundingBox();const b=g0.boundingBox,start=b.getCenter(new T.Vector3()),end=start.clone();start.z=end.z=b.max.z+.5;
+ if(axis==="z"){start.x=end.x=b.max.x+1;start.z=b.min.z;end.z=start.z+length}else{start.x-=length/2;end.x+=length/2}
+ const g=new T.BufferGeometry().setFromPoints([start,end]);dim=new T.Line(g,new T.LineBasicMaterial({color:0xa84e00,depthTest:false}));dim.renderOrder=10;marco.add(dim);render()
  }
  // Contorno de la operación que se está editando, con sus puntos en las coordenadas de la pieza.
  let marca;
@@ -47,13 +71,12 @@ export function createView(host){
  if(contornos?.length){
  const p=contornos.flatMap(c=>c.flatMap((a,i)=>{return [...a,...c[(i+1)%c.length]]}));
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));
- marca=new T.LineSegments(g,new T.LineBasicMaterial({color:0xd04a00,depthTest:false}));marca.renderOrder=11;
- marca.position.copy(group.position);marca.rotation.copy(group.rotation);scene.add(marca);
+ marca=new T.LineSegments(g,new T.LineBasicMaterial({color:0xd04a00,depthTest:false}));marca.renderOrder=11;marco.add(marca);
  }render()}
- const refs=new T.Group();scene.add(refs);
+ const refs=new T.Group();marco.add(refs);
  function references(s){
  for(const m of refs.children.slice()){m.geometry.dispose();m.material.dispose();refs.remove(m)}
- const v=s.values;refs.rotation.copy(group.rotation);refs.position.copy(group.position);
+ const v=s.values;
  function block(x,y,z,w,d,h,color,opacity){const geo=new T.BoxGeometry(w,d,h),mat=new T.MeshStandardMaterial({color,transparent:true,opacity});const mesh=new T.Mesh(geo,mat);mesh.position.set(x+w/2,y+d/2,z+h/2);refs.add(mesh)}
  if(s.id==="termica"){
  const {boardX,boardY,sensorX,sensorY,stand}=thermalDims(v);
@@ -76,5 +99,5 @@ export function createView(host){
  }}
  render();
  }
- return {group,update,sizes,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=on&&i?size.z*.8:0});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ return {update,colocar,piezas,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=(m.userData.z||0)+(on&&i?size.z*.8:0)});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }

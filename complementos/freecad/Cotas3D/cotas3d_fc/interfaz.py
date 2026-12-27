@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import FreeCAD as App
 import FreeCADGui as Gui
-from PySide import QtWidgets
+from PySide import QtCore, QtWidgets
 from . import modelo
 
 RAIZ=Path(__file__).resolve().parents[1]
@@ -102,24 +102,62 @@ class ComprobarNode:
 
 class Imprimir:
     def GetResources(self):
-        return {"MenuText":"Exportar para imprimir (3MF)…","ToolTip":"Guardar la pieza tal como está en FreeCAD, con tus cambios, para abrirla en Bambu Studio"}
+        return {"MenuText":"Exportar para imprimir (3MF)…","ToolTip":"Colocar en la cama la pieza que hay en FreeCAD, con tus cambios, y guardarla para Bambu Studio"}
 
     def IsActive(self):
         return bool(App.ActiveDocument and App.ActiveDocument.Objects)
 
+    def preguntar(self,doc):
+        """Impresora y si se coloca. Devuelve None si se cancela."""
+        from .impresion import impresoras
+        camas,elegida=impresoras(doc)
+        d=QtWidgets.QDialog(Gui.getMainWindow());d.setWindowTitle("Exportar para imprimir");caja=QtWidgets.QVBoxLayout(d)
+        lista=QtWidgets.QComboBox(d);lista.addItems([n+" · "+" × ".join(f"{x:g}" for x in c)+" mm" for n,c in camas.items()]);lista.setCurrentIndex(list(camas).index(elegida))
+        rotulo=QtWidgets.QLabel("&Impresora",d);rotulo.setBuddy(lista)
+        igual=QtWidgets.QCheckBox("Exportar &tal como está en FreeCAD, sin colocarla",d);igual.toggled.connect(lista.setDisabled)
+        botones=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel,d)
+        botones.button(QtWidgets.QDialogButtonBox.Ok).setText("Guardar…");botones.button(QtWidgets.QDialogButtonBox.Cancel).setText("Cancelar")
+        botones.accepted.connect(d.accept);botones.rejected.connect(d.reject)
+        for w in (rotulo,lista,igual,botones):caja.addWidget(w)
+        if (d.exec if hasattr(d,"exec") else d.exec_)()!=QtWidgets.QDialog.Accepted:return None
+        nombre=list(camas)[lista.currentIndex()]
+        return nombre,camas[nombre],igual.isChecked()
+
     def Activated(self):
-        from .impresion import exportar
+        from . import impresion, preferencias
+        ventana=Gui.getMainWindow();titulo="Exportar para imprimir"
         try:
             doc=App.ActiveDocument
+            respuesta=self.preguntar(doc)
+            if respuesta is None:return
+            nombre,cama,igual=respuesta
             doc.recompute()
+            plan=None
+            if not igual:
+                QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+                try:plan=impresion.colocar(doc,cama)
+                except ImportError:
+                    QtWidgets.QMessageBox.warning(ventana,titulo,"Esta versión de FreeCAD no trae numpy y la postura no se puede calcular. La pieza se guardará tal como está.")
+                finally:QtWidgets.QApplication.restoreOverrideCursor()
+                if plan and plan["fuera"]:raise ValueError("No cabe en la "+nombre+": "+", ".join(plan["bloques"][i]["nombre"] for i in plan["fuera"])+". Elige otra impresora o cambia las cotas.")
             carpeta=Path(doc.FileName).parent if doc.FileName else Path.home()
-            ruta,filtro=QtWidgets.QFileDialog.getSaveFileName(Gui.getMainWindow(),"Exportar para imprimir",str(carpeta/(doc.Label+".3mf")),"3MF (*.3mf);;STL (*.stl)")
+            ruta,filtro=QtWidgets.QFileDialog.getSaveFileName(ventana,titulo,str(carpeta/(doc.Label+".3mf")),"3MF (*.3mf);;STL (*.stl)")
             if not ruta:return
             if Path(ruta).suffix.lower() not in (".3mf",".stl"):ruta+=".stl" if "stl" in filtro else ".3mf"
-            exportar(doc,ruta)
-            Gui.getMainWindow().statusBar().showMessage("Archivo guardado: "+ruta,10000)
+            if plan is None:
+                impresion.exportar(doc,ruta)
+                ventana.statusBar().showMessage("Archivo guardado: "+ruta,10000);return
+            existen=[r.name for r in impresion.rutas(ruta,plan) if r.exists()] if len(plan["placas"])>1 else []
+            if existen and QtWidgets.QMessageBox.question(ventana,titulo,"Ya existen: "+", ".join(existen)+". ¿Reemplazarlos?")!=QtWidgets.QMessageBox.Yes:return
+            archivos=impresion.escribir(ruta,plan)
+            preferencias.modificar(lambda d:d.update(impresora=nombre))
+            varias=f"Las piezas no caben juntas: hay {len(archivos)} archivos, uno por placa.\n\n" if len(archivos)>1 else ""
+            texto="\n\n".join((n+"\n" if len(plan["textos"])>1 else "")+" ".join(f) for n,f in plan["textos"])
+            aviso=QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information,titulo,"",QtWidgets.QMessageBox.Ok,ventana)
+            aviso.setTextFormat(QtCore.Qt.PlainText) # Los nombres de los cuerpos se muestran como texto.
+            aviso.setText(varias+texto+"\n\nGuardado: "+", ".join(r.name for r in archivos));(aviso.exec if hasattr(aviso,"exec") else aviso.exec_)()
         except Exception as exc:
-            QtWidgets.QMessageBox.warning(Gui.getMainWindow(),"Exportar para imprimir","No se pudo exportar la pieza.\n"+str(exc))
+            QtWidgets.QMessageBox.warning(ventana,titulo,"No se pudo exportar la pieza.\n"+str(exc))
 
 
 class AdoptarHoja:
