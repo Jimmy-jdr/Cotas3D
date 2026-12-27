@@ -1,5 +1,5 @@
 import {iniciarActualizacion,iniciarConexion} from "./taller-local.js";
-import {maximo,recorrido,motivoCama,encaje,esbelta} from "./medidas.js";
+import {maximo,recorrido,motivoCama,encaje,esbelta,pasaDeAntes} from "./medidas.js";
 import {beds as presets, readDesign, validateDesign as checked, unitOf, writeDesign} from "./interchange.js";
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
@@ -310,7 +310,7 @@ iniciarActualizacion(P.version,()=>{
 });
 const conexion=iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
  step,actual(){return state;},
- identificar(){
+ pasaDeAntes,identificar(){
    if(!state.pieza_id){state.pieza_id=crypto.randomUUID();state.cad="freecad";guardarVinculo();}
    return state.pieza_id;
  },

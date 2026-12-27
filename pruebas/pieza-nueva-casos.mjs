@@ -64,6 +64,9 @@ function arranque(i){
   const v=L.anadir(base(b),tipo).values,n=L.numeros(v).at(-1),x={...v,["op"+n+"_face"]:face,["op"+n+"_place"]:place};dimensionar(x,n);
   // Las opciones de dos valores se alternan, para que ninguna dependa de la suerte.
   L.CATALOGO.operaciones[tipo].filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").forEach((p,j)=>x["op"+n+"_"+p.id]=p.choices[(i+(semilla>>j))%p.choices.length]);
+  // Las ranuras se giran con el ángulo; «A lo largo de X» solo queda en diseños anteriores y nunca en una pared.
+  if(tipo==="Rejilla"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length,pared=L.esPared(b,face);
+   Object.assign(x,{["op"+n+"_mesh"]:["Ranuras","Texto","Ranuras","Agujeros"][k%4],["op"+n+"_dir"]:k%4===0&&!pared?"A lo largo de X":"A lo largo de Y",["op"+n+"_ang"]:pared?entre(-45,45):entre(-90,90),["op"+n+"_size"]:8+Math.floor(azar()*4)})}
   // El fondo de un saliente solo cuenta si lleva taladro.
   if(tipo==="Saliente"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length;Object.assign(x,{["op"+n+"_form"]:k%2?"Cilíndrico":"Rectangular",["op"+n+"_bore"]:k===2?"Macizo":"Con taladro",["op"+n+"_end"]:k%4===1?"Pasante":"Ciego"})}
   for(const c of ["cols","rows"])if("op"+n+"_"+c in x&&azar()<.4){x["op"+n+"_"+c]=2+Math.floor(azar()*2);x["op"+n+"_p"+(c==="cols"?"x":"y")]=entre(10,18)}
@@ -83,7 +86,7 @@ const revisar=Array.from({length:reglas},()=>{let x=variar(v);if(azar()<.3)x=var
 if(secuencias*pasos>=60){
  const vistas=new Set(listas.flat().flatMap(v=>L.parametros(v).filter(p=>p.choices&&L.interviene(v,p.id)).map(p=>p.id.replace(/^op\d+_/,v["op"+p.n+"_type"]+".")+"="+v[p.id])));
  const caras=new Set(listas.flat().flatMap(v=>L.numeros(v).map(n=>v.base+"."+v["op"+n+"_face"])));
- const faltan=[...enPlana,...enRedonda].map(([t,l])=>t+".place="+l).concat(Object.entries(L.CATALOGO.operaciones).flatMap(([t,ps])=>ps.filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").flatMap(p=>p.choices.map(c=>t+"."+p.id+"="+c)))).filter(x=>!vistas.has(x))
+ const faltan=[...enPlana,...enRedonda].map(([t,l])=>t+".place="+l).concat(Object.entries(L.CATALOGO.operaciones).flatMap(([t,ps])=>ps.filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").flatMap(p=>p.choices.map(c=>t+"."+p.id+"="+c)))).filter(x=>x!=="Rejilla.dir=A lo largo de Y"&&!vistas.has(x))
   .concat([...PLANAS,...REDONDAS].map(c=>c.join(".")).filter(c=>!caras.has(c)));
  if(faltan.length)throw Error("Opciones sin probar: "+faltan.join(", "));
 }

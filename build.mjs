@@ -5,6 +5,8 @@ import {PROJECT} from './js/config.js';
 await build({entryPoints:['js/ui.js'],bundle:true,format:'esm',minify:true,outfile:'app.js',external:['./config.js','./taller-local.js']});
 await build({entryPoints:['js/worker.js'],bundle:true,format:'esm',minify:true,outfile:'js/engine.js',external:['node:module']});
 // The application bundle lives one directory above its editable sources.
+// Se carga sin empaquetar: un módulo que importara faltaría en la caché y la app no se abriría sin conexión.
+if(/^\s*import\b/m.test(readFileSync('js/taller-local.js','utf8')))throw Error('taller-local.js no puede importar otros módulos.');
 writeFileSync('app.js',readFileSync('app.js','utf8').replaceAll('from"./config.js"','from"./js/config.js"').replaceAll('from"./taller-local.js"','from"./js/taller-local.js"'));
 const homeURL="https://jimmy-jdr.github.io/Cotas3D/";
 const meta='<title>'+PROJECT.name+'</title><meta property="og:title" content="'+PROJECT.name+'"><meta property="og:site_name" content="'+PROJECT.name+'"><meta property="og:type" content="website"><meta property="og:url" content="'+homeURL+'"><meta property="og:image" content="'+homeURL+'icons/icon-512.png"><meta property="og:description" content="Diseña, imprime y comprueba piezas paramétricas."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+PROJECT.name+'"><meta name="application-name" content="'+PROJECT.name+'"><meta name="apple-mobile-web-app-title" content="'+PROJECT.name+'">';

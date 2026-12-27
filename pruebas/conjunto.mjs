@@ -18,10 +18,10 @@ const ediciones={escuadra:["length",2],carril:["width",2],bisagra:["leaf",2],cor
  termica:["boardL",2],garita:["spacing",1],engranaje:["height",2],llavero:["height",1],calibre:["height",1],carcasa:["margin",1]};
 for(const t of templates){
  const d=readDesign(await readFile(new URL("ejemplos/intercambio/"+t.id+".json",root),"utf8"));
- const variantes=[["nominal",{}]];
+ const variantes=[["nominal",{}]]; // El máximo es el que había al registrar las referencias: esas piezas no pueden cambiar.
  if(ediciones[t.id]){
   const [k,inc]=ediciones[t.id],p=t.params.find(x=>x.id===k);
-  variantes.push(["edicion",{[k]:d.values[k]+inc}],["minimo",{[k]:p.min}],["maximo",{[k]:p.max}]);
+  variantes.push(["edicion",{[k]:d.values[k]+inc}],["minimo",{[k]:p.min}],["maximo",{[k]:p.antes??p.max}]);
  }
  if(t.id==="caja")variantes.push(["presion",{closure:"Pestañas",mount:"Orejetas",pcb:"Cuatro postes",window:10}],["insertos",{closure:"Tornillos",insert:"Inserto térmico",mount:"Bocallaves"}]);
  catalogo[t.id]=[];

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {iniciarConexion} from "../js/taller-local.js";
 import {readFile} from "node:fs/promises";
+import {pasaDeAntes} from "../js/medidas.js";
 import {validateDesign} from "../complementos/freecad/Cotas3D/motor/js/interchange.js";
 const uuid="11111111-2222-4333-8444-555555555555";
 async function envio(id, values, estado, elegir, enlazada=false){
@@ -18,7 +19,7 @@ async function envio(id, values, estado, elegir, enlazada=false){
   };
   const diseno={id,values,...(enlazada?{pieza_id:uuid}:{})};
   let exportaciones=0;
-  iniciarConexion(()=>JSON.stringify(diseno),()=>{},{step:async()=>{exportaciones++;return "STEP";}});
+  iniciarConexion(()=>JSON.stringify(diseno),()=>{},{pasaDeAntes,step:async()=>{exportaciones++;return "STEP";}});
   await campos.get("enviarFreeCAD").onclick();
   return {solicitudes,avisos,exportaciones,mensaje:campos.get("resultadoFreeCAD").textContent};
 }
@@ -39,6 +40,11 @@ for(const [id,v,info,razon] of casos){
 const enlazada=await envio("termica",{mark:"UT"},{version:"1.3.6",parametricas:["termica"],envio_solidos:true},true,true);
 assert.deepEqual(enlazada.solicitudes,["estado"]);
 assert.match(enlazada.mensaje,/grabado/i);
+// Un banco anterior a las medidas ampliadas no recibe una pieza que rechazaría: se pide actualizarlo.
+for(const [width,grandes,pide] of [[100,undefined,true],[100,true,false],[20,undefined,false]]){
+ const r=await envio("abrazadera",{tube:18,width,wall:2,gap:.25},{version:"1.2.1",parametricas:["abrazadera"],medidas_grandes:grandes},false);
+ assert.equal(/anterior a las medidas ampliadas/.test(r.mensaje),pide,width+" "+grandes+": "+r.mensaje);
+}
 const caja=JSON.parse(await readFile("ejemplos/intercambio/caja.json","utf8"));
 validateDesign({...caja,pieza_id:uuid,cad:"freecad"});
 console.log("STEP requiere consentimiento; cancelar conserva el diseño. UUID aceptado por el motor.");

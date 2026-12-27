@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as carpeta, patch.object(parametricas,"medir"
         def orden(n,**a):
             return motor.ejecutar({"protocolo":"1.0","herramienta":n,"argumentos":{"cad":"freecad","pieza_id":ident,**a}})
         assert campo in orden("describir_parametros")["parametros"]
-        assert orden("simular_cambio",cambios={campo:999})["error"]=="fuera_de_rango"
+        assert orden("simular_cambio",cambios={campo:1999})["error"]=="fuera_de_rango"
         assert orden("simular_cambio",cambios={campo:cambio},supuestos={campo:"ejemplo"})["error"]=="faltan_datos"
         sim=orden("simular_cambio",cambios={campo:cambio})
         assert orden("estado_pieza")["valores_taller"]==v
