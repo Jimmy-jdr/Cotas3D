@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     # La lista incluye la pieza nueva con sus límites y consejos.
     lista = bien("listar_plantillas"); assert len(lista["plantillas"]) == 20
     ficha = next(p for p in lista["plantillas"] if p["id"] == "libre")
-    assert ficha["nombre"] == "Pieza nueva" and ficha["reglas"] and ficha["parametros"]["operaciones"]["Taladro"]["diametro_mm"]["maximum"] == 150
+    assert ficha["nombre"] == "Pieza nueva" and ficha["reglas"] and ficha["parametros"]["operaciones"]["Taladro"]["diametro_mm"]["maximum"] == 1000
 
     # «Haz una caja de 80 × 50 con cuatro salientes para tornillos»: primero pregunta y no abre nada.
     antes = len(App.listDocuments())
@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     motor.modo = "proponer"
     for base in libre.CATALOGO["bases"]:
         r = nueva(base=base); assert r["supuestos"] and r["parametros"]["base"] == base; sana()
-        for tipo, extra in {"Taladro": {"diametro_mm": 3}, "Hueco": {"medida_x_mm": 6, "medida_y_mm": 4}, "Saliente": {"medida_x_mm": 8, "medida_y_mm": 6}, "Texto": {"texto": "A1"}, "Rejilla": {"medida_x_mm": 16, "medida_y_mm": 12}}.items():
+        for tipo, extra in {"Taladro": {"diametro_mm": 3}, "Hueco": {"medida_x_mm": 6, "medida_y_mm": 4}, "Saliente": {"medida_x_mm": 8, "medida_y_mm": 6}, "Texto": {"texto": "A1"}, "Pestaña": {"altura_apoyos_mm": 6}, "Rejilla": {"medida_x_mm": 16, "medida_y_mm": 12}}.items():
             r = cambia(operaciones=[{"tipo": tipo, **extra}]); n = r["parametros"]["operaciones"][-1]["operacion"]; sana()
             cambia(operaciones=[{"operacion": n, "quitar": True}]); sana()
         App.closeDocument(doc().Name)

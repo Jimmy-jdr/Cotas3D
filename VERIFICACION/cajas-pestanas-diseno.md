@@ -43,3 +43,41 @@ Son límites orientativos: la fuerza del «clic» se comprueba imprimiendo la pr
 - Un documento de FreeCAD anterior conserva su árbol mientras las cotas nuevas no tengan efecto. Cuando lo tienen, se
   añaden a la hoja y se rehace solo el cuerpo de la base.
 - El banco anuncia `cotas_termica`. Si no lo hace, Taller no envía una caja con pestañas o más alta: pide actualizarlo.
+
+## Fase 2
+### Ranuras giradas y texto calado
+Un módulo en Taller (`js/ventilacion.js`) y su gemelo en el banco (`ventilacion.py`) dan las mismas formas a la caja, la
+carcasa, la Caja ESP32 y «Pieza nueva». El ángulo se mide desde la vertical de la cara. Con 0° salen las ranuras de siempre.
+
+- **Paredes:** de −45° a 45°. El campo no admite más y explica el motivo. El texto va siempre recto.
+- **Tapas y fondos:** cualquier ángulo, porque se imprimen tumbados.
+- **Texto:** hasta 12 caracteres y letra de 8 mm como mínimo. Una tira vertical sujeta cada isla (A, O, 8…); se detecta por
+  el contorno, no por una lista de letras. Si no cabe, el aviso dice el tamaño máximo.
+- **Paso de aire:** la superficie abierta en mm², a la vista en Taller y en lo que mide Claude.
+
+Las ranuras horizontales en pared que ya tuviera una pieza se abren con un aviso, pero no se pueden volver a elegir.
+
+### Compatibilidad
+Una caja o una carcasa guardada como bloque con el banco 1.4.0 no trae estas cotas: el motor del banco las completa.
+
+## Fase 3
+### Medidas hasta la cama
+Las cotas que dan tamaño a la pieza llegan a 1000 mm, y Taller las limita a lo que cabe en la impresora elegida con el giro
+actual (`js/medidas.js`). Holguras, ganchos, dientes y módulos conservan sus límites, que dependen del encaje.
+
+- Cada cuerpo se compara con la cama por separado. Si solo caben sueltos, se avisa y se exporta igual. La bisagra se
+  imprime montada y debe caber entera.
+- Un diseño guardado que no quepa se abre con un aviso: el límite solo se aplica a la cota que se cambia.
+- Aviso de pieza esbelta: 60 mm o más de alto y más de cuatro veces su lado menor.
+- El banco no conoce la impresora: acepta hasta 1000 mm y dice a Claude en cuáles cabe (`impresoras`).
+
+## Fase 4
+### «Pestaña», una operación más de «Pieza nueva»
+El perfil y la flexión son los de la Caja ESP32. Se coloca por el **borde de la placa**, que es lo que se mide con el calibre,
+y se elige hacia dónde mira el gancho. La repetición en X y en Y sirve para poner dos.
+
+- Solo en caras horizontales: en una pared quedaría en el aire al imprimir.
+- `under` es la altura de los apoyos y no se liga a los salientes, que pueden ser varios y distintos.
+- Detrás de la pestaña se reserva lo que se aparta al encajar la placa.
+- No se admite más de un 4 % de flexión y se avisa según el material, como en la fase 1.
+- El banco anuncia `pestanas`. Si no lo hace, Taller pide actualizarlo antes de enviar la pieza.

@@ -89,13 +89,21 @@ falla("datos_incoherentes", lambda: cambia(P, operaciones=[{"operacion": True, "
 falla("datos_incoherentes", lambda: cambia(P, operaciones=[{"operacion": 1}]))
 falla("datos_incoherentes", lambda: cambia(P, op1_d=6)); falla("faltan_datos", lambda: cambia(P)); falla("faltan_datos", lambda: cambia(P, operaciones=[]))
 
+# Pestañas: pregunta lo que depende de la placa; el grosor, el gancho y la holgura tienen un valor de partida que vale.
+C = dict(base="Caja abierta", largo_mm=66, ancho_mm=34, altura_mm=28, pared_mm=2, suelo_mm=2)
+falla("faltan_datos", lambda: crear(**C, operaciones=[{"tipo": "Pestaña"}]), "gancho_hacia", "altura_apoyos_mm", "grosor_placa_mm", "colocacion")
+G = {"tipo": "Pestaña", "gancho_hacia": "Izquierda", "altura_apoyos_mm": 6, "grosor_placa_mm": 1.6, "colocacion": "Desde los bordes", "x_mm": 54, "y_mm": 8, "filas": 2, "paso_y_mm": 18}
+v, sup = crear(**C, operaciones=[G]); assert not sup and v["op1_face"] == "Suelo" and v["op1_hook"] == .6
+falla("regla_incumplida", lambda: crear(**C, operaciones=[{**G, "cara": "Frontal"}]), "Pestaña 1", "Suelo")
+falla("regla_incumplida", lambda: crear(**C, operaciones=[{**G, "altura_apoyos_mm": 1}]), "se partiría")
+
 # El catálogo explica todo lo que se puede enviar, con sus límites, y sus valores de partida valen.
 c = o.catalogo(); assert set(c["bases"]) == set(libre.CATALOGO["bases"]) and set(c["operaciones"]) == set(libre.CATALOGO["operaciones"])
 assert c["bases"]["Placa"]["largo_mm"]["maximum"] == 1000 and c["operaciones"]["Taladro"]["avellanado_mm"]["solo_si"] == "boca = Avellanado"
 for base in c["bases"]:
     v, sup = crear("proponer", base=base); assert libre.validar(v) and len(sup) >= 2
     assert set(c["caras"][base]) == set(libre.CARAS[base])
-assert len(json.dumps(c, ensure_ascii=False)) < 16000, len(json.dumps(c, ensure_ascii=False))
+assert len(json.dumps(c, ensure_ascii=False)) < 17500, len(json.dumps(c, ensure_ascii=False))
 d = o.describir(P); assert d["largo_mm"]["valor"] == 80 and d["largo_mm"]["celda"] == "Largo" and d["operaciones"][0]["campos"]["diametro_mm"]["celda"] == "Op1Diametro"
 # El enlace a Taller solo lleva lo que cambia respecto a los valores de partida.
 r = o.resumida(P); assert r["base"] == "Placa" and r["op1_type"] == "Taladro" and "length" not in r and r["op2_w"] == 30

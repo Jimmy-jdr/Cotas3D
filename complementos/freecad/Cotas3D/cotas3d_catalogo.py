@@ -146,12 +146,13 @@ LIBRE_OPERACION = {"tipo":"type", "cara":"face", "forma":"form", "diametro_mm":"
     "profundidad_mm":"depth", "boca":"seat", "avellanado_mm":"sink", "dibujo":"mesh", "sentido":"dir", "abertura_mm":"opening",
     "separacion_mm":"bar", "angulo_ranuras_grados":"ang", "texto":"text", "tamano_letra_mm":"size", "acabado":"mode", "relieve_mm":"carve",
     "colocacion":"place", "x_mm":"x", "y_mm":"y", "margen_mm":"margin", "circulo_centros_mm":"pcd", "cantidad":"count",
+    "gancho_hacia":"look", "altura_apoyos_mm":"under", "grosor_placa_mm":"board", "ancho_pestana_mm":"tw", "grosor_pestana_mm":"tt", "gancho_mm":"hook", "holgura_mm":"gap",
     "columnas":"cols", "paso_x_mm":"px", "filas":"rows", "paso_y_mm":"py"}
 REQUIEREN_NODE = [p for p in REGENERABLES if p not in NATIVAS]
 TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {
     "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",
-    "crear_pieza":"Crea una de las 19 plantillas paramétricas o, si ninguna sirve, una «Pieza nueva» (plantilla libre): una base y una lista de operaciones (taladros, huecos, rejillas, salientes y texto). Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
+    "crear_pieza":"Crea una de las 19 plantillas paramétricas o, si ninguna sirve, una «Pieza nueva» (plantilla libre): una base y una lista de operaciones (taladros, huecos, rejillas, salientes, texto y pestañas que sujetan una placa electrónica). Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
     "estado_conexion":"Consulta la disponibilidad del adaptador y el modo aula.",
     "listar_piezas":"Enumera las piezas compartidas abiertas y sus UUID.",
     "estado_pieza":"Lee el contrato de la pieza por su UUID y su revisión.",

@@ -102,10 +102,10 @@ function validarEntrada(input,p,value,write,confirmar) {
  for(const control of document.querySelectorAll(".field [aria-invalid]"))control.removeAttribute("aria-invalid");
  try{
    const cama=typeof p.min==="number"?maximo(p,{...candidate,values:{...candidate.values,[p.id]:state.values[p.id]}}):p.max;
-   if(cama<p.max&&value>cama&&value<=p.max&&value!==state.values[p.id])
+   if(cama<p.max&&value>cama&&value!==state.values[p.id])
      throw Error(p.label+". Valor introducido: "+numberES.format(value)+". El máximo es "+numberES.format(cama)+". "+motivoCama(candidate));
    if(typeof p.min==="number" && (!Number.isFinite(value)||value<p.min||value>p.max))
-     throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(p.max)+"."+(p.motivo?" "+p.motivo:""));
+     throw Error(p.label+". Valor introducido: "+(input.value||"vacío")+". Intervalo permitido: "+numberES.format(p.min)+" a "+numberES.format(cama)+"."+(p.motivo?" "+p.motivo:""));
    checked(candidate);
  }catch(error){
    const field=(error.campos?.includes(p.id)?p.id:error.campos?.find(k=>$("f-"+k))) || p.id;

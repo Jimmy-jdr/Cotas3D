@@ -1979,7 +1979,8 @@
                 "Hueco",
                 "Rejilla",
                 "Saliente",
-                "Texto"
+                "Texto",
+                "Pestaña"
               ]
             },
             "^op[1-9][0-9]{0,3}_face$": {
@@ -2171,6 +2172,44 @@
               "type": "number",
               "minimum": 0.2,
               "maximum": 20
+            },
+            "^op[1-9][0-9]{0,3}_look$": {
+              "enum": [
+                "Izquierda",
+                "Derecha",
+                "Delante",
+                "Detrás"
+              ]
+            },
+            "^op[1-9][0-9]{0,3}_under$": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "^op[1-9][0-9]{0,3}_board$": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 20
+            },
+            "^op[1-9][0-9]{0,3}_tw$": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 60
+            },
+            "^op[1-9][0-9]{0,3}_tt$": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 5
+            },
+            "^op[1-9][0-9]{0,3}_hook$": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 2
+            },
+            "^op[1-9][0-9]{0,3}_gap$": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 0.8
             }
           },
           "oneOf": [

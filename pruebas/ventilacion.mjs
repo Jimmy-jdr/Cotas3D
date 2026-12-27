@@ -2,6 +2,9 @@
 // Uso: node pruebas/ventilacion.mjs
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
+import {existsSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
 import {readDesign,sample,validateDesign} from "../js/interchange.js";
 import {anadir,avisosLibre,cambiarCara,nueva,operacion,parametros,pasoRejilla,interviene} from "../js/libre.js";
 import {firstPlacement} from "../js/catalog.js";
@@ -99,6 +102,14 @@ casos.forEach((c,i)=>{
  else{const a=pasoAire(c.id,c.values),b=c.id==="termica"?pasoAire(c.id,cerrados[i].values):{tapa:0};aire=c.id==="carcasa"?null:a.tapa+(a.paredes||0)-b.tapa-(b.paredes||0);grueso=c.values.wall}
  if(aire!==null)cerca(quita/grueso,aire,texto+", paso de aire",Math.max(.02,Math.abs(aire)*2e-4));
 });
+// Una caja guardada como bloque antes de estas cotas se sigue pudiendo cambiar: el motor del banco las completa.
+for(const id of ["caja","carcasa","termica"]){
+ const d=sample(plantilla(id));for(const p of plantilla(id).params)if(p.nueva)delete d.values[p.id];
+ if(id==="carcasa")d.placements=[firstPlacement()];
+ const carpeta=mkdtempSync(join(tmpdir(),"cotas3d-"));
+ try{execFileSync(process.execPath,[resolve("complementos/freecad/Cotas3D/motor/generar.mjs")],{input:JSON.stringify(d),cwd:carpeta,stdio:["pipe","ignore","pipe"]});assert(existsSync(join(carpeta,"pieza.step")),id)}
+ finally{rmSync(carpeta,{recursive:true,force:true})}
+}
 for(const texto of TEXTOS){const {tiras,area}=calado(texto,10);assert(area>0&&tiras.length&&medidaTexto(texto,10).w>0)}
 assert.equal(templates.length,19);
 console.log("Ventilación: ángulos, texto calado, límites, diseños anteriores y "+casos.length+" piezas de un solo cuerpo.");

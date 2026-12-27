@@ -52,7 +52,7 @@ def ejecutar():
             assert herramienta("medir",a)["medidas"]["envolvente_mm"]==[45,30,4]
             assert cambio(paso_mm=18)["medidas"]["envolvente_mm"]==[54,36,4]
             assert cambio(columnas=4)["medidas"]["taladros"]==8
-            for cotas,cod in [({"avellanado_mm":3},"regla_incumplida"),({"paso_mm":500},"fuera_de_rango")]:
+            for cotas,cod in [({"avellanado_mm":3},"regla_incumplida"),({"paso_mm":1500},"fuera_de_rango")]:
                 assert herramienta("simular_cambio",a,cambios=cotas)["error"]==cod
             assert herramienta("deshacer",a,revision=2)["medidas"]["envolvente_mm"]==[54,36,4]
             assert Path(herramienta("guardar",a)["archivo"]).is_file()

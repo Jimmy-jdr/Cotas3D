@@ -2,9 +2,9 @@ import {readFile, writeFile} from "node:fs/promises";
 import {validateDesign} from "./js/interchange.js";
 let entrada="";
 for await(const bloque of process.stdin)entrada+=bloque;
-const datos=JSON.parse(entrada);
 try {
-  validateDesign(datos);
+  // A las piezas anteriores les faltan las cotas nuevas: se construye con ellas ya completadas.
+  const datos=validateDesign(JSON.parse(entrada));
   globalThis.self=globalThis;
   self.location=new URL("./js/engine.js",import.meta.url);
   globalThis.fetch=async url=>new Response(await readFile(new URL(url,self.location)));

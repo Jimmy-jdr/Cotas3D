@@ -1805,6 +1805,172 @@
         "alias": "PosicionY",
         "antes": 250
       }
+    ],
+    "Pestaña": [
+      {
+        "id": "face",
+        "label": "Cara",
+        "value": "Superior",
+        "choices": [
+          "Superior",
+          "Frontal",
+          "Trasera",
+          "Izquierda",
+          "Derecha",
+          "Lado 1",
+          "Lado 2",
+          "Lado 3",
+          "Lado 4",
+          "Lado 5",
+          "Lado 6",
+          "Ala horizontal",
+          "Ala vertical",
+          "Suelo"
+        ]
+      },
+      {
+        "id": "look",
+        "label": "Gancho hacia",
+        "value": "Izquierda",
+        "choices": [
+          "Izquierda",
+          "Derecha",
+          "Delante",
+          "Detrás"
+        ],
+        "help": "El gancho mira hacia la placa. Pon la pestaña en el extremo contrario al conector."
+      },
+      {
+        "id": "under",
+        "label": "Altura de los apoyos",
+        "value": 6,
+        "min": 1,
+        "max": 100,
+        "step": 0.1,
+        "alias": "AlturaApoyos",
+        "help": "Desde la cara hasta la parte de abajo de la placa. Si cambias los apoyos, cambia también esta cota."
+      },
+      {
+        "id": "board",
+        "label": "Grosor de la placa",
+        "value": 1.6,
+        "min": 0.4,
+        "max": 20,
+        "step": 0.1,
+        "alias": "GrosorPlaca",
+        "help": "Mide solo la placa, sin componentes."
+      },
+      {
+        "id": "tw",
+        "label": "Ancho de la pestaña",
+        "value": 4,
+        "min": 2,
+        "max": 60,
+        "step": 0.1,
+        "alias": "AnchoPestana"
+      },
+      {
+        "id": "tt",
+        "label": "Grosor de la pestaña",
+        "value": 1,
+        "min": 0.8,
+        "max": 5,
+        "step": 0.1,
+        "alias": "GrosorPestana",
+        "help": "Más grosor sujeta más y cuesta más doblarla."
+      },
+      {
+        "id": "hook",
+        "label": "Cuánto pisa el gancho",
+        "value": 0.6,
+        "min": 0.3,
+        "max": 2,
+        "step": 0.05,
+        "alias": "Gancho",
+        "help": "Lo que entra sobre el borde de la placa."
+      },
+      {
+        "id": "gap",
+        "label": "Holgura con la placa",
+        "value": 0.3,
+        "min": 0.05,
+        "max": 0.8,
+        "step": 0.05,
+        "alias": "Holgura",
+        "help": "Separación entre la pestaña y el borde de la placa."
+      },
+      {
+        "id": "place",
+        "label": "Colocación",
+        "value": "Centrado",
+        "choices": [
+          "Centrado",
+          "Desde los bordes",
+          "En las esquinas",
+          "Desde el centro",
+          "En círculo"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Posición X",
+        "value": 20,
+        "min": -1000,
+        "max": 1000,
+        "step": 0.1,
+        "alias": "PosicionX",
+        "antes": 250
+      },
+      {
+        "id": "y",
+        "label": "Posición Y",
+        "value": 15,
+        "min": -1000,
+        "max": 1000,
+        "step": 0.1,
+        "alias": "PosicionY",
+        "antes": 250
+      },
+      {
+        "id": "cols",
+        "label": "Repetir en X",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Columnas"
+      },
+      {
+        "id": "px",
+        "label": "Paso X",
+        "value": 15,
+        "min": 0.8,
+        "max": 1000,
+        "step": 0.1,
+        "alias": "PasoX",
+        "help": "Distancia entre centros.",
+        "antes": 240
+      },
+      {
+        "id": "rows",
+        "label": "Repetir en Y",
+        "value": 1,
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "alias": "Filas"
+      },
+      {
+        "id": "py",
+        "label": "Paso Y",
+        "value": 15,
+        "min": 0.8,
+        "max": 1000,
+        "step": 0.1,
+        "alias": "PasoY",
+        "help": "Distancia entre centros.",
+        "antes": 240
+      }
     ]
   }
 }

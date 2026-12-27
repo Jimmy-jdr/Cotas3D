@@ -38,7 +38,7 @@ def ejecutar():
             cambiar(a,paso_mm=18);comprobar(a,[54,36,4],6)
             cambiar(a,columnas=4);comprobar(a,[72,36,4],8)
             assert llamar("simular_cambio",a,cambios={"avellanado_mm":3})["error"]=="regla_incumplida"
-            assert llamar("simular_cambio",a,cambios={"paso_mm":500})["error"]=="fuera_de_rango"
+            assert llamar("simular_cambio",a,cambios={"paso_mm":1500})["error"]=="fuera_de_rango"
             comprobar(a,[72,36,4],8)
             assert llamar("deshacer",a,revision=2)["revision"]==3
             comprobar(a,[54,36,4],6)

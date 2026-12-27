@@ -18,7 +18,7 @@ for(const base of BASES)for(const lado of [14,50,250])for(const tipo of TIPOS){
 // Una de cada, juntas, caben en todas las bases, y cada una puede pasar a cualquier cara y volver.
 for(const base of BASES){
  const v=TIPOS.reduce((x,t)=>con(x,t),L.cambiarBase(placa(),base));L.validarLibre(v);
- for(const n of L.numeros(v))for(const c of L.caras(base)){const x=L.cambiarCara(v,n,c);L.validarLibre(x);assert.equal(x["op"+n+"_face"],c);L.validarLibre(L.cambiarCara(x,n,L.caras(base)[0]))}
+ for(const n of L.numeros(v))for(const c of L.caras(base,v["op"+n+"_type"])){const x=L.cambiarCara(v,n,c);L.validarLibre(x);assert.equal(x["op"+n+"_face"],c);L.validarLibre(L.cambiarCara(x,n,L.caras(base)[0]))}
  // Y la pieza entera pasa de una base a otra sin quedarse con cotas imposibles.
  for(const otra of BASES){const x=L.cambiarBase(v,otra);L.validarLibre(x);assert.equal(L.numeros(x).length,TIPOS.length)}
 }
@@ -64,6 +64,17 @@ falla(con(placa(),"Texto",{mode:"Grabado",carve:4.8}),"op1_carve",/El máximo es
 falla(con(placa(),"Texto",{text:"Mecanizado",size:20}),"op1_size",/^Texto 1\. No cabe/);
 falla(con(con(placa(),"Taladro"),"Saliente",{place:"Centrado"}),"op1_place",/Se cruza con «Saliente 2»/);
 falla(con(con(perfil(),"Saliente",{place:"Desde los bordes",x:40,y:40}),"Saliente",{face:"Ala vertical",place:"Desde los bordes",x:40,y:12,rise:12}),"op1_y",/Se cruza/);
+// Pestañas: solo en caras horizontales, con sitio para doblarse y sin partirse.
+for(const base of BASES)assert.deepEqual(L.parametros(con(L.cambiarBase(placa(),base),"Pestaña")).find(p=>p.id==="op1_face").choices,[L.caras(base)[0]]);
+assert.equal(L.interviene(con(caja(),"Pestaña"),"op1_face"),false);
+falla(con(caja(),"Pestaña",{under:2,tt:2}),"op1_tt",/^Pestaña 1\. La pestaña se doblaría un 9,7 % y se partiría\. El máximo es 4 %/);
+falla(con(caja(),"Pestaña",{place:"Desde los bordes",x:76,y:25}),"op1_x",/No cabe en la cara/);
+falla(con(caja(),"Pestaña",{rows:2,py:4}),"op1_py",/al menos 4,4 mm/);
+falla(con(con(caja(),"Taladro",{place:"Desde los bordes",x:41,y:25}),"Pestaña",{place:"Centrado"}),"op1_x",/Se cruza con «Pestaña 2»/);
+assert.deepEqual(L.avisosLibre(con(caja(),"Pestaña"),.4,"PETG"),[]);
+assert.match(L.avisosLibre(con(caja(),"Pestaña",{under:4}),.4,"PLA")[0],/^Pestaña 1: se dobla un 2,3 % .*En PLA conviene no pasar del 1,5 %/);
+assert.match(L.avisosLibre(con(caja(),"Pestaña"),.4,"TPU")[0],/en TPU cede demasiado/);
+assert.match(L.descripcion(con(caja(),"Pestaña",{look:"Detrás"}),1),/gancho hacia detrás · placa de 1,6 a 6 mm de alto · ancho 4 · en el centro/);
 // Los huecos sí pueden cruzarse entre ellos, y lo que está en caras distintas no se estorba.
 L.validarLibre(con(con(placa(),"Hueco"),"Taladro",{place:"Desde los bordes",x:45,y:25}));
 // Avisos que no impiden construir.

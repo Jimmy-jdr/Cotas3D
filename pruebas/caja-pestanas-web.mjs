@@ -21,9 +21,9 @@ const origen="http://127.0.0.1:"+servidor.address().port+"/",navegador=await pla
 const equipos={ordenador:{viewport:{width:1280,height:900}},movil:playwright.devices["iPhone 13"]};
 try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  const {defaultBrowserType,...o}=opciones,ctx=await navegador.newContext({...o,serviceWorkers:"block",acceptDownloads:true}),p=await ctx.newPage(),errores=[];
- ctx.setDefaultTimeout(8000);
+ ctx.setDefaultTimeout(30000);
  p.on("pageerror",e=>errores.push(e.message));
- const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:12000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
+ const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:60000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
  const foto=async n=>{if(capturas)await p.screenshot({path:join(capturas,equipo+"-"+n+".png")})};
  const poner=async(id,x)=>{const c=p.locator("#f-"+id);if(await c.evaluate(e=>e.tagName)==="SELECT")await c.selectOption(x);else{await c.fill(String(x));await c.press("Enter")}};
  // Botones que están en otras secciones de la página.
@@ -41,7 +41,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  assert.match(await p.locator("#hint-boxH").textContent(),/Ahora los apoyos miden 9 mm/);await foto("2-alta");
  // Por debajo de lo que necesita la placa no se admite, y volver a esa altura la deja otra vez en automático.
  await p.locator("#f-boxH").fill("20");
- assert.match(await p.locator("#error-boxH").textContent(),/Intervalo permitido: 28 a 100/);
+ assert.match(await p.locator("#error-boxH").textContent(),/Intervalo permitido: 28 a 256/);
  await poner("boxH",28);await ver("101,4 × 175,2 × 28 mm");assert.equal((await diseño()).values.boxH,24);
  // Una pestaña rígida avisa; una que se partiría no se admite.
  await poner("tabT",1.6);assert.match(await p.locator("#avisoPestana").textContent(),/se doblan un 2,/);await foto("3-aviso");

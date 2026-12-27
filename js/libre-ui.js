@@ -11,7 +11,7 @@ export function panelLibre({host,getState,commit,field,marcar,avisar}){
   const s=getState();
   for(const [n,nodo] of descripciones)if(numeros(s.values).includes(n))nodo.textContent=descripcion(s.values,n);
   const lista=host.querySelector(".avisos-libre");
-  if(lista)lista.replaceChildren(...avisosLibre(s.values,s.nozzle).map(t=>el("li",t)));
+  if(lista)lista.replaceChildren(...avisosLibre(s.values,s.nozzle,s.material).map(t=>el("li",t)));
  }
  function enfocar(selector){host.querySelector(selector)?.focus()}
  function añadir(tipo){
