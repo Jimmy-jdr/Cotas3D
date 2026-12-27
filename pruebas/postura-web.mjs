@@ -47,6 +47,8 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  const listo=p=>p.waitForFunction(()=>!document.getElementById("makeShare").disabled&&document.getElementById("paraImprimir").getAttribute("aria-busy")==="false",null,{timeout:60000});
  const foto=async(p,n)=>{if(capturas){await p.locator("#paraImprimir").scrollIntoViewIfNeeded();await p.screenshot({path:join(capturas,equipo+"-"+n+".png")})}};
  const guardado=p=>p.evaluate(()=>JSON.parse(localStorage.getItem("Cotas3D-design"))),panel=p=>p.locator("#paraImprimir").innerText();
+ // Arriba, en el centro y abajo de la vista 3D: lo que se toca es la propia vista y no la cabecera ni la barra de descargas.
+ const vistaDespejada=p=>p.evaluate(()=>{const v=document.getElementById("viewport"),r=v.getBoundingClientRect();return [.05,.5,.95].every(k=>v.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*k)))});
  const bajar=async(p,formato)=>{const b=p.locator('#exports [data-format="'+formato+'"]');if(!await b.isVisible())await p.locator("#moreExports summary").click();const [d]=await Promise.all([p.waitForEvent("download"),b.click()]);return {nombre:d.suggestedFilename(),datos:await readFile(await d.path())}};
 
  // La recomendada: se explica en una frase y no se guarda.
@@ -62,7 +64,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  await p.locator("#paraImprimir input[type=radio]:checked").focus();await p.locator("#paraImprimir label",{hasText:"Inferior"}).locator("input").check();
  await p.waitForFunction(()=>/a mano/.test(document.getElementById("paraImprimir").textContent));
  assert.deepEqual((await guardado(p)).postura,[{cuerpo:"Pieza nueva",arriba:"+Z"}]);assert.match(await panel(p),/La has cambiado a mano\.\s+Necesita soportes: 4\d\d mm², .* La postura recomendada no los necesita\./s);
- assert.equal(await p.evaluate(()=>document.activeElement.type),"radio","el foco sigue en la lista");await p.getByRole("button",{name:"Ver la zona"}).click();await foto(p,"2-a-mano");
+ assert.equal(await p.evaluate(()=>document.activeElement.type),"radio","el foco sigue en la lista");await p.getByRole("button",{name:"Ver la zona"}).click();assert(await vistaDespejada(p),"«Ver la zona» deja la vista 3D a la vista, sin nada encima");await foto(p,"2-a-mano");
  assert.equal(+(objetos((await bajar(p,"3MF")).datos)[0].z[1]).toFixed(2),25);
  // Al recargar y en el enlace, sigue. «Volver a la recomendada» lo quita, y se puede deshacer.
  await p.evaluate(()=>document.getElementById("makeShare").click());const enlace=await p.locator("#shareURL").inputValue();await p.reload();await listo(p);await p.evaluate(()=>document.getElementById("tabDiseño").click());if(equipo==="movil")await p.locator("#verVista").click();assert.match(await panel(p),/a mano/);

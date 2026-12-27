@@ -296,7 +296,7 @@ $("makeShare").onclick=()=>{try{const url=shareURL(state,document.baseURI);$("sh
 $("copyShare").onclick=async()=>{const field=$("shareURL");try{await navigator.clipboard.writeText(field.value);$("shareStatus").textContent="Enlace copiado."}catch{field.focus();field.select();$("shareStatus").textContent="Enlace seleccionado. Usa Copiar en el menú del dispositivo."}};
 document.addEventListener("click",e=>{const a=e.target.closest?.("a[download]");if(a&&!a.href.startsWith("blob:"))count("descarga-"+(a.pathname.split(".").pop()||"archivo"))});
 count("/");if(installed())count("apertura-instalada");window.addEventListener("appinstalled",()=>count("instalacion"));
-const posturas=panelPostura({host:$("panelVista"),cambiar:cambiarPostura,verPlaca:n=>ponerPlaca(placa+n),verZona:()=>{view.explode(false);$("explode").checked=false;view.setCamera("Debajo");$("viewport").scrollIntoView({block:"nearest"})}});
+const posturas=panelPostura({host:$("panelVista"),cambiar:cambiarPostura,verPlaca:n=>ponerPlaca(placa+n),verZona:()=>{view.explode(false);$("explode").checked=false;view.setCamera("Debajo");$("viewport").scrollIntoView({block:"center"})}});
 const paraMedir=()=>{const {id,values,bed,rotation,postura,plate}=state;return {id,values,bed,rotation,postura,plate}};
 // Si el proceso aparte no se puede abrir, se mide aquí: tarda lo mismo, con la página parada.
 function medirAqui(nueva){try{if(nueva||!medidosAqui)medidosAqui=medirDiseno(state.id,state.values,meshes);ponerPostura(preparada(medidosAqui,paraMedir()))}catch(e){status("No se ha podido calcular la postura de impresión. "+e.message)}}
