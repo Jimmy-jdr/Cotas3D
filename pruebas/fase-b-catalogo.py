@@ -22,4 +22,13 @@ for tipo, campos in PLANTILLAS_EDITABLES.items():
         else:raise AssertionError(tipo)
         _,sup=resolver({"plantilla":tipo,"parametros":{}},"proponer")
         assert set(sup)==set(p)
+# Las cotas añadidas a la caja ESP32 no se preguntan; si se piden pestañas, se declaran las medidas supuestas.
+from cotas3d_catalogo import campos_creacion as _campos, PLANTILLAS_EDITABLES as _plantillas
+from cotas3d_fc.contrato import cotas_nuevas as _nuevas
+from cotas3d_fc.creacion import resolver as _resolver
+_p={k:_campos("termica")[k]["default"] for k,alias in _plantillas["termica"].items() if alias not in _nuevas("termica")}
+_v,_sup=_resolver({"plantilla":"termica","parametros":_p},"preguntar")
+assert _sup=={} and _v["hold"]=="Bridas" and _v["boxH"]==24
+_v,_sup=_resolver({"plantilla":"termica","parametros":{**_p,"sujecion_placa":"Pestañas","grosor_placa_mm":1.2}},"preguntar")
+assert _v["boardT"]==1.2 and set(_sup)=={"ancho_pestana_mm","grosor_pestana_mm","gancho_mm"}
 print("19 contratos MCP, límites, relaciones, FDM, supuestos y valores nominales verificados.")

@@ -54,9 +54,9 @@ export function createView(host){
  const v=s.values;refs.rotation.copy(group.rotation);refs.position.copy(group.position);
  function block(x,y,z,w,d,h,color,opacity){const geo=new T.BoxGeometry(w,d,h),mat=new T.MeshStandardMaterial({color,transparent:true,opacity});const mesh=new T.Mesh(geo,mat);mesh.position.set(x+w/2,y+d/2,z+h/2);refs.add(mesh)}
  if(s.id==="termica"){
- const {boardX,boardY,sensorX,sensorY}=thermalDims(v);
- block(boardX,boardY,v.wall+v.stand,v.boardL,v.boardW,1.6,0xd89935,.9);
- block(boardX,boardY,v.wall+v.stand+1.6,v.boardL,v.boardW,v.boardH-1.6,0xe2ac4d,.25);
+ const {boardX,boardY,sensorX,sensorY,stand}=thermalDims(v);
+ block(boardX,boardY,v.wall+stand,v.boardL,v.boardW,v.boardT,0xd89935,.9);
+ block(boardX,boardY,v.wall+stand+v.boardT,v.boardL,v.boardW,v.boardH-v.boardT,0xe2ac4d,.25);
  block(sensorX,sensorY,v.wall,v.sensorW,v.sensorL,v.sensorH,0x5779af,.7);
  }
  if(s.id==="carcasa"){const L=layout(s.placements,v.margin,v.wall);

@@ -15,7 +15,9 @@ TERMICA = {"largo_placa_mm":"boardL","ancho_placa_mm":"boardW","alto_placa_mm":"
     "paso_hilos_mm":"pass","ancho_usb_mm":"usbW","alto_usb_mm":"usbH","centro_usb_mm":"usbZ",
     "descentrado_usb_mm":"usbY","paso_exterior":"gland","diametro_pasacables_mm":"glandD",
     "rejilla":"grille","abertura_mm":"opening","cierre":"fasten","taladro_inserto_mm":"pilotD",
-    "profundidad_inserto_mm":"pilotL","fijacion":"mount","grabado":"mark"}
+    "profundidad_inserto_mm":"pilotL","fijacion":"mount","grabado":"mark",
+    "altura_caja_mm":"boxH","sujecion_placa":"hold","grosor_placa_mm":"boardT","ancho_pestana_mm":"tabW",
+    "grosor_pestana_mm":"tabT","gancho_mm":"tabHook"}
 PLANTILLAS_EDITABLES = {"placa":CAMPOS,"arandela":ARANDELA,"termica":TERMICA}
 DIMENSIONES = {"largo_mm":"length","ancho_mm":"width","altura_mm":"height"}
 PLANTILLAS_EDITABLES.update({

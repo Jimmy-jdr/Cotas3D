@@ -47,7 +47,7 @@ const schema = {$schema:"https://json-schema.org/draft/2020-12/schema",
   not:{type:"object",properties:{format:{const:"cotas3d-reto-1"}},required:["format"]},
   $defs:{placement},
   oneOf:[...templates.map(t=>object({
-    id:{const:t.id},values:object(Object.fromEntries(t.params.map(p=>[p.id,parameter(p)]))),
+    id:{const:t.id},values:object(Object.fromEntries(t.params.map(p=>[p.id,parameter(p)])),t.params.filter(p=>!p.nueva).map(p=>p.id)),
     ...(t.id==="carcasa"?{placements:array({$ref:"#/$defs/placement"},1,12)}:{})
   })),libre]};
 output("intercambio/design-1.schema.json",schema);

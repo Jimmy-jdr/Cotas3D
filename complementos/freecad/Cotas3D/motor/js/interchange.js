@@ -1,6 +1,6 @@
 import {num,errorCota} from "./error-cota.js";
 // Contrato de diseño 1. La versión del lector y la revisión geométrica son independientes.
-import { plantilla, defaults, validate } from "./templates.js";
+import { plantilla, completarCotas, defaults, validate } from "./templates.js";
 import { firstPlacement, layout } from "./catalog.js";
 import { gearInfo } from "./gear-info.js";
 import { completar } from "./libre.js";
@@ -63,6 +63,7 @@ export function validateDesign(s) {
   requireValue(conocida(s.id), "id", "Plantilla desconocida. Elige una de las 19 plantillas o una pieza nueva.");
   requireValue(isRecord(s.values), "values", "Faltan las cotas de la plantilla.");
   const t = plantilla(s.id, s.values);
+  if (s.id !== "libre") s = {...s, values: completarCotas(t, s.values)};
   for (const p of t.params) {
     const v = s.values[p.id], path = "values." + p.id;
     requireValue(Object.hasOwn(s.values, p.id), path, "Falta " + p.label + ".");

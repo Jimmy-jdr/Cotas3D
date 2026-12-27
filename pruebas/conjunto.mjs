@@ -30,6 +30,8 @@ for(const t of templates){
   readDesign(JSON.stringify({...d,values}));
   rev++;await pedir({type:"build",id:t.id,values,placements:d.placements});
   const {parts}=await pedir({type:"reference"});assert(parts.every(p=>p.solids===1&&p.valid&&p.volumeMm3>0));
+  // Las referencias son anteriores a algunas cotas: con sus valores de partida, la pieza debe ser la misma.
+  for(const p of t.params)if(p.nueva)delete values[p.id];
   catalogo[t.id].push({caso,values,parts,...(d.placements?{placements:d.placements}:{})});
  }
 }

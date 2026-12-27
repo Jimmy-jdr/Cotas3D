@@ -3,7 +3,7 @@
 name: Prueba en macOS
 on:
   push:
-    branches: [pieza-nueva]
+    branches: [pieza-nueva, cajas-pestanas]
     paths: [".github/workflows/prueba-mac.yml", "complementos/**", "descargas/**", "js/**", "vendor/**", "pruebas/**"]
   workflow_dispatch:
 permissions:
@@ -35,9 +35,11 @@ jobs:
           - parte: general
             bateria: --categorias base,dependencias,historial
           - parte: freecad
-            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva
+            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva|caja-pestanas
           - parte: pieza nueva
             bateria: --categorias freecad --solo pieza-nueva
+          - parte: caja con pestañas
+            bateria: --categorias freecad --solo caja-pestanas
           - parte: cambios propios
             equipo: macos-15-intel
             bateria: --categorias freecad --solo cambios-propios

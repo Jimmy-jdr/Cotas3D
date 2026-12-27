@@ -6,7 +6,7 @@ import uuid
 from cotas3d_catalogo import ErrorOrden, PLANTILLAS_EDITABLES
 from cotas3d_catalogo import NATIVAS
 from . import regenerador, receta
-from .contrato import SCHEMA, PARAM, validar_cotas, volumen, intervalos
+from .contrato import SCHEMA, PARAM, ajustar, alturas_termica, completar, validar_cotas, volumen, intervalos
 
 def reglas(tipo):
     esquema=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==tipo)
@@ -24,6 +24,7 @@ def comprobar(tipo,v):
         try:return validar_cotas(tipo,v)
         except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
     for k,r in reglas(tipo).items():
+        if k not in v:continue # Lo comprueba validar_cotas: solo pueden faltar las cotas nuevas.
         x=v[k]
         if r.get("type") in ("number","integer"):
             if type(x) not in (int,float) or not math.isfinite(x):
@@ -65,7 +66,7 @@ def previsto(tipo,v):
     t,g=v["wall"],v["gap"]
     w=4*t+v["boardL"]+8+v["air"]+v["sensorW"]+15
     d=max(v["boardW"],v["sensorL"])+18+2*t
-    h=max(3*t+v["stand"]+v["boardH"]+6,t+v["sensorH"]+8,24)
+    h=alturas_termica(v)[1]
     oreja=8.5 if v["mount"]=="Orejetas" else 0
     return {"envolvente_mm":[w,3*d+19-t-g+oreja,h],"solidos":3,"cuerpos_mm":[
         [w,d+2*oreja,h],[w,d,t+(6.6 if v["fasten"]=="A presión" else 0)],
@@ -147,6 +148,13 @@ def rehacer_cuerpos(doc,tipo,antes,v,cuerpos,ajenas):
         lista.append(body)
     receta.registrar(doc,ajenas,lista)
 
+def anadir_fila(h,k,alias):
+    """Fila para una cota nueva en la hoja de un documento anterior."""
+    fila=str(1+max(int("".join(c for c in celda if c.isdigit())) for celda in h.getUsedCells()))
+    h.set("A"+fila,PARAM.get(k,k+" (opción de importación)"))
+    h.set("B"+fila,"0") # Una celda vacía no admite nombre.
+    h.setAlias("B"+fila,alias)
+
 def aplicar(doc,tipo,v,historial,pila,orden):
     from . import modelo
     from .operaciones import AMPLIADAS, plan_local
@@ -178,10 +186,11 @@ def aplicar(doc,tipo,v,historial,pila,orden):
             rehacer=partes(antes)!=partes(v)
         else:rehacer=tipo=="organizador" and (not ajenas or compartimentos(antes)!=compartimentos(v))
         for k,x in v.items() if tipo!="libre" else ():
-            if x==antes[k] or orden.get("herramienta")=="adoptar_hoja":continue
+            if x==antes.get(k) or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
+            if not h.getCellFromAlias(alias):anadir_fila(h,k,alias)
             unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k=="angle" else " mm")
-            h.set(h.getCellFromAlias(alias),("'"+x) if isinstance(x,str) else str(x)+unidad)
+            h.set(h.getCellFromAlias(alias),("'"+x) if isinstance(x,str) else "="+str(x)+unidad)
         # Antes de rehacer basta con la hoja: las operaciones antiguas se van a sustituir.
         h.recompute() if rehacer else doc.recompute()
         if rehacer:
@@ -216,7 +225,7 @@ def ejecutar(motor,n,a,doc,tipo):
     v=json.loads(h.ContratoCotas)
     campos=PLANTILLAS_EDITABLES.get(tipo,{})
     if tipo=="libre":from . import libre_ordenes
-    externos=lambda x:libre_ordenes.externo(x) if tipo=="libre" else {k:x[key] for k,key in campos.items()}
+    externos=lambda x:libre_ordenes.externo(x) if tipo=="libre" else {k:completar(tipo,x)[key] for k,key in campos.items()}
     base={"pieza_id":ident,"revision":revision,"plantilla":tipo,"modo_aula":motor.modo}
     if n=="describir_parametros":
         from .orientaciones import ficha
@@ -233,7 +242,7 @@ def ejecutar(motor,n,a,doc,tipo):
         elif set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
             raise ErrorOrden("datos_incoherentes","Consulta describir_parametros y revisa los supuestos.")
         elif sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
-        else:nuevo=comprobar(tipo,{**v,**{campos[k]:x for k,x in cambios.items()}})
+        else:nuevo=ajustar(tipo,v,comprobar(tipo,{**completar(tipo,v),**{campos[k]:x for k,x in cambios.items()}}))
         sid=str(uuid.uuid4())
         if len(motor.simulaciones)>=256:del motor.simulaciones[next(iter(motor.simulaciones))]
         motor.simulaciones[sid]=(ident,revision,v,nuevo,motor.modo)
@@ -248,7 +257,7 @@ def ejecutar(motor,n,a,doc,tipo):
         else:
             if a["revision"]!=revision:raise ErrorOrden("datos_incoherentes","Revisión desactualizada.")
             if not pila:raise ErrorOrden("faltan_datos","No hay cambios para deshacer.")
-            nuevo=pila.pop()
+            nuevo=ajustar(tipo,v,pila.pop())
         medidas=aplicar(doc,tipo,nuevo,json.loads(h.HistorialCotas),pila,{"herramienta":n,**a})
         if n=="aplicar_cambio":del motor.simulaciones[a["simulacion_id"]]
         base["revision"]=int(h.RevisionCotas);v=nuevo
@@ -257,4 +266,4 @@ def ejecutar(motor,n,a,doc,tipo):
         if n=="guardar":
             motor.guardar(doc,ident)
             base["archivo"]=doc.FileName
-    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":externos(v),"medidas":medidas}
+    return {**base,"valores_taller":{k:x for k,x in completar(tipo,v).items() if k!="Distribucion"},"parametros":externos(v),"medidas":medidas}

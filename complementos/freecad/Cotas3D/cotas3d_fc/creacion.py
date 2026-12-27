@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from fractions import Fraction
 from pathlib import Path
 from cotas3d_catalogo import CAMPOS, ErrorOrden, PLANTILLAS_EDITABLES, campos_creacion
-from .contrato import numero
+from .contrato import cotas_nuevas, numero
 
 def resolver(a,modo):
     from .reglas_placa import validar_placa, LIMITES
@@ -69,6 +69,10 @@ def resolver_plantilla(a,modo):
     if not isinstance(sup,dict) or set(sup)-set(p) or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
         raise ErrorOrden("datos_incoherentes","Explica cada supuesto con el nombre de la cota enviada.")
     p=dict(p);sup=dict(sup)
+    # Las cotas que se han añadido a una plantilla no se preguntan: su valor de partida deja la pieza como siempre.
+    nuevas=cotas_nuevas(tipo) if modo=="preguntar" else {}
+    for k,alias in PLANTILLAS_EDITABLES[tipo].items():
+        if alias in nuevas and k not in p:p[k]=nuevas[alias]
     faltan=[k for k in campos if k not in p]
     if modo=="preguntar" and (faltan or sup):
         raise ErrorOrden("faltan_datos","Indica o confirma: "+", ".join(faltan+list(sup))+".")
@@ -82,6 +86,9 @@ def resolver_plantilla(a,modo):
     v={alias:p[k] for k,alias in PLANTILLAS_EDITABLES[tipo].items()}
     if tipo=="carcasa":
         v["Distribucion"]=distribucion({"placements":p["componentes"]})
+    if v.get("hold")=="Pestañas":
+        for k in ("grosor_placa_mm","ancho_pestana_mm","grosor_pestana_mm","gancho_mm"):
+            if k not in a["parametros"]:sup.setdefault(k,"Valor de partida de las pestañas: "+str(p[k]))
     return comprobar(tipo,v),sup
 
 def ejemplo_placa():

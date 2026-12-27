@@ -5,7 +5,7 @@ from functools import lru_cache
 import operator
 import math
 import re
-from .contrato import PARAM
+from .contrato import PARAM, completar
 from .letras import medida
 from .perfiles import INSCRIPCION, SIN_UNIDAD, Ref, cara_calculada
 
@@ -228,7 +228,9 @@ def _plan(pieza,v,local=False):
         if v['mark'].strip():raise ValueError("Grabado de la tapa térmica pendiente de validación tipográfica.")
         divide='(wall+boardL+8)';fin='('+divide+'+2*wall+air)'
         W='('+fin+'+sensorW+15+wall)';D='(max(boardW,sensorL)+18+2*wall)'
-        H='max(max(wall+stand+boardH+2*wall+6,wall+sensorH+8),24)'
+        H='max(max(wall+stand+boardH+2*wall+6,wall+sensorH+8),24)';S='stand'
+        # Un documento anterior no tiene estas cotas en su hoja y conserva la receta con la que se creó.
+        if 'boxH' in v:S='(stand*max('+H+',boxH)/'+H+')';H='max('+H+',boxH)'
         bx='(wall+gap)';by='(('+D+'-boardW)/2)';sx='('+fin+'+7)';sy='(('+D+'-sensorL)/2)'
         seq=parte("Base de dos cámaras")
         caja("Caja",0,0,0,W,D,H)
@@ -237,13 +239,19 @@ def _plan(pieza,v,local=False):
         caja('Paso de hilos',divide+'-.2',D+'/2-pass/2','wall','2*wall+air+.4','pass',3.5,True)
         for x in [bx+'+6',bx+'+boardL-10']:
             for y,outer in [(by+'-1.2',by+'-1.2-gap'),(by+'+boardW-1.5',by+'+boardW+gap')]:
-                caja('Apoyo PCB',x,y,'wall',4,2.7,'stand')
-                caja('Retención',x,outer,'wall',4,1.2,'stand+1.6')
-        for y in [by+'-2.8',by+'+boardW+1.3']:caja('Brida de placa',bx+'+boardL*.5-2',y,-1,4,1.5,'wall+2',True)
+                caja('Apoyo PCB',x,y,'wall',4,2.7,S)
+                caja('Retención',x,outer,'wall',4,1.2,S+'+1.6')
+        if v.get('hold')=='Pestañas':
+            x0='('+bx+'+boardL+gap)';vuelo='(gap+tabHook)';punta='(wall+'+S+'+boardT+.1+tabHook)';fin_z=punta+'+.4+2*'+vuelo
+            perfil=[(x0,'wall'),(x0,punta+'-'+vuelo),(x0+'-'+vuelo,punta),(x0+'-'+vuelo,punta+'+.4'),(x0,fin_z),
+                    (x0+'+tabT',fin_z),(x0+'+tabT','wall+.8'),(x0+'+tabT+.8','wall')]
+            for y in [by+'+.5+tabW',by+'+boardW-.5']:prisma('Pestaña de placa','XZ','-('+y+')','tabW',perfil)
+        else:
+            for y in [by+'-2.8',by+'+boardW+1.3']:caja('Brida de placa',bx+'+boardL*.5-2',y,-1,4,1.5,'wall+2',True)
         for x,k in [(sx+'-gap-1.4',-2),(sx+'+sensorW+gap',1.65)]:
             caja('Cuna del sensor',x,sy,'wall',1.4,'sensorL',2.4)
             caja('Brida de sensor',x+f'+({k})',D+'/2-2',-.1,1.5,4,'wall+.2',True)
-        caja('Ventana USB',-1,D+'/2+usbY-usbW/2','wall+stand+usbZ-usbH/2','wall+2','usbW','usbH',True)
+        caja('Ventana USB',-1,D+'/2+usbY-usbW/2','wall+'+S+'+usbZ-usbH/2','wall+2','usbW','usbH',True)
         for i in range(4):
             x=bx+f'+boardL*.27+{i*4}'
             caja('Entrada de aire',x,-.5,'wall+1.8',2,'wall+1',5,True)
@@ -400,7 +408,7 @@ def contrastar(pieza,v,medidas):
     casos=json.loads(Path(__file__).with_name("ensayos.json").read_text(encoding="utf8"))[pieza]
     for caso in casos:
         if pieza=='carcasa' and json.loads(v['Distribucion'])!=caso.get('placements'):continue
-        if caso["values"]!={k:x for k,x in v.items() if k!='Distribucion'}:continue
+        if completar(pieza,caso["values"])!={k:x for k,x in completar(pieza,v).items() if k!='Distribucion'}:continue
         for (vol,caja),ref in zip(medidas,caso["parts"]):
             if abs(vol-ref["volumeMm3"])>max(.01,ref["volumeMm3"]*.00001):
                 raise ValueError("Volumen incorrecto en "+ref["name"])

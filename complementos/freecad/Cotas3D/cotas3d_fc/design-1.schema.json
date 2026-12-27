@@ -1402,6 +1402,14 @@
         "values": {
           "type": "object",
           "properties": {
+            "boxH": {
+              "type": "number",
+              "minimum": 24,
+              "maximum": 100,
+              "title": "Altura de la caja",
+              "description": "Se ajusta sola a la placa. Si pones más, los apoyos, las pestañas y la ventana USB suben en proporción. Unidad: mm",
+              "default": 24
+            },
             "boardL": {
               "type": "number",
               "minimum": 40,
@@ -1433,6 +1441,47 @@
               "title": "Altura de apoyo sobre el fondo",
               "description": "Deja espacio bajo la placa para sus soldaduras. Unidad: mm",
               "default": 6
+            },
+            "hold": {
+              "enum": [
+                "Bridas",
+                "Pestañas"
+              ],
+              "title": "Sujeción de la placa",
+              "description": "",
+              "default": "Bridas"
+            },
+            "boardT": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 2.4,
+              "title": "Grosor de la placa",
+              "description": "Mide solo la placa, sin componentes. Unidad: mm",
+              "default": 1.6
+            },
+            "tabW": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 8,
+              "title": "Ancho de cada pestaña",
+              "description": "Hay dos, en las esquinas del extremo contrario al USB. No deben tocar el módulo de la antena. Unidad: mm",
+              "default": 4
+            },
+            "tabT": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 2,
+              "title": "Grosor de la pestaña",
+              "description": "Más grosor sujeta más y cuesta más doblarla. Unidad: mm",
+              "default": 1
+            },
+            "tabHook": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 1,
+              "title": "Cuánto pisa el gancho",
+              "description": "Lo que entra sobre el borde de la placa. Unidad: mm",
+              "default": 0.6
             },
             "sensorL": {
               "type": "number",

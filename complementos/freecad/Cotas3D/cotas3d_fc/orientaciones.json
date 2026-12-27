@@ -109,7 +109,9 @@
     },
     "termica": {
       "reglas": [
-        "El borde inferior de la ventana USB debe quedar al menos 0,8 mm sobre el fondo. El modelo paramétrico requiere grabado vacío."
+        "El borde inferior de la ventana USB debe quedar al menos 0,8 mm sobre el fondo. El modelo paramétrico requiere grabado vacío.",
+        "La caja mide lo que necesita la placa; altura_caja_mm solo la hace más alta, y los apoyos, las pestañas y la ventana USB suben en proporción.",
+        "Con sujecion_placa «Pestañas», dos ganchos flexibles fijan el extremo contrario al USB. Si se doblan más del 4 % se rechaza: sube altura_apoyo_mm o reduce grosor_pestana_mm o gancho_mm."
       ],
       "orientacion": "Separa los tres cuerpos y comprueba la ventana USB y el alojamiento del sensor."
     },

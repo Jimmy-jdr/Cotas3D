@@ -14,7 +14,10 @@ for(const t of templates){
  assert.equal(current.units,"mm");assert.equal(current.templateRevision,1);
  for(const p of t.params){
    const invalid=structuredClone(d);
-   delete invalid.values[p.id];assert.throws(()=>validateDesign(invalid),/Falta/);
+   delete invalid.values[p.id];
+   // Las cotas añadidas después faltan en los diseños antiguos: toman su valor de partida.
+   if(p.nueva)assert.equal(validateDesign(invalid).values[p.id],p.value);
+   else assert.throws(()=>validateDesign(invalid),/Falta/);
    if(typeof p.value === "number"){
      for(const bad of [p.min-1,p.max+1,String(p.value),null]){
        invalid.values[p.id]=bad;assert.throws(()=>validateDesign(invalid));limits++;

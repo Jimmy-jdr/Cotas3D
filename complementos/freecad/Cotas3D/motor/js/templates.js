@@ -23,6 +23,8 @@ export const templates=[
 // Las 19 plantillas y la «Pieza nueva», cuyas cotas dependen de las operaciones que contiene el diseño.
 export const plantilla=(id,values)=>id==="libre"?plantillaLibre(values):templates.find(t=>t.id===id);
 export function defaults(t){return Object.fromEntries(t.params.map(p=>[p.id,p.value]))}
+// Un diseño guardado antes de que existiera una cota («nueva») toma su valor de partida, que deja la pieza como estaba.
+export const completarCotas=(t,v)=>({...Object.fromEntries(t.params.filter(p=>p.nueva).map(p=>[p.id,p.value])),...v});
 export function validate(t,v){
  for(const p of t.params){
    const x=v[p.id];

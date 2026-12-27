@@ -15,6 +15,7 @@ PARAM.update({'boardL': 'LongitudPCB', 'boardW': 'AnchoPCB', 'boardH': 'AlturaPC
 
 NOMBRES.update(llavero="Llavero",calibre="Galga de holguras",libre="Pieza nueva")
 PARAM.update(font="TamanoLetra",depth="ProfundidadTexto")
+PARAM.update(boxH="AlturaCaja",boardT="GrosorPCB",tabW="AnchoPestana",tabT="GrosorPestana",tabHook="GanchoPestana")
 
 def numero(v):
     return type(v) is int or (type(v) is float and math.isfinite(v))
@@ -60,17 +61,45 @@ def leer(path):
         raise ValueError('Plantilla pendiente en este complemento. Consulta la matriz de compatibilidad.')
     for k in ('plate','bed','rotation','tolerance','nozzle','layer','material'):
         revisar(s[k],SCHEMA['properties'][k],k)
-    valores=validar_cotas(pieza,s['values'])
+    valores=validar_cotas(pieza,completar(pieza,s['values']) if isinstance(s['values'],dict) else s['values'])
     if pieza=='carcasa':valores['Distribucion']=distribucion(s)
     return pieza,valores
+
+def _reglas(pieza):
+    return next(r for r in SCHEMA['oneOf'] if r['properties']['id']['const']==pieza)['properties']['values']
+
+def cotas_nuevas(pieza):
+    """Cotas que no tenían los diseños de ediciones anteriores, con el valor que deja la pieza como estaba."""
+    if pieza=='libre':return {}
+    reglas=_reglas(pieza)
+    return {k:r['default'] for k,r in reglas['properties'].items() if k not in reglas['required']}
+
+def completar(pieza,v):
+    return {**cotas_nuevas(pieza),**v}
+
+def ajustar(pieza,antes,v):
+    """Las cotas nuevas entran en un documento anterior solo cuando cambian la pieza: así su árbol no se rehace sin motivo."""
+    nuevas=cotas_nuevas(pieza)
+    if not nuevas:return v
+    completas=completar(pieza,v)
+    if nuevas.keys()&antes.keys():return completas
+    sin_efecto=completas['hold']=='Bridas' and completas['boxH']<=alturas_termica(completas)[0]
+    return {k:x for k,x in v.items() if k not in nuevas} if sin_efecto else completas
+
+def alturas_termica(v):
+    """Altura que necesita la caja, la que tiene y la de los apoyos, que crecen con ella."""
+    minima=max(3*v['wall']+v['stand']+v['boardH']+6,v['wall']+v['sensorH']+8,24)
+    total=max(minima,v.get('boxH',0))
+    return minima,total,v['stand']*total/minima
 
 def validar_cotas(pieza,v):
     if pieza=='libre':
         from .libre import validar
         return validar(v)
-    reglas=next(r for r in SCHEMA['oneOf'] if r['properties']['id']['const']==pieza)['properties']['values']
+    reglas=_reglas(pieza)
     if not isinstance(v,dict): raise ValueError('Faltan las cotas de la pieza.')
     for k,rule in reglas['properties'].items():
+        if k not in v and k not in reglas['required']:continue
         if k not in v: raise ValueError(f'Falta values.{k}.')
         revisar(v[k],rule,'values.'+k)
     if pieza=="llavero":
@@ -81,7 +110,12 @@ def validar_cotas(pieza,v):
             raise ValueError("El grabado debe ser menos profundo que el espesor.")
     if pieza=='termica':
         if not isinstance(v['mark'],str) or v['mark'].strip():raise ValueError('El grabado térmico está pendiente de reconstrucción fiel.')
-        if v['stand']+v['usbZ']-v['usbH']/2<.8:raise ValueError('La ventana USB invade el fondo.')
+        apoyo=alturas_termica(v)[2]
+        if apoyo+v['usbZ']-v['usbH']/2<.8:raise ValueError('La ventana USB invade el fondo.')
+        if v.get('hold')=='Pestañas':
+            c=completar(pieza,v)
+            flexion=150*c['tabT']*c['tabHook']/(apoyo+c['boardT']+.1+c['tabHook'])**2
+            if flexion>4:raise ValueError(f"Las pestañas se doblarían un {flexion:.1f} % y se partirían. El máximo es 4 %: sube los apoyos o reduce el grosor o el gancho.".replace('.',',',1))
     if pieza=='garita' and v['spacing']<=v['thick']+v['skirt']+.8:
         raise ValueError('El paso debe dejar ventilación entre platos.')
     if pieza=='engranaje':
@@ -98,7 +132,7 @@ def validar_cotas(pieza,v):
         raise ValueError('El taladro debe ser menor que el exterior.')
     if pieza=='placa' and not (v['bore']<=v['sink']<v['pitch'] and (v['sink']-v['bore'])/2<v['height']):
         raise ValueError('El avellanado debe conservar pared, paso y tramo cilíndrico.')
-    return {k:v[k] for k in reglas['required']}
+    return {k:v[k] for k in reglas['properties'] if k in v}
 
 def volumen(pieza,v):
     if pieza=='abrazadera':
