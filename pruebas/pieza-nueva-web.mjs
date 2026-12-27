@@ -73,4 +73,29 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  assert.deepEqual(errores,[]);
  if(equipo==="movil")assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Desborda a lo ancho");
  await ctx.close();console.log("Pieza nueva en "+equipo+": correcta");
-}))}finally{await navegador.close();servidor.close()}
+}));
+ // Con un banco simulado: Taller avisa junto a los botones de exportar de lo que solo existe en FreeCAD.
+ const ctx=await navegador.newContext({serviceWorkers:"block"}),p=await ctx.newPage(),errores=[];let medidas={},revision=0,valores;
+ ctx.setDefaultTimeout(8000);p.on("pageerror",e=>errores.push(e.message));
+ await ctx.route("https://jimmy-jdr.github.io/**",async r=>{const camino=new URL(r.request().url()).pathname.replace("/Cotas3D/","")||"index.html";
+  try{await r.fulfill({body:await readFile(join(raiz,camino)),contentType:tipos[extname(camino)]??"application/octet-stream"})}catch{await r.fulfill({status:404,body:""})}});
+ await ctx.route("http://127.0.0.1:49321/**",async r=>{
+  const cors={"access-control-allow-origin":"*","access-control-allow-headers":"*"};if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers:cors});
+  const datos=r.request().postDataJSON?.();if(datos?.diseno){valores=datos.diseno.values;revision++}
+  await r.fulfill({headers:cors,json:r.request().url().endsWith("/estado")?{version:"1.4.0",envio_solidos:true,parametricas:["libre"],emparejamiento:true}:
+   {protocolo:"1.0",pieza_id:datos.pieza_id,revision,valores_taller:valores,medidas:{envolvente_mm:[80,50,5],...medidas}}});
+ });
+ await p.goto("https://jimmy-jdr.github.io/Cotas3D/");await p.locator("#cards .card").first().click();await p.waitForFunction(()=>document.getElementById("envelope").textContent==="80 × 50 × 5 mm");
+ const enviar=async()=>{const r=revision;await p.evaluate(()=>{const c=document.getElementById("codigoFreeCAD");c.value="s_prueba";document.getElementById("enviarFreeCAD").click()});
+  await p.waitForFunction(n=>document.getElementById("resultadoFreeCAD").textContent.includes("Revisión "+n),r+1)};
+ const aviso=p.locator("#avisoFreeCAD");await enviar();assert.equal(await aviso.isVisible(),false);
+ medidas={operaciones_modificadas:["Hueco o ranura 2"],operaciones_propias:["Pocket"]};await enviar();
+ assert.equal(await aviso.textContent(),"Estos archivos no llevan lo que has cambiado en FreeCAD: «Hueco o ranura 2», «Pocket». Para imprimirlo, usa en FreeCAD Cotas3D → Exportar para imprimir.");
+ assert.match(await p.locator("#resultadoFreeCAD").textContent(),/Se conserva lo añadido en FreeCAD: Pocket · Se conserva lo cambiado en FreeCAD: Hueco o ranura 2/);
+ if(capturas)await p.screenshot({path:join(capturas,"aviso-freecad.png")});
+ await p.reload();await p.getByRole("button",{name:"Diseño",exact:true}).click();await aviso.waitFor();
+ // Otra pieza no hereda el aviso, y desaparece al quitar los cambios.
+ await p.evaluate(()=>[...document.querySelectorAll("#cards .card")][1].click());await aviso.waitFor({state:"hidden"});
+ await p.evaluate(()=>document.querySelector("#cards .card").click());await p.waitForTimeout(1500);await enviar();assert.equal(await aviso.isVisible(),true);medidas={};await enviar();assert.equal(await aviso.isVisible(),false);
+ assert.deepEqual(errores,[]);await ctx.close();console.log("Aviso de cambios que solo están en FreeCAD: correcto");
+}finally{await navegador.close();servidor.close()}

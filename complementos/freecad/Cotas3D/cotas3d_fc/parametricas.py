@@ -80,6 +80,14 @@ def medir(doc,tipo,v):
         return receta.completar(doc,regenerador.verificar(doc.Cuerpo.Shape,tipo,v))
     from .adaptador import receta_intacta
     receta_intacta(doc,tipo,v)
+    if tipo=="libre":
+        from . import libre
+        forma=receta.forma(doc,doc.Cuerpo);b=envolvente(forma);dims=[b.XLength,b.YLength,b.ZLength]
+        resultado={"envolvente_mm":dims,"cuerpos":[{"nombre":doc.Cuerpo.Label,"envolvente_mm":dims,"volumen_mm3":forma.Volume}],
+                   "solidos":len(forma.Solids),"volumen_mm3":forma.Volume}
+        cambios=libre.cambios_de_forma(doc,v,forma)
+        if cambios:resultado["operaciones_modificadas"]=cambios
+        return receta.completar(doc,resultado)
     partes=[];cajas=[]
     for body in receta.cuerpos(doc):
         forma=receta.forma(doc,body)
@@ -93,7 +101,7 @@ def medir(doc,tipo,v):
         if any(abs(a-b)>.01 for a,b in zip(real,pred)):
             raise ErrorOrden("regeneracion_fallida",f"El B-rep mide {real} y se esperaba {pred} mm.")
     volumen=sum(p["volumen_mm3"] for p in partes)
-    if (tipo in NATIVAS or tipo=="libre") and abs(volumen-esperado["volumen_mm3"])>max(.01,esperado["volumen_mm3"]*1e-5):
+    if tipo in NATIVAS and abs(volumen-esperado["volumen_mm3"])>max(.01,esperado["volumen_mm3"]*1e-5):
         raise ErrorOrden("regeneracion_fallida",f"El B-rep tiene {volumen} mm³ y se esperaban {esperado['volumen_mm3']} mm³.")
     resultado={"envolvente_mm":total,"cuerpos":partes,"solidos":len(partes),"volumen_mm3":sum(p["volumen_mm3"] for p in partes)}
     if tipo=="organizador":
@@ -144,18 +152,23 @@ def aplicar(doc,tipo,v,historial,pila,orden):
     from .operaciones import AMPLIADAS, plan_local
     h=doc.Parametros
     doc.UndoMode=1
-    doc.openTransaction("Cotas3D · Regenerar "+tipo)
+    from .adaptador import ADOPTAR
+    doc.openTransaction(ADOPTAR if orden.get("herramienta")=="adoptar_hoja" else "Cotas3D · Regenerar "+tipo)
     try:
         antes=json.loads(h.ContratoCotas)
+        if tipo=="libre":
+            from . import libre
+            libre.podar(doc)
         rotas={o.Name for o in receta.rotas(doc)}
         cuerpos=receta.cuerpos(doc)
         ajenas=[o for body in cuerpos for o in receta.propias(doc,body)]
         # La receta solo se rehace si cambian sus operaciones y no solo sus cotas.
         # Los bloques creados por el banco 1.4.0 no tienen cuerpos: se regeneran solos al cambiar la hoja.
         if tipo=="libre":
-            from . import libre
             if orden.get("herramienta")!="adoptar_hoja":libre.actualizar_hoja(h,antes,v)
-            else:libre.ordenar_hoja(h,v)
+            else:
+                libre.ordenar_hoja(h,v);h.recompute()
+                libre.actualizar_hoja(h,libre.leer_hoja(h),v) # Lo que se ha borrado en el árbol sigue en la hoja.
             h.recompute()
             libre.actualizar(doc,antes,v,ajenas)
             libre.limpiar_hoja(h,v)

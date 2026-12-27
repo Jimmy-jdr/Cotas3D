@@ -65,7 +65,8 @@ def punta(doc,body):
         raise ValueError("La punta de «"+body.Label+"» está en «"+body.Tip.Label+"». Llévala a «"+ultima.Label+"».")
     paso=ultima
     while paso is not None:
-        if paso.Name not in nombres:
+        # En una «Pieza nueva» el alumno puede intercalar lo suyo donde quiera.
+        if paso.Name not in nombres and getattr(body,"PlantillaCotas3D","")!="libre":
             raise ValueError("«"+paso.Label+"» está en medio de las operaciones de Cotas3D. Muévela al final del árbol.")
         paso=paso.BaseFeature
     return ultima
@@ -137,14 +138,19 @@ def _solo_continua(op,objetivo):
     if any(objetivo.Name in expresion for _,expresion in op.ExpressionEngine):return False
     return not any(_apunta(getattr(op,p),objetivo) for p in op.PropertiesList if p!="BaseFeature" and "Link" in op.getTypeIdOfProperty(p))
 
-def rehacer(doc,body,borrar,construir):
-    """Sustituye operaciones de la receta y deja las propias al final, en su orden. Devuelve la operación final."""
+def comprobar_apoyos(doc,body,borrar):
+    """Avisa si algo del alumno necesita una operación que se va a borrar."""
     receta={o.Name for o in operaciones(doc,body)}|{body.Name}
     ajenas=propias(doc,body)
     for o in borrar:
         for dep in o.InList:
             if dep.Name in receta or (dep in ajenas and _solo_continua(dep,o)):continue
             raise ValueError("«"+dep.Label+"» se apoya en «"+o.Label+"», que hay que rehacer con estas medidas. Bórrala o apóyala en los planos del cuerpo y repite el cambio.")
+
+def rehacer(doc,body,borrar,construir):
+    """Sustituye operaciones de la receta y deja las propias al final, en su orden. Devuelve la operación final."""
+    ajenas=propias(doc,body)
+    comprobar_apoyos(doc,body,borrar)
     final=body.Tip
     for o in reversed(ajenas):body.removeObject(o)
     quitar={o.Name for o in borrar}

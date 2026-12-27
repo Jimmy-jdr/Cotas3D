@@ -124,13 +124,13 @@ def verificar(doc,pieza,v):
     for obj in receta.vigiladas(doc):
         if "Invalid" in obj.State:
             raise ValueError("Error al recalcular "+obj.Label)
-        if obj.TypeId=="Sketcher::SketchObject" and not obj.FullyConstrained:
+        if obj.TypeId=="Sketcher::SketchObject" and not obj.FullyConstrained and pieza!="libre":
             raise ValueError("Croquis sin definir por completo: "+obj.Label)
     if pieza=="libre":
         from . import libre
         shape=receta.forma(doc,doc.Cuerpo)
-        if shape.isNull() or not valida(shape) or len(shape.Solids)!=1:raise ValueError("El cuerpo debe contener un sólido válido.")
-        libre.verificar(shape,v)
+        if shape.isNull() or not valida(shape) or not shape.Solids:raise ValueError("El cuerpo debe contener un sólido válido.")
+        libre.cambios_de_forma(doc,v,shape)
         return shape.Volume
     if pieza in AMPLIADAS:
         medidas=[]
@@ -286,8 +286,8 @@ def valores_actuales(doc,pieza,recalcular=True):
     from .contrato import SCHEMA
     if recalcular:doc.recompute()
     if pieza=="libre":
-        from .libre import leer_hoja
-        return leer_hoja(doc.Parametros)
+        from .libre import leer_hoja,segun_arbol
+        return segun_arbol(doc,leer_hoja(doc.Parametros))
     reglas=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==pieza)["properties"]["values"]
     v={}
     for clave in reglas["required"]:

@@ -3,6 +3,7 @@
 Las cotas llegan sueltas y las de cada operación llevan su número: op3_d es el diámetro de la operación 3. En la hoja se
 llaman Op3Diametro. libre.json lo genera el build con las bases, las operaciones y los límites del Taller (js/libre.js);
 las reglas de validar() son las mismas y pruebas/pieza-nueva.py las compara."""
+import hashlib
 import json
 import math
 import re
@@ -438,7 +439,7 @@ def _hacer_operacion(body,v,n):
     return nombre+" · repetición"
 
 def construir_etapas(body,v,claves):
-    """Añade al final del cuerpo los pasos indicados. Devuelve la última operación."""
+    """Añade detrás de la punta del cuerpo los pasos indicados. Devuelve la última operación."""
     doc=body.Document
     for clave in claves:
         antes={o.Name for o in body.Group}
@@ -446,10 +447,11 @@ def construir_etapas(body,v,claves):
         doc.recompute()
         tip=body.Tip
         tip.Label=nombre
-        for o in body.Group:
-            if o.Name in antes:continue
+        nuevos=[o for o in body.Group if o.Name not in antes]
+        for o in nuevos:
             o.addProperty("App::PropertyString","EtapaCotas3D","Cotas3D");o.EtapaCotas3D=clave;o.setEditorMode("EtapaCotas3D",1)
         if tip.Shape.isNull() or "Invalid" in tip.State:raise ValueError("No se puede construir «"+nombre+"» con estas medidas.")
+        _anotar(doc,nuevos)
     return body.Tip
 
 def construir(doc,v):
@@ -460,36 +462,201 @@ def construir(doc,v):
     if App.GuiUp:
         for o in body.Group:o.ViewObject.Visibility=(o==body.Tip)
 
-def elegir_aristas(operaciones,v):
+# Árbol cambiado por el alumno --------------------------------------------------------------
+# De cada objeto que crea el banco se anotan su paso, su tipo y una firma de cómo está hecho, sin sus medidas. Así se
+# sabe qué ha borrado el alumno y qué ha cambiado, aunque la pieza se guarde y se abra otro día.
+DECIDEN=("Suppressed","Type","Midplane","Reversed","SideType","DepthType","DrillPoint","HoleCutType","Threaded","ThreadType","ThreadSize",
+         "Tapered","TaperAngle","TaperAngle2","UseCustomVector","Angle","Mode","MapMode")
+
+def _firma(o):
+    expresiones={str(k).lstrip("."):re.sub(r"\s+","",x) for k,x in o.ExpressionEngine}
+    datos=[sorted(expresiones.items()),[(p,str(getattr(o,p))) for p in DECIDEN if hasattr(o,p)]]
+    if o.TypeId=="Sketcher::SketchObject":
+        datos.append([(type(g).__name__,o.getConstruction(i)) for i,g in enumerate(o.Geometry)])
+        datos.append([(c.Type,c.First,c.FirstPos,c.Second,c.SecondPos,c.Third,c.ThirdPos,
+                       None if "Constraints[%d]"%i in expresiones else round(c.Value,6)) for i,c in enumerate(o.Constraints)])
+    if hasattr(o,"Profile"):datos.append(getattr((o.Profile or [None])[0],"Name",None))
+    if hasattr(o,"Originals"):datos.append([x.Name for x in o.Originals])
+    # Los nombres de las aristas cambian solos con las cotas; el número, solo si el alumno elige otras.
+    if o.TypeId in REDONDEAN:datos.append(len(o.Base[1]) if o.Base else 0)
+    return hashlib.sha256(json.dumps(datos,sort_keys=True).encode()).hexdigest()[:16]
+
+REDONDEAN=("PartDesign::Fillet","PartDesign::Chamfer")
+
+def _registro(doc):
+    return json.loads(getattr(doc.Parametros,"EtapasCotas","") or "{}")
+
+def _guardar(doc,registro):
+    hoja=doc.Parametros
+    if not hasattr(hoja,"EtapasCotas"):
+        hoja.addProperty("App::PropertyString","EtapasCotas","Cotas3D");hoja.setEditorMode("EtapasCotas",1)
+    hoja.EtapasCotas=json.dumps(registro)
+
+def _anotar(doc,objetos):
+    registro=_registro(doc)
+    registro.update({o.Name:[o.EtapaCotas3D,o.TypeId,_firma(o)] for o in objetos})
+    _guardar(doc,registro)
+
+def _es_operacion(tipo):return tipo.startswith("PartDesign::")
+
+def _borrados(doc):
+    """Lo que falta de cada paso: {paso: [(nombre, tipo)]}."""
+    vivos={o.Name for o in doc.Cuerpo.Group};faltan={}
+    for nombre,(clave,tipo,_) in _registro(doc).items():
+        if nombre not in vivos:faltan.setdefault(clave,[]).append((nombre,tipo))
+    return faltan
+
+def segun_arbol(doc,v):
+    """Cotas de la pieza sin lo que el alumno ha borrado del árbol de FreeCAD."""
+    faltan=_borrados(doc)
+    if "base" in faltan:raise ValueError("Has borrado la base de la pieza. Recupérala con Ctrl+Z.")
+    v=dict(v)
+    for clave,objetos in faltan.items():
+        if not clave.startswith("op"):
+            if clave in v:v[clave]="Sin borde"
+            continue
+        n=int(clave[2:])
+        if clave+"_type" not in v:continue
+        repeticion=[(nombre,tipo) for nombre,tipo in objetos if tipo in REPITEN]
+        if len(repeticion)<len(objetos):
+            v={k:x for k,x in v.items() if not k.startswith(clave+"_")}
+            continue
+        # Sin la repetición queda el primer agujero, en el sitio en el que está.
+        o=operacion(v,n);x,y=centros(v,o)[0]
+        v.update({clave+"_place":"Desde los bordes" if v["base"]=="Placa" else "Desde el centro",clave+"_x":round(x,6),clave+"_y":round(y,6)})
+        for eje,nombre in (("cols","PatronColumnas"),("rows","PatronFilas")):
+            if clave+"_"+eje in v and (o["place"]=="En círculo" or any(t=="PartDesign::MultiTransform" or q.startswith(nombre) for q,t in repeticion)):v[clave+"_"+eje]=1
+    return v
+
+REPITEN=("PartDesign::LinearPattern","PartDesign::PolarPattern","PartDesign::MultiTransform")
+
+def _cadena(body):
+    """Operaciones del cuerpo que se apoyan una en otra, en el orden del árbol."""
+    from . import receta
+    return receta._solidas(body.Group)
+
+def describir(antes,v):
+    """Cambios de la hoja y del árbol, para enseñarlos antes de adoptarlos."""
+    lineas=["Se quita "+titulo(antes,n)+"." for n in numeros(antes) if n not in numeros(v)]
+    texto=lambda x:x if isinstance(x,str) else num(x)
+    return "\n".join(lineas+[p["label"]+": "+texto(antes[k])+" → "+texto(v[k]) for k,p in parametros(v) if k in antes and antes[k]!=v[k]])
+
+def podar(doc):
+    """Olvida lo borrado por el alumno y vuelve a enlazar lo que se apoyaba en ello."""
+    from . import receta
+    if not _borrados(doc):return
+    body=doc.Cuerpo;vivos={o.Name for o in body.Group}
+    _guardar(doc,{k:x for k,x in _registro(doc).items() if k in vivos})
+    anotado=receta.registro(doc)
+    if anotado:
+        for a in anotado:a["operaciones"]=[x for x in a["operaciones"] if x in vivos]
+        doc.Parametros.OperacionesCotas=json.dumps(anotado)
+    _enlazar(body)
+
+def _enlazar(body):
+    cadena=_cadena(body)
+    for previa,o in zip(cadena,cadena[1:]):
+        if o.BaseFeature is None:o.BaseFeature=previa
+        if o.TypeId in REDONDEAN and hasattr(o,"EtapaCotas3D") and (not o.Base or o.Base[0]!=o.BaseFeature):
+            o.Base=(o.BaseFeature,list(o.Base[1]) if o.Base else [])
+    if body.Tip is None and cadena:body.Tip=cadena[-1]
+
+def alteradas(doc):
+    """Nombres de los pasos que el alumno ha cambiado por dentro en FreeCAD."""
+    registro=_registro(doc);claves=[]
+    for o in doc.Cuerpo.Group:
+        dato=registro.get(o.Name)
+        if dato and dato[0] not in claves and _firma(o)!=dato[2]:claves.append(dato[0])
+    return {c:nombre_paso(doc,c) for c in claves}
+
+def nombre_paso(doc,clave):
+    registro=_registro(doc)
+    return [o.Label for o in _cadena(doc.Cuerpo) if registro.get(o.Name,[None])[0]==clave][-1]
+
+def intercaladas(doc):
+    """Operaciones del alumno que están entre las de Cotas3D."""
+    registro=_registro(doc);cadena=_cadena(doc.Cuerpo)
+    ultima=max(i for i,o in enumerate(cadena) if o.Name in registro)
+    return [o for o in cadena[:ultima] if o.Name not in registro]
+
+def cambios_de_forma(doc,v,forma):
+    """Comprueba la pieza frente a sus cotas. Si no coincide porque el alumno la ha cambiado en el árbol, manda FreeCAD:
+    devuelve los nombres de lo que ha cambiado. Si no hay cambios suyos que lo expliquen, es un error."""
+    try:
+        verificar(forma,v)
+        return []
+    except ValueError:
+        cambios=list(alteradas(doc).values())
+        if not cambios and not intercaladas(doc):raise
+        return cambios
+
+def elegir_aristas(operaciones,v,alteradas=()):
     """Vuelve a elegir las aristas de los bordes por su posición, en el orden del árbol."""
     for op in operaciones:
-        if op.TypeId not in ("PartDesign::Fillet","PartDesign::Chamfer"):continue
+        if op.TypeId not in REDONDEAN or not hasattr(op,"EtapaCotas3D") or op.EtapaCotas3D in alteradas:continue
         previa=op.Base[0]
         if previa.Shape.isNull():continue
         buenas=aristas(previa.Shape,op.EtapaCotas3D,v["height"])
         if list(op.Base[1])!=buenas or "Invalid" in op.State:
             op.Base=(previa,buenas);op.recompute()
+            _anotar(op.Document,[op])
 
 def actualizar(doc,antes,v,ajenas):
-    """Lleva el cuerpo a las cotas nuevas: rehace solo desde el primer paso que cambia de forma."""
+    """Lleva el cuerpo a las cotas nuevas. Rehace solo los pasos que cambian de forma y deja los demás como están."""
     from . import receta
     from .modelo import App
-    body=receta.cuerpos(doc)[0];viejas,nuevas=etapas(antes),etapas(v)
-    iguales=0
-    for a,b in zip(viejas.items(),nuevas.items()):
-        if a!=b:break
-        iguales+=1
-    quedan=list(nuevas)[:iguales]
-    if len(viejas)==len(nuevas)==iguales:
-        doc.recompute();elegir_aristas(receta.operaciones(doc,body),v);doc.recompute()
+    body=doc.Cuerpo;viejas,nuevas=etapas(antes),etapas(v)
+    enteros={dato[0] for dato in _registro(doc).values()}-set(_borrados(doc))
+    cambian=[k for k in viejas if k in enteros and viejas[k]!=nuevas.get(k)]
+    suyas=alteradas(doc)
+    if "base" in cambian:cambian=[k for k in viejas if k in enteros] # Con otra base cambian todas las posiciones.
+    for k in cambian:
+        if k in suyas and (k in nuevas or "base" in cambian):
+            raise ValueError("«"+suyas[k]+"» tiene cambios hechos en FreeCAD y habría que rehacer ese paso. Bórralo en el árbol de FreeCAD o deja sus opciones como estaban.")
+    faltan=[k for k in nuevas if k in cambian or k not in enteros]
+    if not cambian and not faltan:
+        doc.recompute();elegir_aristas(body.Group,v,suyas);doc.recompute()
         return
-    borrar=[o for o in receta.operaciones(doc,body) if o.EtapaCotas3D not in quedan]
-    def seguir():
-        elegir_aristas(body.Group,v);doc.recompute() # receta.rehacer ya ha apartado las operaciones del alumno.
-        return construir_etapas(body,v,list(nuevas)[iguales:]) if len(nuevas)>iguales else body.Tip
-    receta.rehacer(doc,body,borrar,seguir)
+    borrar=[o for o in body.Group if getattr(o,"EtapaCotas3D",None) in cambian]
+    if "base" in cambian:
+        receta.rehacer(doc,body,borrar,lambda:construir_etapas(body,v,list(nuevas)))
+    else:
+        receta.comprobar_apoyos(doc,body,borrar)
+        final=body.Tip if body.Tip in ajenas else None
+        for o in [o for o in reversed(body.Group) if o in borrar]:_quitar(body,o)
+        # Lo que queda debe estar bien antes de construir encima: los bordes eligen sus aristas en la forma nueva.
+        doc.recompute();elegir_aristas(body.Group,v,suyas);doc.recompute()
+        orden=list(nuevas)
+        for k in faltan:
+            anteriores=orden[:orden.index(k)]
+            body.Tip=[o for o in _cadena(body) if getattr(o,"EtapaCotas3D",None) in anteriores][-1]
+            construir_etapas(body,v,[k])
+            _reenganchar(body)
+            if not k.startswith("op"):doc.recompute();elegir_aristas(body.Group,v,suyas)
+        body.Tip=final or _cadena(body)[-1]
+        doc.recompute();elegir_aristas(body.Group,v,suyas)
+    vivos={o.Name for o in body.Group}
+    _guardar(doc,{k:x for k,x in _registro(doc).items() if k in vivos})
     receta.registrar(doc,ajenas)
     doc.recompute()
     if App.GuiUp:
         for o in body.Group:
             if o not in ajenas or o.isDerivedFrom("PartDesign::Feature"):o.ViewObject.Visibility=(o==body.Tip)
+
+def _quitar(body,o):
+    """Borra un objeto y apoya en la operación anterior lo que se apoyaba en él."""
+    if _es_operacion(o.TypeId):
+        previa=getattr(o,"BaseFeature",None)
+        for q in body.Group:
+            if q is o or getattr(q,"BaseFeature",None)!=o:continue
+            if q.TypeId in REDONDEAN and q.Base and q.Base[0]==o:q.Base=(previa,list(q.Base[1]))
+            q.BaseFeature=previa
+    body.removeObject(o)
+    body.Document.removeObject(o.Name)
+
+def _reenganchar(body):
+    """Tras intercalar un paso, los bordes siguientes redondean la forma nueva."""
+    cadena=_cadena(body)
+    for previa,o in zip(cadena,cadena[1:]):
+        if o.BaseFeature!=previa:o.BaseFeature=previa
+        if o.TypeId in REDONDEAN and hasattr(o,"EtapaCotas3D") and o.Base and o.Base[0]!=previa:o.Base=(previa,list(o.Base[1]))

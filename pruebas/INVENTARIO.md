@@ -84,7 +84,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (16)
+## Necesita FreeCAD (se indica con --freecad) (17)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -104,6 +104,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 | `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 65 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
 | `pruebas/pieza-nueva-uso.py` | «Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON. |  |
+| `pruebas/pieza-nueva-arbol.py` | «Pieza nueva» cambiada en el árbol: borrar, suprimir, editar croquis, intercalar operaciones y exportar para imprimir. |  |
 
 ## Solo en Windows (2)
 

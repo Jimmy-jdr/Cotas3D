@@ -98,7 +98,8 @@ with tempfile.TemporaryDirectory() as carpeta:
     # Ctrl+Z de FreeCAD, guardar, cerrar, reabrir y seguir.
     b.enviar({**nuevo, "width": 60}); doc.undo(); doc.recompute()
     assert json.loads(h.ContratoCotas) == libre.validar(nuevo), "Ctrl+Z no devuelve la pieza"
-    b.rev = int(h.RevisionCotas); sana(doc)
+    antes = b.rev; b.rev = b.s.contrato({"protocolo": "1.0", "cad": "freecad", "pieza_id": b.id, "accion": "leer"})["revision"]; sana(doc)
+    assert b.rev > antes, "Taller no hace caso de una revisión anterior a la suya"
     g = b.orden("guardar"); assert "error" not in g, g
     App.closeDocument(doc.Name); App.openDocument(g["archivo"]); doc = b.doc; h = doc.Parametros
     e = b.enviar({**nuevo, "width": 60, **op(3, "Taladro", d=3, place="Desde los bordes", x=15, y=45)})

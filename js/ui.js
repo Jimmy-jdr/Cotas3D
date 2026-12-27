@@ -161,7 +161,9 @@ function renderForm(){compRender();const t=tCurrent();$("guide5").hidden=t.level
  if(state.plate==="Personalizada")["Ancho X","Fondo Y","Altura Z"].forEach((label,i)=>field($("settings"),{id:"bed"+i,label:label+" (mm)",min:10,max:1000,step:1},state.bed[i],(s,v)=>s.bed[i]=v));
  $("undo").disabled=!previous.length;$("redo").disabled=!future.length;
 }
+let avisarFreeCAD;
 function buttons(){
+ avisarFreeCAD?.(state.pieza_id);
  const blocked=Boolean(candidate)||componentPending||!valid;
  $("piezaCompartida").textContent=state.pieza_id?"Pieza compartida · "+state.pieza_id:"";
  $("recuperarCAD").hidden=!state.pieza_id;
@@ -262,7 +264,7 @@ iniciarActualizacion(P.version,()=>{
     currentPage==="Calidad"||currentPage==="Cálculos"||currentPage==="Plano"||$("resultadoFreeCAD").textContent==="Esperando a FreeCAD…")return false;
  try{sessionStorage.setItem(returnKey,JSON.stringify({design:state,page:currentPage}));return true;}catch{return false;}
 });
-iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
+const conexion=iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera a que el sólido sea válido.");return writeDesign(state);},buttons,{
  step,actual(){return state;},
  identificar(){
    if(!state.pieza_id){state.pieza_id=crypto.randomUUID();state.cad="freecad";guardarVinculo();}
@@ -280,4 +282,5 @@ iniciarConexion(()=>{if(!valid||candidate||componentPending) throw Error("Espera
    state=nuevo;guardarVinculo();return true;
  }
 });
+avisarFreeCAD=conexion.avisar;avisarFreeCAD(state.pieza_id);
 function guardarVinculo(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}buttons();}

@@ -123,6 +123,7 @@ const PRUEBAS = [
   ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
   ["pruebas/pieza-nueva.py", "freecad", "«Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 65 construidos y cambiados con el mismo volumen.", "Necesita Node.js 22 para la referencia."],
   ["pruebas/pieza-nueva-uso.py", "freecad", "«Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON."],
+  ["pruebas/pieza-nueva-arbol.py", "freecad", "«Pieza nueva» cambiada en el árbol: borrar, suprimir, editar croquis, intercalar operaciones y exportar para imprimir."],
   // --- Solo Windows ---
   ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],
   ["pruebas/permisos-windows-140.py", "windows", "Permisos (DACL) privados de las carpetas y claves en disco."],
