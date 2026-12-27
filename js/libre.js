@@ -103,14 +103,15 @@ export function anadir(v,tipo,ultimo=0){
  const n=Math.max(ultimo,0,...numeros(v))+1;
  const nuevo=completar({...v,[clave(n,"type")]:tipo});
  // Entra centrada y con un tamaño que quepa en la cara.
- const util=(v.base==="Placa"?Math.min(v.length,v.width):v.outer*.7)-2*bordeSuperior(v)-2;
+ const util=(v.base==="Placa"?Math.min(v.length,v.width):v.outer*.7)-2*retranqueo(v)-2;
  const corta=(k,max)=>{nuevo[clave(n,k)]=Math.max(CATALOGO.operaciones[tipo].find(p=>p.id===k).min,Math.min(nuevo[clave(n,k)],max<10?Math.floor(max*10)/10:Math.floor(max)))};
  if(tipo==="Taladro"){corta("d",util*.6);corta("sink",util*.8)}else{corta("w",util*.8);corta("l",util*.5)}
  if(tipo==="Rejilla"){corta("opening",util*.2);corta("bar",util*.2)}
  if(tipo!=="Rejilla")corta("depth",v.height/2);
  return {values:nuevo,n};
 }
-const bordeSuperior=v=>v.top==="Sin borde"?0:v.topR;
+// Lo que se mete hacia dentro el contorno que atraviesa una operación. La inferior solo cuenta si llega hasta ella.
+const retranqueo=(v,o={})=>Math.max(v.top==="Sin borde"?0:v.topR,v.bottom==="Sin borde"||o.end==="Ciego"&&o.depth<=v.height-v.bottomR?0:v.bottomR);
 export function centros(v,o){
  const placa=v.base==="Placa",cx=placa?v.length/2:0,cy=placa?v.width/2:0;
  if(o.place==="En las esquinas"){const m=o.margin,x=v.length-m,y=v.width-m;return [[m,m],[x,m],[x,y],[m,y]]}
@@ -131,9 +132,8 @@ export function aberturas(o){
  else{const n=tramos(o.l);for(let j=0;j<n;j++)lista.push({x:0,y:eje(j,n),w:o.w,l:o.opening})}
  return lista;
 }
-// Distancia de un punto al contorno de la cara superior, positiva por dentro. El contorno es convexo.
-export function holgura(v,x,y){
- const e=bordeSuperior(v);
+// Distancia de un punto al contorno de la cara, metido «e» hacia dentro; positiva por dentro. El contorno es convexo.
+function holgura(v,e,x,y){
  if(v.base==="Cilindro")return v.outer/2-e-Math.hypot(x,y);
  const a=v.length/2-Math.abs(x-v.length/2),b=v.width/2-Math.abs(y-v.width/2);
  let d=Math.min(a,b);
@@ -145,8 +145,8 @@ export function holgura(v,x,y){
 export function siluetas(v,o){
  return centros(v,o).map(([x,y])=>o.type==="Taladro"?{x,y,r:(o.seat==="Avellanado"?Math.max(o.sink,o.d):o.d)/2}:{x,y,w:o.w,l:o.l});
 }
-const margenDe=(v,s)=>s.r!==undefined?holgura(v,s.x,s.y)-s.r:
- Math.min(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>holgura(v,s.x+a*s.w/2,s.y+b*s.l/2)));
+const margenDe=(v,o,s)=>{const e=retranqueo(v,o);return s.r!==undefined?holgura(v,e,s.x,s.y)-s.r:
+ Math.min(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>holgura(v,e,s.x+a*s.w/2,s.y+b*s.l/2)))};
 export const cuantos=o=>o.type==="Rejilla"?aberturas(o).length:o.place==="En las esquinas"?4:o.place==="En círculo"?o.count:o.cols*o.rows;
 export function validarLibre(v){
  const {pared,maxOperaciones,maxAgujeros}=CATALOGO,placa=v.base==="Placa",lista=numeros(v);
@@ -157,7 +157,11 @@ export function validarLibre(v){
  for(const [k,nombre] of [["top","Borde superior"],["bottom","Borde inferior"]]){
   tope(k,nombre,Math.min(menor/2-pared,v.height-pared),lados+" height");
   // Un borde mayor que la esquina vecina se quedaría sin sitio al rodearla.
-  if(con(k)&&con("corner")&&v[k+"R"]>v.cornerR+1e-9)errorCota(k+"R cornerR",nombre+": "+num(v[k+"R"])+" mm no cabe. Con esquinas de "+num(v.cornerR)+" mm, el máximo es "+num(v.cornerR)+" mm.");
+  if(con(k)&&con("corner")){
+   // Con esquinas en chaflán, el lado recto se acorta al meter el borde y no puede desaparecer.
+   const cabe=v.corner==="Chaflán"?Math.min(v.cornerR,Math.floor((menor-2*v.cornerR-.1)/.8285*10+1e-6)/10):v.cornerR;
+   if(v[k+"R"]>cabe+1e-9)errorCota(k+"R cornerR",nombre+": "+num(v[k+"R"])+" mm no cabe. Con esquinas de "+num(v.cornerR)+" mm, el máximo es "+num(cabe)+" mm.");
+  }
  }
  if(talla("top")+talla("bottom")>v.height-pared+1e-9)errorCota("topR bottomR height","Los bordes superior e inferior suman "+num(talla("top")+talla("bottom"))+" mm. Deben dejar al menos "+num(pared)+" mm de los "+num(v.height)+" mm de altura.");
  if(lista.length>maxOperaciones)errorCota("base","La pieza admite "+maxOperaciones+" operaciones y tiene "+lista.length+".");
@@ -168,7 +172,7 @@ export function validarLibre(v){
   if(o.seat==="Avellanado"){
    if(o.sink<=o.d)falla("sink d","El avellanado de "+num(o.sink)+" mm debe ser mayor que el taladro de "+num(o.d)+" mm.");
    const fondo=o.end==="Ciego"?o.depth:v.height;
-   if((o.sink-o.d)/2>=fondo)falla("sink d depth =height","El avellanado llega a "+num((o.sink-o.d)/2)+" mm de profundidad y debe quedar por encima de "+num(fondo)+" mm.");
+   if((o.sink-o.d)/2>=fondo-1e-6)falla("sink d depth =height","El avellanado llega a "+num((o.sink-o.d)/2)+" mm de profundidad y debe quedar por encima de "+num(fondo)+" mm.");
   }
   if(o.type==="Rejilla"){
    const corto=o.mesh==="Agujeros"?Math.min(o.w,o.l):o.dir==="A lo largo de Y"?o.w:o.l;
@@ -176,15 +180,18 @@ export function validarLibre(v){
   }else if(o.place==="En círculo"){
    const cuerda=o.pcd*Math.sin(Math.PI/o.count),ancho=2*siluetas(v,o)[0].r;
    if(cuerda<ancho+pared)falla("pcd count d","Los taladros se tocan: hay "+num(Number(cuerda.toFixed(2)))+" mm entre centros y hacen falta "+num(ancho+pared)+" mm.");
-  }else if(o.place!=="En las esquinas"){
+  }else if(o.place==="En las esquinas"){
+   const s=siluetas(v,o)[0],ancho=s.r?2*s.r:s.w,alto=s.r?2*s.r:s.l;
+   if(Math.min(v.length-2*o.margin-ancho,v.width-2*o.margin-alto)<pared-1e-9)falla("margin =length =width","Los de las esquinas se tocan. Reduce el margen.");
+  }else{
    const s=siluetas(v,o)[0],ancho=s.r?2*s.r:s.w,alto=s.r?2*s.r:s.l;
    if(o.cols>1&&o.px<ancho+pared-1e-9)falla("px cols","El paso X debe ser de al menos "+num(ancho+pared)+" mm para que no se toquen.");
    if(o.rows>1&&o.py<alto+pared-1e-9)falla("py rows","El paso Y debe ser de al menos "+num(alto+pared)+" mm para que no se toquen.");
   }
-  const falta=Math.min(...siluetas(v,o).map(s=>margenDe(v,s)));
+  const falta=Math.min(...siluetas(v,o).map(s=>margenDe(v,o,s)));
   if(falta<pared-1e-9){
    const campos=o.place==="En las esquinas"?"margin":o.place==="En círculo"?"pcd":o.place==="Centrado"?(o.type==="Taladro"?"d":"w l"):"x y";
-   falla(campos+" "+lados.split(" ").map(k=>"="+k).join(" "),"No cabe en la cara superior: debe quedar a "+num(pared)+" mm o más del borde.");
+   falla(campos+" "+lados.split(" ").map(k=>"="+k).join(" "),"No cabe en la cara: debe quedar a "+num(pared)+" mm o más del borde.");
   }
   total+=cuantos(o);
   if(total>maxAgujeros)falla("cols rows count opening bar","La pieza admite "+maxAgujeros+" agujeros en total y con esta operación suma "+total+".");
@@ -200,7 +207,7 @@ export function avisosLibre(v,boquilla){
  const fina=d=>d>1e-6&&d<limite-1e-9;
  lista.forEach(({n,o},i)=>{
   const mias=siluetas(v,o);
-  if(fina(Math.min(...mias.map(s=>margenDe(v,s)))))avisos.push(titulo(v,n)+": queda una pared fina hasta el borde.");
+  if(fina(Math.min(...mias.map(s=>margenDe(v,o,s)))))avisos.push(titulo(v,n)+": queda una pared fina hasta el borde.");
   if(o.type==="Rejilla"&&fina(o.bar))avisos.push(titulo(v,n)+": la separación es menor que dos pasadas de boquilla.");
   if(o.type!=="Rejilla"&&mias.length>1&&fina(separacion(mias[0],mias[1])))avisos.push(titulo(v,n)+": queda una pared fina entre sus agujeros.");
   for(const otra of lista.slice(i+1))if(siluetas(v,otra.o).some(b=>mias.some(a=>fina(separacion(a,b)))))

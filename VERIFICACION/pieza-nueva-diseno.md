@@ -1,6 +1,6 @@
 # «Pieza nueva»: diseño
 
-27 de diciembre de 2026. **Pendiente de aprobar.** No hay nada programado todavía.
+27 de diciembre de 2026. **Aprobado.** Etapa 1 hecha en la rama `pieza-nueva`, sin publicar.
 
 ## Para qué
 
@@ -57,7 +57,7 @@ Pieza nueva
 - **La pieza debe quedar en un solo sólido.** Dos huecos pueden cruzarse mientras no la partan.
 - **Un cambio que no se puede construir no se aplica.** Se conserva la última pieza buena y el aviso nombra la operación y su límite: «Redondeo de las esquinas: 6 mm no cabe; el máximo es 5 mm».
 - **Aviso sin bloqueo** cuando quede una pared más fina que dos boquillas.
-- **Máximo de 20 operaciones** y de 300 agujeros en total. Se ajustará al medir tiempos en un móvil.
+- **Máximo de 20 operaciones** y de 200 agujeros en total. Con más, dibujar la vista tardaba varios segundos.
 
 ## Formas de hacerlo que he considerado
 
@@ -77,7 +77,7 @@ Pruebas desechables, sin tocar la app, en FreeCAD 26.3 y 1.1.3:
 
 ## Para quien lo programe
 
-- **Formato.** `id: "libre"`, con `values` vacío y un campo nuevo `pieza: {base, bordes, operaciones}`. Se mantienen `schema: 1` y el límite de 100 kB. El banco anterior lo rechaza con su aviso de plantilla no admitida, sin dañar nada. Las expresiones no viajan en el archivo: solo números, opciones y textos.
+- **Formato.** `id: "libre"`, con todas las cotas en `values`, como las plantillas: `base`, `length`, `top`, `topR`… y, por operación, `op3_type`, `op3_d`… Así sirven sin cambios la hoja, los enlaces, el historial y la comparación con FreeCAD. Se mantienen `schema: 1` y el límite de 100 kB. El banco anterior lo rechaza con su aviso de plantilla no admitida, sin dañar nada. Las expresiones no viajan en el archivo: solo números, opciones y textos.
 - **Número fijo por operación.** Cada operación lleva un `n` que no se reutiliza. De él salen los nombres de la hoja (`Op3Diametro`), para que quitar o mover otra no los cambie.
 - **Taller.** Un módulo propio valida y construye la lista. Las 19 plantillas siguen en `templates.js` y `cad.js`; hay que revisar los sitios que suponen `t.params` (formulario, enlaces, `cadInput`, ficha, retos).
 - **Banco.** `operaciones.py` y `secciones.py` ya convierten una lista en operaciones con expresiones de la hoja: la pieza nueva produce esa misma lista. Faltan los bordes y la rejilla, que será un perfil calculado de `perfiles.py`, una sola operación.
@@ -92,3 +92,14 @@ Pruebas desechables, sin tocar la app, en FreeCAD 26.3 y 1.1.3:
 3. **Claude:** crear y cambiar estas piezas hablando.
 
 Cada etapa termina con sus pruebas pasadas. Todo se hace en la rama `pieza-nueva`. Se publica una sola vez, al acabar la tercera, para que en el aula haya que actualizar los ordenadores una única vez.
+
+## Resultado de la etapa 1
+
+- **Archivos.** Taller: `js/libre.js` (cotas y reglas), `js/libre-cad.js` (sólido) y `js/libre-ui.js` (panel). Banco: `cotas3d_fc/libre.py`, con los límites en `libre.json`, que genera el build a partir de `js/libre.js`.
+- **Mismas reglas.** El banco acepta y rechaza lo mismo que el Taller, con los mismos avisos. `pruebas/pieza-nueva.py` lo compara con diseños al azar y exige que salgan todas las colocaciones y opciones.
+- **Bordes.** Se añade un límite: con esquinas en chaflán, el borde superior o inferior no puede comerse el lado recto.
+- **Ranuras.** `sketchRoundedRectangle` da un contorno erróneo si el radio es medio lado. El Taller las dibuja con rectas y arcos.
+- **Hoja.** FreeCAD guarda «-5 mm» tecleado como texto. El banco lo entiende y lo devuelve a longitud al adoptar la hoja.
+- **Cambios.** Si solo cambian cotas, el banco recalcula. Si cambia una opción o la lista, rehace desde el primer paso distinto y deja lo del alumno al final.
+- **Tiempos en FreeCAD.** Una pieza normal, de 1 a 3 s. La más cargada, con 20 operaciones, unos 8 s en 26.3 y 12 s en 1.1.3.
+- **Claude.** Por ahora solo mide estas piezas; cambiarlas llega en la etapa 3.

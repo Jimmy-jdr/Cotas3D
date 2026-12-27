@@ -40,7 +40,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  assert.equal(await p.locator("#f-op1_x").count(),0);assert.equal(await p.locator("#f-op1_margin").count(),1);
  // Una cota que no cabe avisa en su campo y no toca la pieza.
  await p.locator("#f-op1_margin").fill("2");
- assert.match(await p.locator("#error-op1_margin").textContent(),/^Taladro 1\. No cabe en la cara superior/);
+ assert.match(await p.locator("#error-op1_margin").textContent(),/^Taladro 1\. No cabe en la cara/);
  assert.equal((await diseño()).values.op1_margin,8);await foto("2-aviso");
  await poner("op1_margin",9);assert.equal((await diseño()).values.op1_margin,9);
  await p.getByRole("button",{name:"Añadir rejilla"}).click();await ver("80 × 50 × 5 mm");

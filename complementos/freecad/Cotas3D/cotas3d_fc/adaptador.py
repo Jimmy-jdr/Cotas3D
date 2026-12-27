@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import FreeCAD as App
 import Part
-from cotas3d_catalogo import CAMPOS, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
+from cotas3d_catalogo import CAMPOS, EDITABLES, PLANTILLAS_EDITABLES, PROTOCOLO, ErrorOrden, respuesta, validar
 from . import modelo, receta
 from .orientaciones import ficha
 from cotas3d_catalogo import campos_creacion
@@ -254,7 +254,7 @@ class Adaptador:
         tipo=getattr(h,"PlantillaContrato","placa")
         # Simular y describir no leen el CAD: el cambio manual se adopta en la siguiente orden que sí lo usa.
         if getattr(h,"TipoCotas","")!="solido_step" and n not in ("simular_cambio","describir_parametros"):adoptar_automaticamente(doc)
-        if tipo in PLANTILLAS_EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
+        if tipo in EDITABLES and tipo!="placa" and getattr(h,"TipoCotas","")!="solido_step":
             from .parametricas import ejecutar
             return ejecutar(self,n,a,doc,tipo)
         if getattr(h,"TipoCotas",None)=="solido_step":

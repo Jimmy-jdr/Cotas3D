@@ -20,6 +20,9 @@ def describir(tipo):
     return datos
 
 def comprobar(tipo,v):
+    if tipo=="libre":
+        try:return validar_cotas(tipo,v)
+        except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
     for k,r in reglas(tipo).items():
         x=v[k]
         if r.get("type") in ("number","integer"):
@@ -35,6 +38,9 @@ def comprobar(tipo,v):
     except ValueError as exc:raise ErrorOrden("regla_incumplida",str(exc))
 
 def previsto(tipo,v):
+    if tipo=="libre":
+        from . import libre
+        return libre.prevision(v)
     if tipo in NATIVAS:
         from .operaciones import prevision
         return prevision(tipo,v)
@@ -87,7 +93,7 @@ def medir(doc,tipo,v):
         if any(abs(a-b)>.01 for a,b in zip(real,pred)):
             raise ErrorOrden("regeneracion_fallida",f"El B-rep mide {real} y se esperaba {pred} mm.")
     volumen=sum(p["volumen_mm3"] for p in partes)
-    if tipo in NATIVAS and abs(volumen-esperado["volumen_mm3"])>max(.01,esperado["volumen_mm3"]*1e-5):
+    if (tipo in NATIVAS or tipo=="libre") and abs(volumen-esperado["volumen_mm3"])>max(.01,esperado["volumen_mm3"]*1e-5):
         raise ErrorOrden("regeneracion_fallida",f"El B-rep tiene {volumen} mm³ y se esperaban {esperado['volumen_mm3']} mm³.")
     resultado={"envolvente_mm":total,"cuerpos":partes,"solidos":len(partes),"volumen_mm3":sum(p["volumen_mm3"] for p in partes)}
     if tipo=="organizador":
@@ -146,11 +152,19 @@ def aplicar(doc,tipo,v,historial,pila,orden):
         ajenas=[o for body in cuerpos for o in receta.propias(doc,body)]
         # La receta solo se rehace si cambian sus operaciones y no solo sus cotas.
         # Los bloques creados por el banco 1.4.0 no tienen cuerpos: se regeneran solos al cambiar la hoja.
-        if tipo in AMPLIADAS and cuerpos:
+        if tipo=="libre":
+            from . import libre
+            if orden.get("herramienta")!="adoptar_hoja":libre.actualizar_hoja(h,antes,v)
+            else:libre.ordenar_hoja(h,v)
+            h.recompute()
+            libre.actualizar(doc,antes,v,ajenas)
+            libre.limpiar_hoja(h,v)
+            rehacer=False
+        elif tipo in AMPLIADAS and cuerpos:
             partes=lambda x:[(nombre,firma(ops,x),origen) for nombre,ops,origen in plan_local(tipo,x)]
             rehacer=partes(antes)!=partes(v)
         else:rehacer=tipo=="organizador" and (not ajenas or compartimentos(antes)!=compartimentos(v))
-        for k,x in v.items():
+        for k,x in v.items() if tipo!="libre" else ():
             if x==antes[k] or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
             unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k=="angle" else " mm")
@@ -187,24 +201,31 @@ def ejecutar(motor,n,a,doc,tipo):
     from . import modelo
     h=doc.Parametros;ident=a["pieza_id"];revision=int(h.RevisionCotas)
     v=json.loads(h.ContratoCotas)
-    campos=PLANTILLAS_EDITABLES[tipo]
+    campos=PLANTILLAS_EDITABLES[tipo] if tipo!="libre" else {k:k for k in v}
     base={"pieza_id":ident,"revision":revision,"plantilla":tipo,"modo_aula":motor.modo}
     if n=="describir_parametros":
+        if tipo=="libre":
+            from . import libre
+            return {**base,"parametros":{k:{**p,"celda":libre.alias(k)} for k,p in libre.parametros(v)}}
         from .orientaciones import ficha
         return {**base,"parametros":describir(tipo),**ficha(tipo)}
     if n!="simular_cambio" and modelo.valores_actuales(doc,tipo)!=v:raise ErrorOrden("datos_incoherentes","La hoja ha cambiado fuera del contrato. Usa Adoptar cambios de la hoja en FreeCAD.")
     if n=="simular_cambio":
         cambios=a["cambios"];sup=a.get("supuestos",{})
         if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica qué cota quieres cambiar.")
+        # Una pieza nueva se cambia entera: así también se añaden y se quitan operaciones.
+        if tipo=="libre":
+            if set(cambios)!={"pieza"}:raise ErrorOrden("no_admitido","Una «Pieza nueva» se cambia desde Taller o en la hoja Parametros de FreeCAD. Aquí se puede medir.")
+            campos={"pieza":"pieza"}
         if set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
             raise ErrorOrden("datos_incoherentes","Consulta describir_parametros y revisa los supuestos.")
         if sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
-        nuevo=comprobar(tipo,{**v,**{campos[k]:x for k,x in cambios.items()}})
+        nuevo=comprobar(tipo,cambios["pieza"] if tipo=="libre" else {**v,**{campos[k]:x for k,x in cambios.items()}})
         sid=str(uuid.uuid4())
         if len(motor.simulaciones)>=256:del motor.simulaciones[next(iter(motor.simulaciones))]
         motor.simulaciones[sid]=(ident,revision,v,nuevo,motor.modo)
         return {**base,"simulacion_id":sid,"previsto":previsto(tipo,nuevo),"supuestos":sup,
-                "parametros":{k:nuevo[key] for k,key in campos.items()}}
+                "parametros":nuevo if tipo=="libre" else {k:nuevo[key] for k,key in campos.items()}}
     if n in ("aplicar_cambio","deshacer"):
         pila=json.loads(h.DeshacerCotas)
         if n=="aplicar_cambio":
@@ -223,4 +244,4 @@ def ejecutar(motor,n,a,doc,tipo):
         if n=="guardar":
             motor.guardar(doc,ident)
             base["archivo"]=doc.FileName
-    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":{k:v[key] for k,key in campos.items()},"medidas":medidas}
+    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":dict(v) if tipo=="libre" else {k:v[key] for k,key in campos.items()},"medidas":medidas}

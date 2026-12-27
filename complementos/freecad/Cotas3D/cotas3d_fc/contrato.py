@@ -13,7 +13,7 @@ PARAM = {'length':'Largo', 'width':'Ancho', 'height':'Altura', 'outer':'Diametro
 
 PARAM.update({'boardL': 'LongitudPCB', 'boardW': 'AnchoPCB', 'boardH': 'AlturaPCB', 'sensorL': 'LargoSensor', 'sensorW': 'AnchoSensor', 'sensorH': 'AlturaSensor', 'air': 'CamaraAire', 'usbW': 'AnchoUSB', 'usbH': 'AltoUSB', 'usbZ': 'NivelUSB', 'usbY': 'DescentroUSB', 'glandD': 'DiametroPasacables', 'opening': 'Abertura', 'pilotD': 'PilotoInserto', 'pilotL': 'ProfundidadInserto', 'pass': 'PasoHilos'})
 
-NOMBRES.update(llavero="Llavero",calibre="Galga de holguras")
+NOMBRES.update(llavero="Llavero",calibre="Galga de holguras",libre="Pieza nueva")
 PARAM.update(font="TamanoLetra",depth="ProfundidadTexto")
 
 def numero(v):
@@ -65,6 +65,9 @@ def leer(path):
     return pieza,valores
 
 def validar_cotas(pieza,v):
+    if pieza=='libre':
+        from .libre import validar
+        return validar(v)
     reglas=next(r for r in SCHEMA['oneOf'] if r['properties']['id']['const']==pieza)['properties']['values']
     if not isinstance(v,dict): raise ValueError('Faltan las cotas de la pieza.')
     for k,rule in reglas['properties'].items():

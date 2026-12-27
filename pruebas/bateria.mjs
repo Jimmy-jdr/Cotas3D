@@ -47,6 +47,8 @@ const PRUEBAS = [
   ["pruebas/fase-b-enlaces.mjs", "base", "19 altas simuladas en el banco abren en el Taller con UUID y revisión."],
   ["pruebas/llavero-web.mjs", "base", "Llavero con todos los caracteres admitidos en el Taller, en Chromium.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/cabecera-movil.mjs", "base", "Cabecera y menú del Taller en móvil: dos filas, sin desbordar, en siete anchos.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/libre-reglas.mjs", "base", "«Pieza nueva»: reglas, avisos, operaciones y volumen exacto de las ranuras."],
+  ["pruebas/pieza-nueva-web.mjs", "base", "«Pieza nueva» en el Taller, en ordenador y iPhone 13 emulado: crear, añadir, editar, quitar, compartir y exportar.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/movil-web.mjs", "base", "Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión.", "Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real."],
   ["pruebas/sin-conexion.mjs", "base", "Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché."],
   ["pruebas/taller-actualizacion.mjs", "base", "Aviso y recarga única de la PWA al publicar una versión."],
@@ -119,6 +121,8 @@ const PRUEBAS = [
   ["pruebas/letras-taller.py", "freecad", "El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente.", "Necesita Node.js 22 para la referencia."],
   ["pruebas/fase2-piloto.py", "freecad", "Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0.", "Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida."],
   ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
+  ["pruebas/pieza-nueva.py", "freecad", "«Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 65 construidos y cambiados con el mismo volumen.", "Necesita Node.js 22 para la referencia."],
+  ["pruebas/pieza-nueva-uso.py", "freecad", "«Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON."],
   // --- Solo Windows ---
   ["pruebas/fase-a-configurar-windows.py", "windows", "Lanzador Configurar-Claude-Windows.cmd con py y con python.", "Necesita py y python en carpetas distintas."],
   ["pruebas/permisos-windows-140.py", "windows", "Permisos (DACL) privados de las carpetas y claves en disco."],
@@ -130,6 +134,7 @@ const PRUEBAS = [
   ["pruebas/instalacion-windows.py", "manual", "Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial.", "La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml)."],
   // --- Auxiliares ---
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
+  ["pruebas/pieza-nueva-casos.mjs", "auxiliar", "Diseños al azar de «Pieza nueva» que consume pieza-nueva.py."],
   ["pruebas/motor-aislado.mjs", "auxiliar", "Construye diseños con un motor concreto para las comparaciones entre ediciones."],
   ["pruebas/fase-a-extremos.mjs", "auxiliar", "Medidas OCCT que consume fase-a-verificar.py."],
   ["pruebas/plan-cad.py", "auxiliar", "Plan geométrico que consume ejecutar-recetas.mjs."],

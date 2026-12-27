@@ -126,6 +126,12 @@ def verificar(doc,pieza,v):
             raise ValueError("Error al recalcular "+obj.Label)
         if obj.TypeId=="Sketcher::SketchObject" and not obj.FullyConstrained:
             raise ValueError("Croquis sin definir por completo: "+obj.Label)
+    if pieza=="libre":
+        from . import libre
+        shape=receta.forma(doc,doc.Cuerpo)
+        if shape.isNull() or not valida(shape) or len(shape.Solids)!=1:raise ValueError("El cuerpo debe contener un sólido válido.")
+        libre.verificar(shape,v)
+        return shape.Volume
     if pieza in AMPLIADAS:
         medidas=[]
         for body in receta.cuerpos(doc):
@@ -211,6 +217,13 @@ def importar(path,compartida=False):
     try:
         doc.Label=NOMBRES[pieza]
         hoja=doc.addObject("Spreadsheet::Sheet","Parametros")
+        if pieza=="libre":
+            from . import libre
+            libre.crear_hoja(hoja,v)
+            doc.recompute()
+            libre.construir(doc,v)
+            verificar(doc,pieza,v)
+            return doc
         for fila,(clave,valor) in enumerate(v.items(),1):
             celda="B"+str(fila)
             if isinstance(valor,str):
@@ -272,6 +285,9 @@ def importar(path,compartida=False):
 def valores_actuales(doc,pieza,recalcular=True):
     from .contrato import SCHEMA
     if recalcular:doc.recompute()
+    if pieza=="libre":
+        from .libre import leer_hoja
+        return leer_hoja(doc.Parametros)
     reglas=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==pieza)["properties"]["values"]
     v={}
     for clave in reglas["required"]:

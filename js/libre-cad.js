@@ -1,4 +1,4 @@
-import {makeBox,makeCylinder,makeCompound,sketchCircle,sketchRoundedRectangle,getOC} from "replicad";
+import {makeBox,makeCylinder,makeCompound,sketchCircle,draw,getOC} from "replicad";
 import {aberturas,centros,numeros,operacion,titulo} from "./libre.js";
 function solidos(shape){
  const oc=getOC(),e=new oc.TopExp_Explorer(shape.wrapped,oc.TopAbs_ShapeEnum.TopAbs_SOLID,oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
@@ -11,6 +11,11 @@ function paso(nombre,fn){
  try{s=fn()}catch{throw Error(nombre+": no se puede construir con estas medidas. Prueba con un tamaño menor.")}
  if(solidos(s)!==1)throw Error(nombre+": parte la pieza en trozos. Cambia su tamaño o su posición.");
  return s;
+}
+// Con el radio igual a medio lado, sketchRoundedRectangle da un contorno erróneo: se dibuja con sus rectas y arcos.
+function ranura(w,l){
+ const r=Math.min(w,l)/2,m=Math.abs(w-l)/2,p=(a,b)=>w>l?[a,b]:[-b,a];
+ return draw(p(-m,-r)).lineTo(p(m,-r)).threePointsArcTo(p(m,r),p(m+r,0)).lineTo(p(-m,r)).threePointsArcTo(p(-m,-r),p(-m-r,0)).close();
 }
 function herramientas(v,o){
  const h=v.height,ciego=o.end==="Ciego",z=ciego?h-o.depth:-1,alto=h+1-z;
@@ -27,7 +32,7 @@ function herramientas(v,o){
   }
   if(o.shape==="Rectos")return [makeBox([x-o.w/2,y-o.l/2,z],[x+o.w/2,y+o.l/2,h+1])];
   if(Math.abs(o.w-o.l)<1e-9)return [makeCylinder(o.w/2,alto,[x,y,z])];
-  return [sketchRoundedRectangle(o.w,o.l,Math.min(o.w,o.l)/2,{},{origin:[x,y,z]}).extrude(alto)];
+  return [ranura(o.w,o.l).sketchOnPlane("XY",[x,y,z]).extrude(alto)];
  });
 }
 export function libreCad(v){

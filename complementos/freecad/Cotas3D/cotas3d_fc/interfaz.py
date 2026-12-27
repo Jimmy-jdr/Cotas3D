@@ -41,9 +41,11 @@ class Verificar:
                 from .uso import diferencias
                 from .adaptador import adoptar_hoja
                 from .contrato import PARAM
+                from .libre import alias
+                nombre=alias if pieza=="libre" else lambda k:PARAM.get(k,k)
                 cambios=diferencias(json.loads(doc.Parametros.ContratoCotas),v)
                 if cambios:
-                    texto="\n".join(f"{PARAM.get(k,k)}: {a} → {b}" for k,a,b in cambios)
+                    texto="\n".join(f"{nombre(k)}: {a} → {b}" for k,a,b in cambios)
                     respuesta=QtWidgets.QMessageBox.question(Gui.getMainWindow(),"Comprobar pieza",
                         texto+"\n\n¿Adoptar estos cambios de la hoja?",QtWidgets.QMessageBox.Yes|QtWidgets.QMessageBox.Cancel,
                         QtWidgets.QMessageBox.Cancel)

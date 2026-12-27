@@ -57,11 +57,21 @@ def _inscripcion(texto,tamano):
     ancho,alto=medida(texto,tamano)
     return caras([texto],tamano,[(10+ancho/2,max(alto+6,12)/2)])
 
+def _rejilla(ancho,largo,dibujo,sentido,abertura,separacion):
+    from .libre import rejilla
+    return rejilla(ancho,largo,dibujo,sentido,abertura,separacion)
+
+def _celda(clave):
+    from .libre import CLAVE,alias
+    if CLAVE.fullmatch(clave):return alias(clave)
+    return PARAM[clave] if clave in PARAM else "Opcion"+clave
+
 # Nombre en el documento, función y datos con su tipo de propiedad.
 PERFILES={
     "rotulos":("Rotulos",_rotulos,{"textos":"App::PropertyStringList","tamano":"App::PropertyLength","centros":"App::PropertyVectorList"}),
     "inscripcion":(INSCRIPCION,_inscripcion,{"texto":"App::PropertyString","tamano":"App::PropertyLength"}),
     "dentado":("Dentado",_dentado,{"modulo":"App::PropertyLength","dientes":"App::PropertyInteger","presion":"App::PropertyString","juego":"App::PropertyLength"}),
+    "rejilla":("Aberturas",_rejilla,{"ancho":"App::PropertyLength","largo":"App::PropertyLength","dibujo":"App::PropertyString","sentido":"App::PropertyString","abertura":"App::PropertyLength","separacion":"App::PropertyLength"}),
     "eje_d":("EjeEnD",_eje_d,{"diametro":"App::PropertyLength","rebaje":"App::PropertyLength"}),
 }
 
@@ -104,7 +114,7 @@ def crear(body,titulo,tipo,datos,v):
         if tipos[k]=="App::PropertyInteger":x=int(x)
         elif tipos[k]=="App::PropertyVectorList":x=[Vector(*p,0) for p in x]
         setattr(obj,propiedad,x)
-        if isinstance(datos[k],Ref):obj.setExpression(propiedad,"Parametros."+(PARAM[datos[k]] if datos[k] in PARAM else "Opcion"+datos[k]))
+        if isinstance(datos[k],Ref):obj.setExpression(propiedad,"Parametros."+_celda(datos[k]))
         fijas.append(propiedad)
     for propiedad in fijas:obj.setEditorMode(propiedad,1)
     obj.Proxy=Perfil()

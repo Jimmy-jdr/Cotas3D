@@ -1,4 +1,5 @@
 // «Pieza nueva»: reglas de la base, los bordes y las operaciones, sin construir sólidos.
+import {execFileSync} from "node:child_process";
 import assert from "node:assert/strict";
 import * as L from "../js/libre.js";
 const falla=(v,campo,texto)=>assert.throws(()=>L.validarLibre(v),e=>{
@@ -20,17 +21,23 @@ for(const base of ["Placa","Cilindro"])for(const lado of [12,50,250])for(const t
 falla(placa({corner:"Redondeo",cornerR:30}),"cornerR",/Esquinas: 30 mm no cabe\. El máximo es 24,6 mm/);
 falla(placa({top:"Chaflán",topR:3,bottom:"Redondeo",bottomR:3}),"bottomR",/suman 6 mm/);
 falla(placa({corner:"Redondeo",cornerR:1,top:"Redondeo",topR:2}),"topR",/Con esquinas de 1 mm/);
+falla(placa({length:16.3,corner:"Chaflán",cornerR:7.6,top:"Redondeo",topR:1.4}),"topR",/Con esquinas de 7,6 mm, el máximo es 1,2 mm/);
 L.validarLibre(placa({corner:"Redondeo",cornerR:4,top:"Chaflán",topR:1,bottom:"Redondeo",bottomR:1}));
 // Operaciones: cada aviso nombra la operación.
 falla(con(placa(),"Taladro",{end:"Ciego",depth:4.8}),"op1_depth",/^Taladro 1\. La profundidad.*4,6 mm/);
 falla(con(placa(),"Taladro",{seat:"Avellanado",sink:4}),"op1_sink",/mayor que el taladro/);
-falla(con(placa(),"Taladro",{place:"En las esquinas",margin:2}),"op1_margin",/No cabe en la cara superior/);
+falla(con(placa(),"Taladro",{place:"En las esquinas",margin:2}),"op1_margin",/No cabe en la cara/);
 falla(con(placa(),"Hueco",{w:49.5,l:10,cols:2,px:30}),"op1_px",/al menos 49,9 mm/);
 falla(con(placa(),"Hueco",{place:"Desde los bordes",x:5}),"op1_x",/No cabe/);
 falla(con(L.cambiarBase(placa(),"Cilindro"),"Taladro",{place:"En círculo",pcd:48}),"op1_pcd",/No cabe/);
 falla(con(L.cambiarBase(placa(),"Cilindro"),"Taladro",{place:"En círculo",pcd:10,count:12}),"op1_count",/se tocan/);
 falla(con(placa({length:250,width:250}),"Rejilla",{w:200,l:200,mesh:"Agujeros",opening:2,bar:2}),"op1_opening",/200 agujeros/);
 {let v=placa({length:250,width:250});for(let i=0;i<21;i++)v=con(v,"Taladro");falla(v,"base",/20 operaciones/)}
+falla(con(placa(),"Taladro",{place:"En las esquinas",margin:24}),"op1_margin",/se tocan/);
+falla(con(placa(),"Taladro",{d:5.7,sink:8.7,seat:"Avellanado",end:"Ciego",depth:1.5}),"op1_sink",/debe quedar por encima de 1,5 mm/);
+// El borde inferior cuenta para lo que llega hasta él.
+falla(con(placa({bottom:"Chaflán",bottomR:3}),"Taladro",{place:"Desde los bordes",x:5,y:25}),"op1_x",/No cabe/);
+L.validarLibre(con(placa({bottom:"Chaflán",bottomR:3}),"Taladro",{place:"Desde los bordes",x:5,y:25,end:"Ciego",depth:2}));
 // Cambiar de base conserva las operaciones y centra las que ya no tienen sentido.
 {const v=L.cambiarBase(con(placa(),"Taladro",{place:"En las esquinas"}),"Cilindro");assert.equal(v.op1_place,"Centrado");assert.ok(!("length" in v)&&v.outer===50)}
 assert.throws(()=>L.parametros({base:"Cubo"}),/Elige una base/);
@@ -39,4 +46,9 @@ assert.throws(()=>L.parametros({...placa(),op1_type:"constructor"}),/Operación 
 assert.deepEqual(L.avisosLibre(con(placa(),"Taladro"),.4),[]);
 assert.match(L.avisosLibre(con(placa(),"Taladro",{place:"En las esquinas",margin:3}),.4)[0],/pared fina hasta el borde/);
 assert.match(L.avisosLibre(con(con(placa(),"Taladro"),"Taladro",{place:"Desde los bordes",x:45.5,y:25}),.4)[0],/Taladro 1 y Taladro 2/);
+// Las ranuras quitan exactamente su material, a lo largo y a lo ancho.
+const ranuras=[[6,16],[16,6],[20,10],[10,20],[5,5.1],[10,10]].map(([w,l])=>({w,l,id:"libre",values:con(placa({length:80,width:50,height:5}),"Hueco",{w,l,shape:"Redondeados"})}));
+const solidos=JSON.parse(execFileSync(process.execPath,["pruebas/motor-aislado.mjs","js/engine.js"],{input:JSON.stringify(ranuras),maxBuffer:1e8}));
+ranuras.forEach(({w,l},i)=>{const a=Math.min(w,l),b=Math.max(w,l),v=20000-5*(Math.PI*a*a/4+(b-a)*a);
+ assert.ok(!solidos[i].error&&Math.abs(solidos[i].parts[0].volumeMm3-v)<.01,w+" × "+l+": "+JSON.stringify(solidos[i]).slice(0,120))});
 console.log("Reglas de la pieza nueva: correctas");

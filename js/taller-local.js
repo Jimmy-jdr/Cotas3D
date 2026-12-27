@@ -311,7 +311,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           const diseno=JSON.parse(texto),ident=taller.identificar();
           const datos=await contrato("enviar",ident,{revision:taller.actual().revision_cad??null,diseno},controller.signal);
           if(taller.aceptar(ident,datos,diseno.values,false))
-            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.join(" × ")+" mm · Revisión "+datos.revision+textoPropias(datos.medidas);
+            salida.textContent="Pieza compartida · "+datos.medidas.envolvente_mm.map(x=>String(Math.round(x*100)/100).replace(".",",")).join(" × ")+" mm · Revisión "+datos.revision+textoPropias(datos.medidas);
           else salida.textContent="Pieza enviada. Se han conservado las ediciones posteriores del Taller.";
           return;
         }

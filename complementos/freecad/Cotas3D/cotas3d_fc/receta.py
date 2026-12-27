@@ -7,7 +7,7 @@ import re
 from .medicion import envolvente, valida
 
 # Nombres internos que usa el banco. Solo hacen falta en documentos sin registro (creados con el banco 1.4.0).
-NOMBRES_RECETA=re.compile(r"(Perfil|Base|Centros|Taladro|PatronColumnas|PatronFilas|Matriz|Boca|Abertura|Compartimento|Vaciado|Corte|Saliente|Revolucion)\d*")
+NOMBRES_RECETA=re.compile(r"(Perfil|Base|Centros|Taladro|PatronColumnas|PatronFilas|Matriz|Boca|Abertura|Compartimento|Vaciado|Corte|Saliente|Revolucion|Borde|PatronCirculo|Aberturas)\d*")
 
 def registro(doc):
     hoja=doc.getObject("Parametros")

@@ -125,6 +125,8 @@ REGENERABLES = {
 PLANTILLAS_EDITABLES.update(REGENERABLES)
 # Plantillas del Taller que el banco construye con su receta nativa, sin Node.js.
 NATIVAS = {"escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita", "calibre", "llavero", "engranaje"}
+# La «Pieza nueva» no tiene cotas fijas: dependen de su lista de operaciones (cotas3d_fc/libre.py).
+EDITABLES = [*PLANTILLAS_EDITABLES, "libre"]
 REQUIEREN_NODE = [p for p in REGENERABLES if p not in NATIVAS]
 TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {

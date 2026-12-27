@@ -33,7 +33,7 @@ class Orden:
 
 
 def reconocer(doc):
-    from cotas3d_catalogo import PLANTILLAS_EDITABLES
+    from cotas3d_catalogo import EDITABLES
     from . import adaptador, modelo, parametricas
     if doc is None or doc.Name in modelo.documentos_en_construccion or not doc.Objects:
         return None
@@ -41,7 +41,7 @@ def reconocer(doc):
     if getattr(hoja, "PiezaId", None):
         return hoja.PiezaId
     tipo = getattr(doc.getObject("Cuerpo"), "PlantillaCotas3D", None)
-    if hoja and tipo in PLANTILLAS_EDITABLES:
+    if hoja and tipo in EDITABLES:
         valores = modelo.valores_actuales(doc, tipo)
         if tipo == "placa":
             adaptador.medir(doc, valores)
