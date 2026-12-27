@@ -7,7 +7,7 @@ import math
 import re
 from .contrato import PARAM, completar
 from .letras import medida
-from .perfiles import INSCRIPCION, SIN_UNIDAD, Ref, cara_calculada
+from .perfiles import INSCRIPCION, SIN_UNIDAD, Formula, Ref, cara_calculada
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv}
 
@@ -62,9 +62,9 @@ def _plan(pieza,v,local=False):
         seq.append((nombre,quitar,plano,z,h,[(x,y)],radio))
     def prisma(nombre,plano,inicio,largo,puntos):
         seq.append((nombre,False,plano,inicio,largo,puntos,None))
-    def calculado(nombre,tipo,x,y,z,h,quitar=False,**datos):
+    def calculado(nombre,tipo,x,y,z,h,quitar=False,plano='CAL',**datos):
         """Extrusión de un perfil de perfiles.py colocado en (x, y)."""
-        seq.append((nombre,quitar,'CAL',z,h,[(x,y)],(tipo,datos)))
+        seq.append((nombre,quitar,plano,z,h,[(x,y)],(tipo,datos)))
     if pieza=='corredera':
         seq=parte("Caja con guías")
         caja("Exterior",0,0,0,"length","width","height")
@@ -162,7 +162,16 @@ def _plan(pieza,v,local=False):
                 pts=[('wall+gap','wall'),('wall+gap+1.2','wall'),('wall+gap+1.2','wall+7'),('wall+gap','wall+7'),
                      ('wall+gap-.75','wall+5'),('wall+gap-.75','wall+4'),('wall+gap','wall+4')]
                 prisma('Pestaña','XZ','-width/2-3',6,[(dx+'+('+('' if izq else 'length-')+'('+x+'))',z) for x,z in pts])
-        if v['vent']=='Ranuras':
+        if v['vent']=='Texto':
+            mx,my='(wall+gap+2.2)','(wall+gap+2.2)'
+            if v['closure']=='Tornillos':
+                piloto='insertD' if v['insert']=='Inserto térmico' else str(float(v['screw'][1:])*.82)
+                mx,my='(wall+1)',f'(wall+2*max(({piloto})/2+1.5,3)+.6)'
+            calculado('Texto calado','calado',dx+'+length/2','width/2',-1,'wall+2',True,texto=Ref('vent_text'),tamano=Ref('ventSize'),
+                ancho=Formula('length-2*'+mx),largo=Formula('width-2*'+my))
+        elif v['vent']=='Ranuras' and 'ventA' in v:
+            calculado('Ventilación','tiras',dx+'+length/2','width/2',-1,'wall+2',True,ancho=10,largo=Formula('width*.3'),abertura=2,separacion=2,angulo=Ref('ventA'))
+        elif v['vent']=='Ranuras':
             for i in [-4,0,4]:
                 caja('Ventilación',f'{dx}+length/2+({i})-1','width*.35',-1,2,'width*.3','wall+2',True)
     elif pieza=='calibre':
@@ -252,10 +261,15 @@ def _plan(pieza,v,local=False):
             caja('Cuna del sensor',x,sy,'wall',1.4,'sensorL',2.4)
             caja('Brida de sensor',x+f'+({k})',D+'/2-2',-.1,1.5,4,'wall+.2',True)
         caja('Ventana USB',-1,D+'/2+usbY-usbW/2','wall+'+S+'+usbZ-usbH/2','wall+2','usbW','usbH',True)
-        for i in range(4):
-            x=bx+f'+boardL*.27+{i*4}'
-            caja('Entrada de aire',x,-.5,'wall+1.8',2,'wall+1',5,True)
-            caja('Salida de aire',x,D+'-wall-.5',H+'-2*wall-9',2,'wall+1',6,True)
+        if 'wallA' in v:
+            x=bx+'+boardL*.27+7'
+            for nombre,centro,alto,z in [('Entrada de aire','wall+4.3',5,'-(wall+.5)'),('Salida de aire',H+'-2*wall-6',6,'-('+D+'+.5)')]:
+                calculado(nombre,'tiras',x,centro,z,'wall+1',True,'CALXZ',ancho=14,largo=alto,abertura=2,separacion=2,angulo=Ref('wallA'))
+        else:
+            for i in range(4):
+                x=bx+f'+boardL*.27+{i*4}'
+                caja('Entrada de aire',x,-.5,'wall+1.8',2,'wall+1',5,True)
+                caja('Salida de aire',x,D+'-wall-.5',H+'-2*wall-9',2,'wall+1',6,True)
         if v['gland']=='Pasacables':
             cilindro('Pasacables',divide+'-10',H+'*.48','-wall-1','glandD/2','wall+2',True,'XZ')
         if v['mount']=='Orejetas':
@@ -285,7 +299,13 @@ def _plan(pieza,v,local=False):
                      ('wall+gap-.85','wall+5'),('wall+gap-.85','wall+4'),('wall+gap','wall+4')]
                 prisma('Pestaña','YZ',xx+'-3',6,[(dy+'+'+('' if front else D+'-')+'('+y+')',z) for y,z in pts])
         cx=sx+'+sensorW/2';cy=dy+'+'+D+'/2';span='(sensorL-3)'
-        if v['grille']=='Ranuras':
+        if v['grille']=='Texto':
+            borde='(wall+gap+2.4)' if v['fasten']=='A presión' else '(wall+pilotD+3.8)'
+            calculado('Texto calado','calado',fin+'+(sensorW+15)/2',cy,-1,'wall+2',True,texto=Ref('vent_text'),tamano=Ref('ventSize'),
+                ancho=Formula('sensorW+13'),largo=Formula(D+'-2*'+borde))
+        elif v['grille']=='Ranuras' and 'ventA' in v:
+            calculado('Rejilla','tiras',cx,cy,-1,'wall+2',True,ancho=Ref('sensorW'),largo=Formula('sensorL-3'),abertura=Ref('opening'),separacion=2,angulo=Ref('ventA'))
+        elif v['grille']=='Ranuras':
             n=max(1,int((v['sensorW']+2)/(v['opening']+2)))
             for j in range(n):
                 caja('Ranura',cx+f'+({j-(n-1)/2})*(opening+2)-opening/2',cy+'-'+span+'/2',-1,'opening',span,'wall+2',True)
@@ -321,7 +341,7 @@ def _plan(pieza,v,local=False):
         partes=[(nombre,ops,tuple(sustituir(x) for x in origen)) for nombre,ops,origen in partes]
         for _,ops,_ in partes:
             for i,(titulo,corte,pl,z,h,pts,radio) in enumerate(ops):
-                ops[i]=(titulo,corte,pl,sustituir(z),sustituir(h),[(sustituir(x),sustituir(y)) for x,y in pts],None if radio is None else sustituir(radio))
+                ops[i]=(titulo,corte,pl,sustituir(z),sustituir(h),[(sustituir(x),sustituir(y)) for x,y in pts],None if radio is None else (radio[0],{k:Formula(sustituir(x)) if isinstance(x,Formula) else x for k,x in radio[1].items()}) if isinstance(radio,tuple) else sustituir(radio))
         seq=partes[0][1]
         for p in coloc:
             c=p['component'];turn=p['turn']
@@ -360,8 +380,9 @@ def _ejecutar(pieza,contenido):
                 bloque=Part.Face(Part.makePolygon(puntos+puntos[:1])).revolve(App.Vector(x,y,0),App.Vector(0,0,1),360)
                 forma=bloque if forma is None else (forma.cut(bloque) if cortar else forma.fuse(bloque))
                 continue
-            if plano=='CAL':
+            if plano.startswith('CAL'):
                 bloque=cara_calculada(*radio,v).translated(App.Vector(*map(mm,(*contorno[0],z)))).extrude(App.Vector(0,0,mm(altura)))
+                if plano=='CALXZ':bloque.transformShape(App.Placement(App.Vector(),App.Rotation(*(App.Vector(*vec) for vec in PLANOS['XZ']),'ZXY')).toMatrix())
                 if forma is None:forma=bloque;continue
                 forma=forma.cut(bloque) if cortar else forma.fuse(bloque)
                 continue

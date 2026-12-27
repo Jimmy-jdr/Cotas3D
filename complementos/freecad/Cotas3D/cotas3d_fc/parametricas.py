@@ -6,7 +6,8 @@ import uuid
 from cotas3d_catalogo import ErrorOrden, PLANTILLAS_EDITABLES
 from cotas3d_catalogo import NATIVAS
 from . import regenerador, receta
-from .contrato import SCHEMA, PARAM, ajustar, alturas_termica, completar, validar_cotas, volumen, intervalos
+from . import ventilacion
+from .contrato import GRADOS, MOTIVO_ANGULO, SCHEMA, PARAM, ajustar, alturas_termica, completar, validar_cotas, volumen, intervalos
 
 def reglas(tipo):
     esquema=next(r for r in SCHEMA["oneOf"] if r["properties"]["id"]["const"]==tipo)
@@ -15,7 +16,7 @@ def reglas(tipo):
 def describir(tipo):
     campos=PLANTILLAS_EDITABLES[tipo]
     limites=reglas(tipo)
-    datos={k:{**limites[clave],**({"unidad":"mm"} if k.endswith("_mm") else ({"unidad":"grados"} if k=="angulo_grados" else {}))} for k,clave in campos.items()}
+    datos={k:{**limites[clave],**({"unidad":"mm"} if k.endswith("_mm") else ({"unidad":"grados"} if k.endswith("_grados") else {}))} for k,clave in campos.items()}
     if tipo=="termica":datos["grabado"]={"type":"string","enum":[""],"descripcion":"Grabado pendiente en el banco nativo."}
     return datos
 
@@ -30,7 +31,7 @@ def comprobar(tipo,v):
             if type(x) not in (int,float) or not math.isfinite(x):
                 raise ErrorOrden("datos_incoherentes","La cota "+k+" debe ser un número finito.")
             if not r["minimum"]<=x<=r["maximum"]:
-                raise ErrorOrden("fuera_de_rango",f"{r.get('title',k)}: {x} fuera del intervalo {r['minimum']}–{r['maximum']}.")
+                raise ErrorOrden("fuera_de_rango",f"{r.get('title',k)}: {x} fuera del intervalo {r['minimum']}–{r['maximum']}."+(" "+MOTIVO_ANGULO if k=="wallA" else ""))
         if "enum" in r and x not in r["enum"]:raise ErrorOrden("fuera_de_rango","Opción no admitida para "+k)
     try:
         cotas=validar_cotas(tipo,v)
@@ -189,7 +190,7 @@ def aplicar(doc,tipo,v,historial,pila,orden):
             if x==antes.get(k) or orden.get("herramienta")=="adoptar_hoja":continue
             alias=PARAM[k] if not isinstance(x,str) else "Opcion"+k
             if not h.getCellFromAlias(alias):anadir_fila(h,k,alias)
-            unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k=="angle" else " mm")
+            unidad="" if k in ("cols","rows","count","teeth","mate") else (" deg" if k in GRADOS else " mm")
             h.set(h.getCellFromAlias(alias),("'"+x) if isinstance(x,str) else "="+str(x)+unidad)
         # Antes de rehacer basta con la hoja: las operaciones antiguas se van a sustituir.
         h.recompute() if rehacer else doc.recompute()
@@ -237,8 +238,9 @@ def ejecutar(motor,n,a,doc,tipo):
         if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica qué cota quieres cambiar.")
         # Taller envía entera una «Pieza nueva»; Claude, solo lo que cambia.
         if tipo=="libre":
-            if set(cambios)=={"pieza"}:nuevo=comprobar(tipo,cambios["pieza"]);sup={}
-            else:nuevo,sup=libre_ordenes.cambiar(v,cambios,sup,motor.modo)
+            if set(cambios)=={"pieza"}:nuevo=comprobar(tipo,completar(tipo,comprobar(tipo,cambios["pieza"])));sup={}
+            else:nuevo,sup=libre_ordenes.cambiar(completar(tipo,v),cambios,sup,motor.modo)
+            nuevo=ajustar(tipo,v,nuevo)
         elif set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
             raise ErrorOrden("datos_incoherentes","Consulta describir_parametros y revisa los supuestos.")
         elif sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
@@ -266,4 +268,6 @@ def ejecutar(motor,n,a,doc,tipo):
         if n=="guardar":
             motor.guardar(doc,ident)
             base["archivo"]=doc.FileName
+    aire=ventilacion.paso_aire(tipo,v)
+    if aire:base["paso_aire_mm2"]=round(aire,1)
     return {**base,"valores_taller":{k:x for k,x in completar(tipo,v).items() if k!="Distribucion"},"parametros":externos(v),"medidas":medidas}

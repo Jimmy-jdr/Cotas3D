@@ -1,5 +1,7 @@
 import {draw,makeBox,makeCylinder,sketchPolysides,sketchText} from "replicad";
 import {thermalDims,thermalTabs} from "./advanced-designs.js";
+import {tiras,tirasTapa,zonaTapa} from "./ventilacion.js";
+import {cortaPared,cortaTapa,textoTapa} from "./ventilacion-cad.js";
 const box=(x,y,z,w,d,h)=>makeBox([x,y,z],[x+w,y+d,z+h]);
 const cylinder=(x,y,z,r,h)=>makeCylinder(r,h,[x,y,z]);
 const part=(name,shape)=>({name,shape});
@@ -36,7 +38,10 @@ function thermal(v){
  const usbCenterY=D/2+v.usbY,usbCenterZ=t+stand+v.usbZ;
  base=base.cut(box(-1,usbCenterY-v.usbW/2,usbCenterZ-v.usbH/2,t+2,v.usbW,v.usbH));
  // Cold air enters low on the electronics side and exits high to the exterior.
- for(let i=0;i<4;i++){
+ if(v.wallA){
+ const x=boardX+v.boardL*.27+7;
+ base=base.cut(cortaPared(tiras(14,5,2,2,v.wallA,0),x,t+4.3,-.5,t+.5)).cut(cortaPared(tiras(14,6,2,2,v.wallA,0),x,H-2*t-6,D-t-.5,D+.5));
+ }else for(let i=0;i<4;i++){
  const x=boardX+v.boardL*.27+i*4;
  base=base.cut(box(x,-.5,t+1.8,2,t+1,5));
  base=base.cut(box(x,D-t-.5,H-2*t-9,2,t+1,6));
@@ -69,7 +74,9 @@ function thermal(v){
  // The independent inner cover is held down by the outer lid when assembled.
  for(const y of [inset+4,D-inset-6])inner=inner.fuse(box(divide-8,y,t,3,2,H-coverZ-t-g));
  const cx=sensorX+v.sensorW/2,cy=D/2,span=v.sensorL-3,b=v.opening,pitch=b+2;
- if(v.grille==="Ranuras"){
+ if(v.grille==="Texto")top=top.cut(textoTapa(v.vent_text,v.ventSize,zonaTapa("termica",v),chamberEnd+(v.sensorW+15)/2,cy,t));
+ else if(v.grille==="Ranuras"&&v.ventA)top=top.cut(cortaTapa(tirasTapa("termica",v),cx,cy,t));
+ else if(v.grille==="Ranuras"){
  const n=Math.max(1,Math.floor((v.sensorW+2)/pitch));
  for(let j=0;j<n;j++)top=top.cut(box(cx+(j-(n-1)/2)*pitch-b/2,cy-span/2,-1,b,span,t+2));
  }else{

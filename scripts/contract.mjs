@@ -12,8 +12,8 @@ function parameter(p) {
   let rule;
   if (p.choices) rule = {enum:p.choices};
   else if (typeof p.value === "number") rule = {...number(p.min,p.max),type:p.step===1?"integer":"number"};
-  else rule = {type:"string", minLength:p.id==="text"?1:0, maxLength:12,
-    pattern:"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$", ...(p.id==="text"?{not:{pattern:"^\\s*$"}}:{})};
+  else rule = {type:"string", minLength:/(^|_)text$/.test(p.id)?1:0, maxLength:12,
+    pattern:"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$", ...(/(^|_)text$/.test(p.id)?{not:{pattern:"^\\s*$"}}:{})};
   return {...rule,title:p.label,description:[p.help, unitOf(p) && "Unidad: "+unitOf(p)].filter(Boolean).join(" "),default:p.value};
 }
 const component = object({

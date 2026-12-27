@@ -1,6 +1,8 @@
 import {gearInfo} from "./gear-info.js";
 import {makeBox,makeCylinder,draw} from "replicad";
 import {layout,firstPlacement} from "./catalog.js";
+import {tirasTapa,zonaTapa} from "./ventilacion.js";
+import {cortaTapa,textoTapa} from "./ventilacion-cad.js";
 const box=(x,y,z,w,d,h)=>makeBox([x,y,z],[x+w,y+d,z+h]);
 const cyl=(x,y,z,r,h)=>makeCylinder(r,h,[x,y,z]);
 const part=(name,shape)=>({name,shape});
@@ -63,7 +65,9 @@ function caseParts(v,assembly){
  base=base.fuse(cyl(x,y,t,R,h-t)).cut(cyl(x,y,h-(insert?v.insertL:8),pilot/2,(insert?v.insertL:8)+1));
  lid=lid.cut(cyl(x,y,-1,(dia+.4)/2,t+2));
  }}
- if(v.vent==="Ranuras")for(let x=w/2-4;x<=w/2+4;x+=4)lid=lid.cut(box(x-1,d*.35,-1,2,d*.3,t+2));
+ if(v.vent==="Texto")lid=lid.cut(textoTapa(v.vent_text,v.ventSize,zonaTapa(assembly?"carcasa":"caja",v,w,d),w/2,d/2,t));
+ if(v.vent==="Ranuras"&&v.ventA)lid=lid.cut(cortaTapa(tirasTapa("caja",v,d),w/2,d/2,t));
+ else if(v.vent==="Ranuras")for(let x=w/2-4;x<=w/2+4;x+=4)lid=lid.cut(box(x-1,d*.35,-1,2,d*.3,t+2));
  if(v.mount==="Orejetas")for(const x of [-3,w+3])base=base.fuse(cyl(x,d/2,0,5,t)).cut(cyl(x,d/2,-1,2,t+2));
  if(v.mount==="Bocallaves")for(const x of [w*.3,w*.7])base=base.cut(cyl(x,d/2, -1,3,t+2).fuse(box(x-1.5,d/2,-1,3,5,t+2)).fuse(cyl(x,d/2+5,-1,1.5,t+2)));
  return [part("Base",base),part("Tapa",lid.translate(w+12,0,0))];

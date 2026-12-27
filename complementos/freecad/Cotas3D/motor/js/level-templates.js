@@ -2,7 +2,11 @@ const n=(id,label,value,min,max,step=.1,help="")=>({id,label,value,min,max,step,
 const choice=(id,label,value,choices)=>({id,label,value,choices});
 const width=n("width","Ancho",40,20,120),length=n("length","Longitud",60,30,160),height=n("height","Altura",30,16,80),wall=n("wall","Espesor de pared",2,1.2,4);
 const gap=n("gap","Holgura por lado",.25,.1,.8,.05);
-const closure=[choice("closure","Cierre","Labio",["Labio","Pestañas","Tornillos"]),choice("screw","Tornillo","M3",["M2","M2.5","M3"]),choice("insert","Alojamiento","Piloto plástico",["Piloto plástico","Inserto térmico"]),n("insertD","Taladro para inserto según ficha",4.1,2,6),n("insertL","Profundidad para inserto",5,2,9),choice("vent","Ventilación","Ranuras",["Ranuras","Cerrada"]),choice("mount","Montaje exterior","Sin orejetas",["Sin orejetas","Orejetas","Bocallaves"])];
+const closure=[choice("closure","Cierre","Labio",["Labio","Pestañas","Tornillos"]),choice("screw","Tornillo","M3",["M2","M2.5","M3"]),choice("insert","Alojamiento","Piloto plástico",["Piloto plástico","Inserto térmico"]),n("insertD","Taladro para inserto según ficha",4.1,2,6),n("insertL","Profundidad para inserto",5,2,9),choice("vent","Ventilación","Ranuras",["Ranuras","Texto","Cerrada"]),
+ {...n("ventA","Ángulo de las ranuras (°)",0,-90,90,.5,"La tapa se imprime tumbada y admite cualquier ángulo."),nueva:true},
+ {id:"vent_text",label:"Texto calado",value:"AIRE",help:"De 1 a 12 letras o cifras. El aire pasa por ellas. En pantalla se ve al revés porque la tapa se imprime boca abajo.",nueva:true},
+ {...n("ventSize","Tamaño del texto calado",10,8,100,.1,"Una tira fina sujeta el centro de letras como la A o la O."),nueva:true},
+ choice("mount","Montaje exterior","Sin orejetas",["Sin orejetas","Orejetas","Bocallaves"])];
 function item(id,name,level,goal,params){return {id,name,level,goal,params}}
 export const advanced=[
  item("escuadra","Soporte en L con nervio",2,"Distribuir la carga con un nervio y ajustar la fijación mediante colisos.",[length,width,height,wall,n("slot","Ancho del coliso",4,2,6)]),

@@ -1,4 +1,5 @@
 import {num,errorCota} from "./error-cota.js";
+import {validarVentilacion,ANGULO_PARED,motivoAngulo} from "./ventilacion.js";
 const mm = (id,label,value,min,max,help,step=.1) => ({id,label,value,min,max,step,help});
 const choices = (id,label,options) => ({id,label,value:options[0],choices:options});
 const wall=mm("wall","Espesor de pared",2,1.6,3.2,"También define el espesor de las tapas.");
@@ -26,8 +27,12 @@ export const levelFour=[
  mm("usbY","Descentrado lateral del USB",0,-4,4,"Cero centra el conector en el ancho de la placa."),
  choices("gland","Paso exterior adicional",["Cerrado","Pasacables"]),
  mm("glandD","Diámetro de montaje del pasacables",8,5,12,"Usa la ficha de tu pasacables."),
- choices("grille","Rejilla del sensor",["Ranuras","Hexágonos","Agujeros"]),
+ choices("grille","Rejilla del sensor",["Ranuras","Hexágonos","Agujeros","Texto"]),
  mm("opening","Abertura libre de rejilla",3,1.5,5,"Ancho de ranura, diámetro o distancia entre caras del hexágono."),
+ {...mm("ventA","Ángulo de las ranuras de la tapa (°)",0,-90,90,"La tapa se imprime tumbada y admite cualquier ángulo.",.5),nueva:true},
+ {id:"vent_text",label:"Texto calado",value:"AIRE",help:"De 1 a 12 letras o cifras. El aire pasa por ellas. En pantalla se ve al revés porque la tapa se imprime boca abajo.",nueva:true},
+ {...mm("ventSize","Tamaño del texto calado",10,8,100,"Una tira fina sujeta el centro de letras como la A o la O."),nueva:true},
+ {...mm("wallA","Ángulo de las ranuras de las paredes (°)",0,-ANGULO_PARED,ANGULO_PARED,"Desde la vertical. Con más de "+ANGULO_PARED+"° el plástico se descolgaría al imprimir.",.5),motivo:motivoAngulo,nueva:true},
  choices("fasten","Cierre de la tapa superior",["M3 con insertos","A presión"]),
  mm("pilotD","Taladro para inserto M3",4,3.5,5,"Adapta diámetro y profundidad al inserto real."),
  mm("pilotL","Profundidad de alojamiento",6,4,10,"Incluye la reserva de profundidad indicada por el fabricante."),
@@ -80,6 +85,7 @@ export function validateLevelFour(id,v){
  const under=thermalDims(v).stand+v.usbZ-v.usbH/2;
  if(under<.8)errorCota("stand usbZ usbH","Bajo la ventana USB quedan "+num(under)+" mm. Deben quedar al menos 0,8 mm.");
  if(v.hold==="Pestañas"){const {bend}=thermalTabs(v);if(bend>4)errorCota("tabT tabHook stand boardT","Las pestañas se doblarían un "+num(bend)+" % y se partirían. El máximo es 4 %: sube los apoyos o reduce el grosor o el gancho.");}
+ validarVentilacion(id,v);
  }
  if(id==="garita"&&v.spacing<=v.thick+v.skirt+.8)errorCota("spacing thick skirt","Para dejar ventilación, el paso de "+num(v.spacing)+" mm debe superar "+num(v.thick+v.skirt+.8)+" mm (espesor + desnivel + 0,8 mm).");
 }

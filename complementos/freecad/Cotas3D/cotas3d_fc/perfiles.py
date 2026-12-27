@@ -4,6 +4,7 @@ Hacen de croquis en las formas con cientos de puntos, que FreeCAD tardaría minu
 En la receta, cada dato es un valor fijo o, si es un Ref, una cota u opción de la hoja."""
 import math
 from .contrato import PARAM
+from .ventilacion import cara_tiras, texto_tapa, tiras
 from .letras import caras, medida
 
 # Nombre del perfil del llavero. Los croquis de la placa leen de él el ancho y el alto del texto.
@@ -13,6 +14,13 @@ SIN_UNIDAD=("cols","rows","teeth","mate","count")
 class Ref(str):
     """Clave del contrato cuyo valor se lee de la hoja."""
     def __repr__(self):return "Ref("+str.__repr__(self)+")"
+
+class Formula(str):
+    """Expresión de cotas en mm, como las de la receta."""
+    def __repr__(self):return "Formula("+str.__repr__(self)+")"
+    def cota(self,v,prefijo):
+        from .operaciones import Cota
+        return Cota(str(self),v,prefijo)
 
 def dentado(modulo,dientes,presion,juego):
     """Contorno de una rueda recta de evolvente centrada en el origen, con los mismos puntos que el Taller."""
@@ -64,6 +72,14 @@ def _rejilla(ancho,largo,dibujo,sentido,abertura,separacion):
     from .libre import rejilla
     return rejilla(ancho,largo,dibujo,sentido,abertura,separacion)
 
+def _tiras(ancho,largo,abertura,separacion,angulo):
+    # Rectas, cuentan las ranuras igual que las ediciones anteriores.
+    return cara_tiras(tiras(ancho,largo,abertura,separacion,angulo,1e-9 if angulo else 0))
+
+def _ventilacion(ancho,largo,dibujo,sentido,abertura,separacion,angulo,texto,tamano):
+    from .libre import rejilla
+    return rejilla(ancho,largo,dibujo,sentido,abertura,separacion,angulo,texto,tamano)
+
 def _celda(clave):
     from .libre import CLAVE,alias
     if CLAVE.fullmatch(clave):return alias(clave)
@@ -76,6 +92,10 @@ PERFILES={
     "texto":("Texto",_texto,{"texto":"App::PropertyString","tamano":"App::PropertyLength"}),
     "dentado":("Dentado",_dentado,{"modulo":"App::PropertyLength","dientes":"App::PropertyInteger","presion":"App::PropertyString","juego":"App::PropertyLength"}),
     "rejilla":("Aberturas",_rejilla,{"ancho":"App::PropertyLength","largo":"App::PropertyLength","dibujo":"App::PropertyString","sentido":"App::PropertyString","abertura":"App::PropertyLength","separacion":"App::PropertyLength"}),
+    "tiras":("Ranuras",_tiras,{"ancho":"App::PropertyLength","largo":"App::PropertyLength","abertura":"App::PropertyLength","separacion":"App::PropertyLength","angulo":"App::PropertyAngle"}),
+    "calado":("TextoCalado",texto_tapa,{"texto":"App::PropertyString","tamano":"App::PropertyLength","ancho":"App::PropertyLength","largo":"App::PropertyLength"}),
+    "ventilacion":("Aberturas",_ventilacion,{"ancho":"App::PropertyLength","largo":"App::PropertyLength","dibujo":"App::PropertyString","sentido":"App::PropertyString","abertura":"App::PropertyLength","separacion":"App::PropertyLength",
+        "angulo":"App::PropertyAngle","texto":"App::PropertyString","tamano":"App::PropertyLength"}),
     "eje_d":("EjeEnD",_eje_d,{"diametro":"App::PropertyLength","rebaje":"App::PropertyLength"}),
 }
 
@@ -84,7 +104,7 @@ def cara_calculada(tipo,datos,v):
     return PERFILES[tipo][1](**valores(datos,v))
 
 def valores(datos,v):
-    return {k:v[x] if isinstance(x,Ref) else x for k,x in datos.items()}
+    return {k:v[x] if isinstance(x,Ref) else x.cota(v,"").n if isinstance(x,Formula) else x for k,x in datos.items()}
 
 class Perfil:
     """Objeto persistente. Si falta el banco, el documento conserva la forma guardada."""
@@ -93,7 +113,7 @@ class Perfil:
         datos={}
         for nombre,tipo in tipos.items():
             x=getattr(obj,nombre.capitalize())
-            if tipo=="App::PropertyLength":x=x.Value
+            if tipo in ("App::PropertyLength","App::PropertyAngle"):x=x.Value
             elif tipo=="App::PropertyVectorList":x=[(p.x,p.y) for p in x]
             datos[nombre]=x
         if obj.Calculo=="inscripcion":obj.Ancho,obj.Alto=medida(**datos)
@@ -119,6 +139,7 @@ def crear(body,titulo,tipo,datos,v):
         elif tipos[k]=="App::PropertyVectorList":x=[Vector(*p,0) for p in x]
         setattr(obj,propiedad,x)
         if isinstance(datos[k],Ref):obj.setExpression(propiedad,"Parametros."+_celda(datos[k]))
+        elif isinstance(datos[k],Formula) and datos[k].cota(v,"").variable:obj.setExpression(propiedad,datos[k].cota(v,"Parametros.").expr)
         fijas.append(propiedad)
     for propiedad in fijas:obj.setEditorMode(propiedad,1)
     obj.Proxy=Perfil()

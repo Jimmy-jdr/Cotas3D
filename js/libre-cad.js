@@ -1,6 +1,7 @@
 import {makeBox,makeCylinder,makeCompound,sketchCircle,draw,drawRectangle,sketchText,getOC,Plane} from "replicad";
 import {aberturas,caraDe,centros,enPieza,numeros,operacion,sobresale,titulo} from "./libre.js";
 import {medidaTexto} from "./letras-caja.js";
+import {prismasTexto,prismasTiras} from "./ventilacion-cad.js";
 function solidos(shape){
  const oc=getOC(),e=new oc.TopExp_Explorer(shape.wrapped,oc.TopAbs_ShapeEnum.TopAbs_SOLID,oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
  let n=0;
@@ -33,7 +34,9 @@ function formas(v,o){
   return {quita};
  }
  if(o.type==="Rejilla"){
-  const [[cx,cy]]=lista;
+  const [[cx,cy]]=lista,plano=(x,y)=>new Plane(enPieza(c,cx+x,cy+y,-hondo),c.u,c.n);
+  if(o.mesh==="Texto")return {quita:[[prismasTexto(o.text,o.size,plano,hondo)]]};
+  if(o.ang&&o.dir==="A lo largo de Y"&&o.mesh==="Ranuras")return {quita:[[prismasTiras(aberturas(o).map(a=>a.p),plano,hondo)]]};
   return {quita:[aberturas(o).map(a=>a.r?cilindro(a.r,cx+a.x,cy+a.y,-hondo,hondo):prisma(drawRectangle(a.w,a.l),cx+a.x,cy+a.y,-hondo,hondo))]};
  }
  if(o.type==="Texto"){

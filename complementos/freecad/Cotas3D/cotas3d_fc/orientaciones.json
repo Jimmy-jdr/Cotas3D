@@ -13,6 +13,7 @@
         "Cada operación se coloca en una cara. x_mm e y_mm se miden en esa cara y van al centro de la operación; mira caras para saber hacia dónde crecen.",
         "Entre cada operación y el borde de su cara, y entre lo que sobresale y las demás, quedan al menos 0,4 mm. Para imprimir es mejor dejar 0,8 mm o más.",
         "Lo que no se indica no se añade: sin bordes, sin avellanar, macizo y sin repetir.",
+        "Una Rejilla puede ser de Ranuras, Agujeros o Texto calado. Las ranuras se giran con angulo_ranuras_grados; en caras verticales, de -45 a 45 y siempre a lo largo de Y, para que se puedan imprimir. paso_aire_mm2 dice cuánto queda abierto.",
         "Lo que el alumno añade o cambia a mano en FreeCAD se conserva y figura en operaciones_propias y operaciones_modificadas al medir."
       ],
       "orientacion": "Apoya la cara inferior de la base. Evita salientes en las caras laterales si no quieres soportes."
@@ -91,7 +92,8 @@
     },
     "caja": {
       "reglas": [
-        "Los cuatro postes deben caber dentro de las paredes. La ventana debe conservar pared y fondo."
+        "Los cuatro postes deben caber dentro de las paredes. La ventana debe conservar pared y fondo.",
+        "La ventilación va en la tapa: ranuras con cualquier angulo_ranuras_grados, o texto_calado de 8 mm de letra como mínimo. Si no cabe se rechaza y se dice el tamaño máximo."
       ],
       "orientacion": "Apoya por separado base y tapa y comprueba el cierre."
     },
@@ -111,13 +113,16 @@
       "reglas": [
         "El borde inferior de la ventana USB debe quedar al menos 0,8 mm sobre el fondo. El modelo paramétrico requiere grabado vacío.",
         "La caja mide lo que necesita la placa; altura_caja_mm solo la hace más alta, y los apoyos, las pestañas y la ventana USB suben en proporción.",
-        "Con sujecion_placa «Pestañas», dos ganchos flexibles fijan el extremo contrario al USB. Si se doblan más del 4 % se rechaza: sube altura_apoyo_mm o reduce grosor_pestana_mm o gancho_mm."
+        "Con sujecion_placa «Pestañas», dos ganchos flexibles fijan el extremo contrario al USB. Si se doblan más del 4 % se rechaza: sube altura_apoyo_mm o reduce grosor_pestana_mm o gancho_mm.",
+        "Las ranuras de la tapa admiten cualquier angulo_ranuras_grados y las de las paredes, angulo_paredes_grados de -45 a 45: con más, el plástico se descolgaría al imprimir.",
+        "Con rejilla «Texto», las letras de texto_calado atraviesan la tapa. Miden 8 mm como mínimo; si no caben se rechaza y se dice el tamaño máximo. paso_aire_mm2 dice cuánto queda abierto."
       ],
       "orientacion": "Separa los tres cuerpos y comprueba la ventana USB y el alojamiento del sensor."
     },
     "carcasa": {
       "reglas": [
-        "La distribución de componentes determina la envolvente y la posición de las ventanas; al editar cotas se conserva la distribución."
+        "La distribución de componentes determina la envolvente y la posición de las ventanas; al editar cotas se conserva la distribución.",
+        "La ventilación va en la tapa: ranuras con cualquier angulo_ranuras_grados, o texto_calado de 8 mm de letra como mínimo. Si no cabe se rechaza y se dice el tamaño máximo."
       ],
       "orientacion": "Comprueba los huecos de conectores y las torretas con los módulos reales."
     },

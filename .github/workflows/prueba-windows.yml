@@ -30,11 +30,13 @@ jobs:
           - parte: general
             bateria: --categorias base,dependencias,historial,windows
           - parte: freecad
-            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva|caja-pestanas
+            bateria: --categorias freecad --excluir fase2-piloto|cambios-propios|pieza-nueva|caja-pestanas|ventilacion
           - parte: pieza nueva
             bateria: --categorias freecad --solo pieza-nueva
           - parte: caja con pestañas
             bateria: --categorias freecad --solo caja-pestanas
+          - parte: ventilación
+            bateria: --categorias freecad --solo ventilacion
           - parte: cambios propios
             bateria: --categorias freecad --solo cambios-propios
           - parte: fase 2, documentos y sin Node

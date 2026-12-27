@@ -3,6 +3,7 @@ import json
 import math
 import re
 from pathlib import Path
+from . import ventilacion
 
 SCHEMA = json.loads(Path(__file__).with_name('design-1.schema.json').read_text(encoding='utf8'))
 NOMBRES = {'viga':'Probeta de flexión', 'casquillo':'Casquillo', 'arandela':'Arandela',
@@ -16,6 +17,9 @@ PARAM.update({'boardL': 'LongitudPCB', 'boardW': 'AnchoPCB', 'boardH': 'AlturaPC
 NOMBRES.update(llavero="Llavero",calibre="Galga de holguras",libre="Pieza nueva")
 PARAM.update(font="TamanoLetra",depth="ProfundidadTexto")
 PARAM.update(boxH="AlturaCaja",boardT="GrosorPCB",tabW="AnchoPestana",tabT="GrosorPestana",tabHook="GanchoPestana")
+PARAM.update(ventA="AnguloRanuras",ventSize="TamanoTextoCalado",wallA="AnguloRanurasPared")
+GRADOS=("angle","ventA","wallA")
+MOTIVO_ANGULO="En una pared, más de 45° desde la vertical dejaría el borde de arriba en el aire y el plástico se descolgaría al imprimir."
 
 def numero(v):
     return type(v) is int or (type(v) is float and math.isfinite(v))
@@ -62,7 +66,9 @@ def leer(path):
     for k in ('plate','bed','rotation','tolerance','nozzle','layer','material'):
         revisar(s[k],SCHEMA['properties'][k],k)
     valores=validar_cotas(pieza,completar(pieza,s['values']) if isinstance(s['values'],dict) else s['values'])
-    if pieza=='carcasa':valores['Distribucion']=distribucion(s)
+    if pieza=='carcasa':
+        valores['Distribucion']=distribucion(s)
+        ventilacion.comprobar(pieza,valores)
     return pieza,valores
 
 def _reglas(pieza):
@@ -75,15 +81,24 @@ def cotas_nuevas(pieza):
     return {k:r['default'] for k,r in reglas['properties'].items() if k not in reglas['required']}
 
 def completar(pieza,v):
+    if pieza=='libre':
+        from .libre import completar as completar_libre
+        return completar_libre(v)
     return {**cotas_nuevas(pieza),**v}
 
 def ajustar(pieza,antes,v):
     """Las cotas nuevas entran en un documento anterior solo cuando cambian la pieza: así su árbol no se rehace sin motivo."""
+    if pieza=='libre':
+        from .libre import ajustar as ajustar_libre
+        return ajustar_libre(antes,v)
     nuevas=cotas_nuevas(pieza)
     if not nuevas:return v
     completas=completar(pieza,v)
     if nuevas.keys()&antes.keys():return completas
-    sin_efecto=completas['hold']=='Bridas' and completas['boxH']<=alturas_termica(completas)[0]
+    if pieza=='termica':
+        sin_efecto=(completas['hold']=='Bridas' and completas['boxH']<=alturas_termica(completas)[0]
+                    and completas['grille']!='Texto' and not completas['ventA'] and not completas['wallA'])
+    else:sin_efecto=completas['vent']!='Texto' and not completas['ventA']
     return {k:x for k,x in v.items() if k not in nuevas} if sin_efecto else completas
 
 def alturas_termica(v):
@@ -102,6 +117,9 @@ def validar_cotas(pieza,v):
         if k not in v and k not in reglas['required']:continue
         if k not in v: raise ValueError(f'Falta values.{k}.')
         revisar(v[k],rule,'values.'+k)
+    if 'vent_text' in v and (not isinstance(v['vent_text'],str) or not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}",v['vent_text']) or not v['vent_text'].strip()):
+        raise ValueError("Texto calado admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible.")
+    if pieza!='carcasa' or 'Distribucion' in v:ventilacion.comprobar(pieza,v)
     if pieza=="llavero":
         texto=v["text"]
         if not isinstance(texto,str) or not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}",texto) or not texto.strip():

@@ -121,4 +121,5 @@ header{height:auto;min-height:60px;padding-block:.35rem}header img{width:clamp(8
 .grupo-libre .field:has(select){grid-template-columns:minmax(0,1fr)}.grupo-libre .field select{width:100%;max-width:100%}
 /* La lista puede ser larga: en pantallas anchas, la vista 3D acompaña al desplazarse. */
 @media(min-width:721px){#diseño:has(.grupo-libre) #panelVista{position:sticky;top:.5rem;align-self:start;max-height:calc(100vh - 6rem);overflow:auto}}
+.paso-aire{margin:4px 0 12px;font-size:.93rem}
 .aviso-cota{border-left:3px solid var(--gold);padding:6px 10px;margin:10px 0;font-size:.93rem}

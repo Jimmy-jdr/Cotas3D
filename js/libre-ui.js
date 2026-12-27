@@ -4,7 +4,7 @@ export function panelLibre({host,getState,commit,field,marcar,avisar}){
  let abierta=null,anterior="";
  const descripciones=new Map();
  const boton=(texto,etiqueta,fn)=>{const b=el("button",texto);b.type="button";if(etiqueta)b.setAttribute("aria-label",etiqueta);b.onclick=fn;return b};
- const campo=(destino,p)=>field(destino,{...p,label:(p.corto||p.label)+(typeof p.value==="number"&&p.step!==1?" (mm)":"")},getState().values[p.id],
+ const campo=(destino,p)=>field(destino,{...p,label:(p.corto||p.label)+(typeof p.value==="number"&&p.step!==1&&!p.id.endsWith("_ang")?" (mm)":"")},getState().values[p.id],
   (s,x)=>{if(p.id==="base")s.values=cambiarBase(s.values,x);else if(p.id.endsWith("_face"))s.values=cambiarCara(s.values,p.n,x);else s.values[p.id]=x});
  function señalar(){marcar(abierta===null?[]:contornos(getState().values,abierta))}
  function actualizar(){

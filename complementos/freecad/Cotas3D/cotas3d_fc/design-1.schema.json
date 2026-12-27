@@ -962,11 +962,40 @@
             "vent": {
               "enum": [
                 "Ranuras",
+                "Texto",
                 "Cerrada"
               ],
               "title": "Ventilación",
               "description": "",
               "default": "Ranuras"
+            },
+            "ventA": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90,
+              "title": "Ángulo de las ranuras (°)",
+              "description": "La tapa se imprime tumbada y admite cualquier ángulo. Unidad: deg",
+              "default": 0
+            },
+            "vent_text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "not": {
+                "pattern": "^\\s*$"
+              },
+              "title": "Texto calado",
+              "description": "De 1 a 12 letras o cifras. El aire pasa por ellas. En pantalla se ve al revés porque la tapa se imprime boca abajo.",
+              "default": "AIRE"
+            },
+            "ventSize": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 100,
+              "title": "Tamaño del texto calado",
+              "description": "Una tira fina sujeta el centro de letras como la A o la O. Unidad: mm",
+              "default": 10
             },
             "mount": {
               "enum": [
@@ -1169,11 +1198,40 @@
             "vent": {
               "enum": [
                 "Ranuras",
+                "Texto",
                 "Cerrada"
               ],
               "title": "Ventilación",
               "description": "",
               "default": "Ranuras"
+            },
+            "ventA": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90,
+              "title": "Ángulo de las ranuras (°)",
+              "description": "La tapa se imprime tumbada y admite cualquier ángulo. Unidad: deg",
+              "default": 0
+            },
+            "vent_text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "not": {
+                "pattern": "^\\s*$"
+              },
+              "title": "Texto calado",
+              "description": "De 1 a 12 letras o cifras. El aire pasa por ellas. En pantalla se ve al revés porque la tapa se imprime boca abajo.",
+              "default": "AIRE"
+            },
+            "ventSize": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 100,
+              "title": "Tamaño del texto calado",
+              "description": "Una tira fina sujeta el centro de letras como la A o la O. Unidad: mm",
+              "default": 10
             },
             "mount": {
               "enum": [
@@ -1592,7 +1650,8 @@
               "enum": [
                 "Ranuras",
                 "Hexágonos",
-                "Agujeros"
+                "Agujeros",
+                "Texto"
               ],
               "title": "Rejilla del sensor",
               "description": "",
@@ -1605,6 +1664,42 @@
               "title": "Abertura libre de rejilla",
               "description": "Ancho de ranura, diámetro o distancia entre caras del hexágono. Unidad: mm",
               "default": 3
+            },
+            "ventA": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90,
+              "title": "Ángulo de las ranuras de la tapa (°)",
+              "description": "La tapa se imprime tumbada y admite cualquier ángulo. Unidad: deg",
+              "default": 0
+            },
+            "vent_text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "not": {
+                "pattern": "^\\s*$"
+              },
+              "title": "Texto calado",
+              "description": "De 1 a 12 letras o cifras. El aire pasa por ellas. En pantalla se ve al revés porque la tapa se imprime boca abajo.",
+              "default": "AIRE"
+            },
+            "ventSize": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 100,
+              "title": "Tamaño del texto calado",
+              "description": "Una tira fina sujeta el centro de letras como la A o la O. Unidad: mm",
+              "default": 10
+            },
+            "wallA": {
+              "type": "number",
+              "minimum": -45,
+              "maximum": 45,
+              "title": "Ángulo de las ranuras de las paredes (°)",
+              "description": "Desde la vertical. Con más de 45° el plástico se descolgaría al imprimir. Unidad: deg",
+              "default": 0
             },
             "fasten": {
               "enum": [
@@ -2005,7 +2100,8 @@
             "^op[1-9][0-9]{0,3}_mesh$": {
               "enum": [
                 "Ranuras",
-                "Agujeros"
+                "Agujeros",
+                "Texto"
               ]
             },
             "^op[1-9][0-9]{0,3}_dir$": {
@@ -2023,6 +2119,25 @@
               "type": "number",
               "minimum": 0.4,
               "maximum": 20
+            },
+            "^op[1-9][0-9]{0,3}_ang$": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "^op[1-9][0-9]{0,3}_text$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
+              "not": {
+                "pattern": "^\\s*$"
+              }
+            },
+            "^op[1-9][0-9]{0,3}_size$": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 100
             },
             "^op[1-9][0-9]{0,3}_form$": {
               "enum": [
@@ -2045,20 +2160,6 @@
               "type": "number",
               "minimum": 0.5,
               "maximum": 150
-            },
-            "^op[1-9][0-9]{0,3}_text$": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 12,
-              "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]*$",
-              "not": {
-                "pattern": "^\\s*$"
-              }
-            },
-            "^op[1-9][0-9]{0,3}_size$": {
-              "type": "number",
-              "minimum": 3,
-              "maximum": 100
             },
             "^op[1-9][0-9]{0,3}_mode$": {
               "enum": [

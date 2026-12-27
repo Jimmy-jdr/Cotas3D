@@ -2,6 +2,9 @@
   "maxOperaciones": 20,
   "maxAgujeros": 200,
   "pared": 0.4,
+  "anguloPared": 45,
+  "motivoAngulo": "En una pared, más de 45° desde la vertical dejaría el borde de arriba en el aire y el plástico se descolgaría al imprimir.",
+  "letraCalada": 8,
   "caras": {
     "Placa": {
       "Superior": {
@@ -1394,7 +1397,8 @@
         "value": "Ranuras",
         "choices": [
           "Ranuras",
-          "Agujeros"
+          "Agujeros",
+          "Texto"
         ]
       },
       {
@@ -1423,6 +1427,36 @@
         "max": 20,
         "step": 0.1,
         "alias": "Separacion"
+      },
+      {
+        "id": "ang",
+        "label": "Ángulo de las ranuras (°)",
+        "value": 0,
+        "min": -90,
+        "max": 90,
+        "step": 0.5,
+        "alias": "Angulo",
+        "help": "Desde la vertical de la cara.",
+        "nueva": true
+      },
+      {
+        "id": "text",
+        "label": "Texto calado",
+        "value": "AIRE",
+        "alias": "Texto",
+        "help": "De 1 a 12 letras, cifras, espacios o guiones. El aire pasa por ellas.",
+        "nueva": true
+      },
+      {
+        "id": "size",
+        "label": "Tamaño del texto calado",
+        "value": 10,
+        "min": 8,
+        "max": 100,
+        "step": 0.1,
+        "alias": "Tamano",
+        "help": "Una tira fina sujeta el centro de letras como la A o la O.",
+        "nueva": true
       },
       {
         "id": "place",

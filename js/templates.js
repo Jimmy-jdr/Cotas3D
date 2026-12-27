@@ -30,11 +30,11 @@ export function validate(t,v){
    const x=v[p.id];
    if(typeof p.value==="number"){
      if(!Number.isFinite(x))errorCota(p.id,"Revisa "+p.label+". Introduce un número entre "+num(p.min)+" y "+num(p.max)+".");
-     if(x<p.min||x>p.max)errorCota(p.id,"Revisa "+p.label+". Valor introducido: "+num(x)+". El intervalo permitido es de "+num(p.min)+" a "+num(p.max)+".");
+     if(x<p.min||x>p.max)errorCota(p.id,"Revisa "+p.label+". Valor introducido: "+num(x)+". El intervalo permitido es de "+num(p.min)+" a "+num(p.max)+"."+(p.motivo?" "+p.motivo:""));
      if(p.step===1&&!Number.isInteger(x))errorCota(p.id,p.label+" requiere un entero. Has indicado "+num(x)+".");
    }
    if(p.choices&&!p.choices.includes(x))errorCota(p.id,p.label+". Elige "+p.choices.join(" / ")+".");
-   if(/(^|_)text$/.test(p.id)&&(typeof x!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/.test(x)||!x.trim()))errorCota(p.id,t.id==="libre"?p.label+" admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible.":"La inscripción admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible. Longitud introducida: "+(x?.length??0)+".");
+   if(/(^|_)text$/.test(p.id)&&(typeof x!=="string"||!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 -]{1,12}$/.test(x)||!x.trim()))errorCota(p.id,t.id!=="llavero"?p.label+" admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible.":"La inscripción admite de 1 a 12 letras, cifras, espacios o guiones y debe contener algún carácter visible. Longitud introducida: "+(x?.length??0)+".");
  }
  if(t.id==="libre")return validarLibre(v);
  validateLevelFour(t.id,v);

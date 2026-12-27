@@ -16,6 +16,9 @@
     "insertD": 4.1,
     "insertL": 5,
     "vent": "Ranuras",
+    "ventA": 0,
+    "vent_text": "AIRE",
+    "ventSize": 10,
     "mount": "Sin orejetas"
   },
   "placements": [

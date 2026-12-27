@@ -32,7 +32,7 @@ destino = Path(sys.argv[1]).resolve()
 destino.mkdir(parents=True, exist_ok=True)
 PARTES = sys.argv[2:] or ["taller-0", "taller-1", "taller-2", "taller-3", "documentos"]
 NUEVAS = contrato.cotas_nuevas("termica")
-assert set(NUEVAS) == {"boxH", "hold", "boardT", "tabW", "tabT", "tabHook"}
+assert set(NUEVAS) == {"boxH", "hold", "boardT", "tabW", "tabT", "tabHook", "ventA", "vent_text", "ventSize", "wallA"}
 REGLAS = contrato._reglas("termica")["properties"]
 PARTIDA = {k: r["default"] for k, r in REGLAS.items()}
 
@@ -67,7 +67,7 @@ def al_azar(azar, n):
     while len(lista) < n:
         v = {}
         for k, r in REGLAS.items():
-            v[k] = "" if k == "mark" else azar.choice(r["enum"]) if "enum" in r else round(azar.uniform(r["minimum"], r["maximum"]), 2)
+            v[k] = r["default"] if k in ("mark", "vent_text") else azar.choice(r["enum"]) if "enum" in r else round(azar.uniform(r["minimum"], r["maximum"]), 2)
         v["hold"] = azar.choice(["Pestañas", "Pestañas", "Bridas"])
         try:
             contrato.validar_cotas("termica", v)
@@ -100,7 +100,8 @@ if "documentos" in PARTES:
     from cotas3d_fc.prueba19 import completar_estado
     informe = completar_estado("termica", {"revision": 1, "parametros": {"pared_mm": 3}})
     assert informe["revision"] == 1 and informe["parametros"] == {"altura_caja_mm": 24, "sujecion_placa": "Bridas",
-        "grosor_placa_mm": 1.6, "ancho_pestana_mm": 4, "grosor_pestana_mm": 1, "gancho_mm": .6, "pared_mm": 3}, informe
+        "grosor_placa_mm": 1.6, "ancho_pestana_mm": 4, "grosor_pestana_mm": 1, "gancho_mm": .6,
+        "angulo_ranuras_grados": 0, "texto_calado": "AIRE", "tamano_texto_mm": 10, "angulo_paredes_grados": 0, "pared_mm": 3}, informe
     antiguo = destino / "banco-anterior"
     if not antiguo.exists():
         datos = subprocess.run(["git", "archive", ANTERIOR, "complementos/freecad/Cotas3D"], cwd=RAIZ,

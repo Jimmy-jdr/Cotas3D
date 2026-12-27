@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (61)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (63)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -22,6 +22,8 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/libre-reglas.mjs` | «Pieza nueva»: reglas, avisos, operaciones y volumen exacto de las ranuras. |  |
 | `pruebas/pieza-nueva-web.mjs` | «Pieza nueva» en el Taller, en ordenador y iPhone 13 emulado: crear, añadir, editar, quitar, compartir y exportar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/caja-pestanas.mjs` | Caja ESP32: altura proporcional, pestañas, avisos, diseños y enlaces anteriores, y seis cajas construidas. |  |
+| `pruebas/ventilacion.mjs` | Ventilación en el Taller: ranuras giradas, texto calado, límites de impresión, diseños anteriores y 22 piezas construidas. |  |
+| `pruebas/ventilacion-web.mjs` | Ventilación en el Taller, en ordenador y iPhone 13 emulado: ángulo, texto, paso de aire, avisos y enlace. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/caja-pestanas-web.mjs` | Caja ESP32 en el Taller, en ordenador y iPhone 13 emulado: pestañas, altura, avisos, enlace y diseño anterior. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/movil-web.mjs` | Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión. | Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real. |
 | `pruebas/sin-conexion.mjs` | Service worker simulado: instalación, caché, funcionamiento sin red y nada archivado en caché. |  |
@@ -87,7 +89,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (20)
+## Necesita FreeCAD (se indica con --freecad) (21)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -106,6 +108,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase2-piloto.py` | Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 | `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
+| `pruebas/ventilacion.py` | Ranuras giradas y texto calado en cajas y «Pieza nueva»: igual que en el Taller, desde la hoja, Claude y documentos anteriores. | Necesita Node.js 22 y git. Admite partes. |
 | `pruebas/caja-pestanas.py` | Caja ESP32 con pestañas y altura proporcional: igual que en el Taller, desde la hoja, Claude y un documento anterior. | Necesita Node.js 22 y git. Admite partes. |
 | `pruebas/pieza-nueva-uso.py` | «Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON. |  |
 | `pruebas/pieza-nueva-cotas.py` | «Pieza nueva»: cada cota y cada opción cambiadas a mano en la hoja, en las cinco bases, con el resultado del Taller. | Admite nombres de base para ejecutarla por partes. |
@@ -130,12 +133,13 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/instalacion-windows.py` | Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml). |
 | `pruebas/instalacion-mac.py` | Instalación desde cero en un Mac limpio, con el lanzador de macOS y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama pieza-nueva (.github/workflows/prueba-mac.yml). |
 
-## No es una prueba: la usa otra prueba de la lista (9)
+## No es una prueba: la usa otra prueba de la lista (10)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/motor-publicado.mjs` | Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs. | Fija la huella SHA-256 de js/engine.js. |
 | `pruebas/pieza-nueva-casos.mjs` | Diseños al azar de «Pieza nueva» que consume pieza-nueva.py. |  |
+| `pruebas/ventilacion-casos.mjs` | Cajas al azar que consume ventilacion.py. |  |
 | `pruebas/motor-aislado.mjs` | Construye diseños con un motor concreto para las comparaciones entre ediciones. |  |
 | `pruebas/fase-a-extremos.mjs` | Medidas OCCT que consume fase-a-verificar.py. |  |
 | `pruebas/plan-cad.py` | Plan geométrico que consume ejecutar-recetas.mjs. |  |

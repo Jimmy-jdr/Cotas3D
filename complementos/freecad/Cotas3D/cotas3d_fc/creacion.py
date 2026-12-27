@@ -89,6 +89,9 @@ def resolver_plantilla(a,modo):
     if v.get("hold")=="Pestañas":
         for k in ("grosor_placa_mm","ancho_pestana_mm","grosor_pestana_mm","gancho_mm"):
             if k not in a["parametros"]:sup.setdefault(k,"Valor de partida de las pestañas: "+str(p[k]))
+    if "Texto" in (v.get("vent"),v.get("grille")):
+        for k in ("texto_calado","tamano_texto_mm"):
+            if k not in a["parametros"]:sup.setdefault(k,"Valor de partida del texto calado: "+str(p[k]))
     return comprobar(tipo,v),sup
 
 def ejemplo_placa():

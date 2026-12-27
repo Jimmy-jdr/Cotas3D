@@ -33,7 +33,7 @@ assert.match(tabNotice(caja({hold:"Pestañas"}),"TPU"),/bridas/);
 
 // Un JSON o un enlace anteriores no traen estas cotas: toman las de partida y no se pierde nada al volver a compartir.
 const nuevas=t.params.filter(p=>p.nueva).map(p=>p.id);
-assert.deepEqual(nuevas,["boxH","hold","boardT","tabW","tabT","tabHook"]);
+assert.deepEqual(nuevas,["boxH","hold","boardT","tabW","tabT","tabHook","ventA","vent_text","ventSize","wallA"]);
 const viejo=sample(t);for(const k of nuevas)delete viejo.values[k];viejo.values.wall=3;
 assert.deepEqual(readDesign(JSON.stringify(viejo)).values,caja({wall:3}));
 assert.throws(()=>validateDesign({...viejo,values:{...viejo.values,stand:undefined}}));
