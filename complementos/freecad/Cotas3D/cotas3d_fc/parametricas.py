@@ -214,31 +214,31 @@ def ejecutar(motor,n,a,doc,tipo):
     from . import modelo
     h=doc.Parametros;ident=a["pieza_id"];revision=int(h.RevisionCotas)
     v=json.loads(h.ContratoCotas)
-    campos=PLANTILLAS_EDITABLES[tipo] if tipo!="libre" else {k:k for k in v}
+    campos=PLANTILLAS_EDITABLES.get(tipo,{})
+    if tipo=="libre":from . import libre_ordenes
+    externos=lambda x:libre_ordenes.externo(x) if tipo=="libre" else {k:x[key] for k,key in campos.items()}
     base={"pieza_id":ident,"revision":revision,"plantilla":tipo,"modo_aula":motor.modo}
     if n=="describir_parametros":
-        if tipo=="libre":
-            from . import libre
-            return {**base,"parametros":{k:{**p,"celda":libre.alias(k)} for k,p in libre.parametros(v)}}
         from .orientaciones import ficha
+        if tipo=="libre":return {**base,"parametros":libre_ordenes.describir(v),"catalogo":libre_ordenes.catalogo(v["base"]),**ficha(tipo)}
         return {**base,"parametros":describir(tipo),**ficha(tipo)}
     if n!="simular_cambio" and modelo.valores_actuales(doc,tipo)!=v:raise ErrorOrden("datos_incoherentes","La hoja ha cambiado fuera del contrato. Usa Adoptar cambios de la hoja en FreeCAD.")
     if n=="simular_cambio":
         cambios=a["cambios"];sup=a.get("supuestos",{})
         if not isinstance(cambios,dict) or not cambios:raise ErrorOrden("faltan_datos","Indica qué cota quieres cambiar.")
-        # Una pieza nueva se cambia entera: así también se añaden y se quitan operaciones.
+        # Taller envía entera una «Pieza nueva»; Claude, solo lo que cambia.
         if tipo=="libre":
-            if set(cambios)!={"pieza"}:raise ErrorOrden("no_admitido","Una «Pieza nueva» se cambia desde Taller o en la hoja Parametros de FreeCAD. Aquí se puede medir.")
-            campos={"pieza":"pieza"}
-        if set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
+            if set(cambios)=={"pieza"}:nuevo=comprobar(tipo,cambios["pieza"]);sup={}
+            else:nuevo,sup=libre_ordenes.cambiar(v,cambios,sup,motor.modo)
+        elif set(cambios)-campos.keys() or not isinstance(sup,dict) or set(sup)-cambios.keys() or any(not isinstance(x,str) or not x.strip() for x in sup.values()):
             raise ErrorOrden("datos_incoherentes","Consulta describir_parametros y revisa los supuestos.")
-        if sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
-        nuevo=comprobar(tipo,cambios["pieza"] if tipo=="libre" else {**v,**{campos[k]:x for k,x in cambios.items()}})
+        elif sup and motor.modo=="preguntar":raise ErrorOrden("faltan_datos","El docente exige preguntar las cotas.")
+        else:nuevo=comprobar(tipo,{**v,**{campos[k]:x for k,x in cambios.items()}})
         sid=str(uuid.uuid4())
         if len(motor.simulaciones)>=256:del motor.simulaciones[next(iter(motor.simulaciones))]
         motor.simulaciones[sid]=(ident,revision,v,nuevo,motor.modo)
         return {**base,"simulacion_id":sid,"previsto":previsto(tipo,nuevo),"supuestos":sup,
-                "parametros":nuevo if tipo=="libre" else {k:nuevo[key] for k,key in campos.items()}}
+                "parametros":externos(nuevo)}
     if n in ("aplicar_cambio","deshacer"):
         pila=json.loads(h.DeshacerCotas)
         if n=="aplicar_cambio":
@@ -257,4 +257,4 @@ def ejecutar(motor,n,a,doc,tipo):
         if n=="guardar":
             motor.guardar(doc,ident)
             base["archivo"]=doc.FileName
-    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":dict(v) if tipo=="libre" else {k:v[key] for k,key in campos.items()},"medidas":medidas}
+    return {**base,"valores_taller":{k:x for k,x in v.items() if k!="Distribucion"},"parametros":externos(v),"medidas":medidas}

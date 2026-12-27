@@ -7,7 +7,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 BANCO = RAIZ / "complementos/freecad/Cotas3D"
 sys.path.insert(0, str(BANCO))
 import FreeCAD as App
-from cotas3d_fc import libre, modelo
+from cotas3d_fc import libre, libre_ordenes, modelo
 from cotas3d_fc.adaptador import Adaptador
 from cotas3d_fc.conexion import Sesion
 
@@ -27,6 +27,8 @@ for caso in datos["reglas"]:
         mensaje = str(exc)
     if mensaje != caso["mensaje"]:
         fallos.append(("regla", caso["mensaje"], mensaje, caso["values"]))
+    if [k for k, _ in libre.parametros(caso["values"]) if libre.interviene(caso["values"], k)] != caso["cuentan"] or libre_ordenes.resumida(caso["values"]) != caso["enlace"]:
+        fallos.append(("cuentan o enlace", caso["values"]))
 print("Reglas comparadas:", len(datos["reglas"]), "· distintas:", len(fallos), flush=True)
 
 # 2. Misma pieza al enviarla y tras cada cambio.

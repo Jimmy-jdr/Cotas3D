@@ -260,8 +260,9 @@ class Adaptador:
             ident=uuid_nuevo()
             if len(self.reservas)>=256:del self.reservas[next(iter(self.reservas))]
             self.reservas[ident]=True
-            return {"plantillas":[{"id":tipo,"nombre":NOMBRES[tipo],"parametros":campos_creacion(tipo),
-                                   **ficha(tipo)} for tipo in PLANTILLAS_EDITABLES],
+            from .libre_ordenes import catalogo
+            return {"plantillas":[{"id":tipo,"nombre":NOMBRES[tipo],"parametros":catalogo() if tipo=="libre" else campos_creacion(tipo),
+                                   **ficha(tipo)} for tipo in EDITABLES],
                     "pieza_id":ident,"modo_aula":self.modo}
         if n=="crear_pieza":
             from .creacion import resolver, crear_documento

@@ -1,6 +1,6 @@
 # «Pieza nueva»: diseño
 
-27 de diciembre de 2026. **Aprobado.** Etapas 1 y 2 hechas en la rama `pieza-nueva`, sin publicar.
+27 de diciembre de 2026. **Aprobado.** Las tres etapas hechas en la rama `pieza-nueva`, sin publicar.
 
 ## Para qué
 
@@ -102,7 +102,7 @@ Cada etapa termina con sus pruebas pasadas. Todo se hace en la rama `pieza-nueva
 - **Hoja.** FreeCAD guarda «-5 mm» tecleado como texto. El banco lo entiende y lo devuelve a longitud al adoptar la hoja.
 - **Cambios.** Si solo cambian cotas, el banco recalcula. Si cambia una opción o la lista, rehace desde el primer paso distinto y deja lo del alumno al final.
 - **Tiempos en FreeCAD.** Una pieza normal, de 1 a 3 s. La más cargada, con 20 operaciones, unos 8 s en 26.3 y 12 s en 1.1.3.
-- **Claude.** Por ahora solo mide estas piezas; cambiarlas llega en la etapa 3.
+- **Claude.** En esta etapa solo mide estas piezas.
 
 ## Objetivo ampliado (27 de diciembre)
 
@@ -122,3 +122,12 @@ La pieza se diseña deprisa en el Taller. Si está bien, se exporta y se imprime
 - **Perfil en L con redondeo y chaflán,** la duda de las pruebas previas: el redondeo va en el ángulo interior y el chaflán en las puntas de las alas. No se tocan y se construyen los dos.
 - **Cada cota, en la hoja.** `pruebas/pieza-nueva-cotas.py` cambia a mano todas las cotas y opciones en las cinco bases y compara el sólido con el esperado.
 - **Sin control para ordenar.** Las operaciones se añaden, editan y quitan. El orden no cambia el resultado, porque no se permite que se pisen las que añaden material.
+
+## Resultado de la etapa 3
+
+- **Las mismas herramientas.** `crear_pieza` con `plantilla = libre` recibe la base, sus cotas y `operaciones`. `simular_cambio` recibe solo lo que cambia: `operacion` con sus cotas edita, `operacion` con `quitar` borra y `tipo` sin número añade. `listar_plantillas` y `describir_parametros` dan los límites, las caras y cuándo cuenta cada cota.
+- **Nombres legibles.** `cotas3d_fc/libre_ordenes.py` traduce entre `diametro_mm` y las cotas sueltas (`op1_d`). El Taller sigue leyendo `valores_taller`, que no cambia.
+- **Preguntar.** Pide solo las cotas que cuentan con las opciones elegidas. Lo que nadie menciona (bordes, avellanado, repeticiones) no se añade ni se pregunta. Si una opción nueva necesita una cota, la pide aunque la pieza guarde un valor oculto.
+- **Proponer.** Pone el valor de partida y lo declara en `supuestos` con su nombre, por ejemplo `operaciones[2].margen_mm`.
+- **Avisos.** Una cota que no se usa con las opciones elegidas se rechaza y dice qué la activa. Lo que no cabe da el aviso del Taller.
+- **Pruebas.** `pieza-nueva-ordenes.py` (sin FreeCAD), `pieza-nueva-claude.py` (servidor MCP y FreeCAD) y `pieza-nueva.py`, que compara con el Taller qué cotas cuentan y qué lleva el enlace.

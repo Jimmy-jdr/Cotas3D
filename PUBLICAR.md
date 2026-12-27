@@ -19,7 +19,7 @@ Sustituye como referencia a `PUBLICAR-1.3.7.md`, que describe el paso de la 1.3.
 | 3. Contrato | lo llama `build.mjs` (`scripts/contract.mjs`) | `intercambio/design-1.schema.json`, `ejemplos/intercambio/*.json`, `pruebas/invalidos/*.json` | Sin cambios al regenerarlo |
 | 4. Guía | lo llama `build.mjs` (`scripts/guide.mjs`) | `intercambio/guia.html` | Sin cambios al regenerarlo |
 | 5. Caché sin conexión | lo llama `build.mjs` (`scripts/cache.mjs`) | `service-worker.js` (lista de recursos y huella de caché) | La lista de recursos está escrita a mano dentro del script, con los nombres de los ZIP de la versión |
-| 6. ZIP del banco | `python3 scripts/publicar-escritorio.py` | `descargas/Cotas3D-FreeCAD-<versión>.zip` | `pruebas/manifiesto-escritorio.mjs` comprueba que coincide con `complementos/freecad/Cotas3D`. El ZIP del MCP (`Cotas3D-MCP-<versión>.zip`) sigue sin script |
+| 6. ZIP del banco | `python3 scripts/publicar-escritorio.py` | `descargas/Cotas3D-FreeCAD-<versión>.zip` | `pruebas/manifiesto-escritorio.mjs` comprueba que coincide con `complementos/freecad/Cotas3D`. El mismo script pone al día el ZIP del MCP (`Cotas3D-MCP-<versión>.zip`) |
 | 7. Manifiesto del actualizador | lo escribe el mismo script | `descargas/cotas3d-estable.json` (versión y huellas del banco y del actualizador) | Correcto (`pruebas/manifiesto-escritorio.mjs`) |
 | 8. ZIP del actualizador | lo empaqueta el mismo script | `descargas/Cotas3D-Actualizador-escritorio.zip` | Correcto. Conserva los finales de línea de Windows de `Cotas3D-Windows.cmd` |
 | 9. Manual PDF | `python scripts/manual.py` (Pillow, lxml, reportlab) | `docs/manual.pdf` desde `docs/manual.html` | No regenerado en la fase 0 |

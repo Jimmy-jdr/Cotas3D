@@ -1,4 +1,4 @@
-"""Creación de una placa a partir del contrato compartido."""
+"""Creación de una pieza a partir del contrato compartido."""
 import base64
 import json
 import tempfile
@@ -10,6 +10,9 @@ from .contrato import numero
 
 def resolver(a,modo):
     from .reglas_placa import validar_placa, LIMITES
+    if a["plantilla"]=="libre":
+        from . import libre_ordenes
+        return libre_ordenes.crear(a["parametros"],a.get("supuestos",{}),modo)
     if a["plantilla"]!="placa":
         return resolver_plantilla(a,modo)
     p=a["parametros"]
@@ -94,11 +97,18 @@ def crear_documento(ident,v,supuestos,peticion):
     diseno.update(id=tipo,values={k:x for k,x in v.items() if k!="Distribucion"},pieza_id=ident,cad="freecad",revision_cad=0)
     if tipo=="carcasa":diseno["placements"]=json.loads(v["Distribucion"])
     diseno["origen"]="creacion_cad"
+    if tipo=="libre":
+        from .libre_ordenes import resumida
+        diseno["values"]=resumida(v)
     serializado=json.dumps(diseno,separators=(",",":"),ensure_ascii=False).encode("utf-8")
     if len(serializado)>9000:
         raise ErrorOrden("datos_incoherentes","La distribución supera el tamaño del enlace de Taller. Reduce los datos de los componentes.")
+    if tipo=="libre":
+        from . import libre_ordenes
+        diseno["values"]=v
+        parametros=libre_ordenes.externo(v)
+    else:parametros={k:v[alias] for k,alias in PLANTILLAS_EDITABLES[tipo].items()}
     contenido=base64.urlsafe_b64encode(serializado).decode().rstrip("=")
-    parametros={k:v[alias] for k,alias in PLANTILLAS_EDITABLES[tipo].items()}
     with tempfile.TemporaryDirectory() as carpeta:
         ruta=Path(carpeta)/"placa.json"
         ruta.write_text(json.dumps(diseno),encoding="utf-8")

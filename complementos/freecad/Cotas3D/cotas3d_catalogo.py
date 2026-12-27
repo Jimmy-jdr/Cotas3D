@@ -1,6 +1,7 @@
 """Contrato común del puente local. Los adaptadores reciben las mismas órdenes."""
 import uuid
 import json
+from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
 
@@ -127,16 +128,26 @@ PLANTILLAS_EDITABLES.update(REGENERABLES)
 NATIVAS = {"escuadra", "carril", "corredera", "bisagra", "caja", "carcasa", "garita", "calibre", "llavero", "engranaje"}
 # La «Pieza nueva» no tiene cotas fijas: dependen de su lista de operaciones (cotas3d_fc/libre.py).
 EDITABLES = [*PLANTILLAS_EDITABLES, "libre"]
+# Nombres con los que Claude lee y envía una «Pieza nueva»: los de la base y los de cada operación.
+LIBRE_BASE = {**DIMENSIONES, "diametro_exterior_mm":"outer", "entre_caras_mm":"flat", "pared_mm":"wall", "suelo_mm":"floor",
+    "esquinas":"corner", "esquinas_mm":"cornerR", "borde_superior":"top", "borde_superior_mm":"topR",
+    "borde_inferior":"bottom", "borde_inferior_mm":"bottomR", "angulo_interior":"inner", "angulo_interior_mm":"innerR"}
+LIBRE_OPERACION = {"tipo":"type", "cara":"face", "forma":"form", "diametro_mm":"d", "medida_x_mm":"w", "medida_y_mm":"l",
+    "extremos":"shape", "altura_saliente_mm":"rise", "interior":"bore", "diametro_interior_mm":"bd", "fondo":"end",
+    "profundidad_mm":"depth", "boca":"seat", "avellanado_mm":"sink", "dibujo":"mesh", "sentido":"dir", "abertura_mm":"opening",
+    "separacion_mm":"bar", "texto":"text", "tamano_letra_mm":"size", "acabado":"mode", "relieve_mm":"carve",
+    "colocacion":"place", "x_mm":"x", "y_mm":"y", "margen_mm":"margin", "circulo_centros_mm":"pcd", "cantidad":"count",
+    "columnas":"cols", "paso_x_mm":"px", "filas":"rows", "paso_y_mm":"py"}
 REQUIEREN_NODE = [p for p in REGENERABLES if p not in NATIVAS]
 TODOS = {k:v for campos in PLANTILLAS_EDITABLES.values() for k,v in campos.items()}
 DESCRIPCIONES = {
     "listar_plantillas":"Lista las plantillas que este adaptador puede crear y proporciona un UUID nuevo para crear_pieza.",
-    "crear_pieza":"Crea una de las 19 plantillas paramétricas. Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
+    "crear_pieza":"Crea una de las 19 plantillas paramétricas o, si ninguna sirve, una «Pieza nueva» (plantilla libre): una base y una lista de operaciones (taladros, huecos, rejillas, salientes y texto). Consulta sus límites, campos y recomendaciones con listar_plantillas. Usa el UUID obtenido en listar_plantillas. Incluye todas las dimensiones indicadas por el alumno, incluidos largo_mm y ancho_mm cuando se indiquen para la placa. En preguntar pide los datos ausentes; en proponer declara cada valor supuesto y explica por qué.",
     "estado_conexion":"Consulta la disponibilidad del adaptador y el modo aula.",
     "listar_piezas":"Enumera las piezas compartidas abiertas y sus UUID.",
     "estado_pieza":"Lee el contrato de la pieza por su UUID y su revisión.",
     "describir_parametros":"Lee unidades, límites y reglas de la plantilla.",
-    "simular_cambio":"Simula las cotas sin editar el CAD. En preguntar pide al usuario las cotas que falten. En proponer declara en supuestos cada valor supuesto y explica por qué.",
+    "simular_cambio":"Simula las cotas sin editar el CAD. En preguntar pide al usuario las cotas que falten. En proponer declara en supuestos cada valor supuesto y explica por qué. En una «Pieza nueva», operaciones lleva solo lo que cambia: con operacion y sus cotas se edita, con operacion y quitar se borra, y con tipo y sin operacion se añade.",
     "aplicar_cambio":"Aplica exclusivamente la simulación identificada a la misma pieza.",
     "medir":"Mide la envolvente del sólido B-rep y cuenta los taladros.",
     "deshacer":"Revierte el último cambio de la pieza en la revisión indicada.",
@@ -167,6 +178,37 @@ def campos_creacion(tipo):
     return campos
 
 @lru_cache(maxsize=1)
+def libre():
+    return json.loads((Path(__file__).parent/"cotas3d_fc"/"libre.json").read_text(encoding="utf-8"))
+
+def _tipo_libre(alias,listas):
+    reglas=[p for lista in listas for p in lista if p["id"]==alias]
+    if any("choices" in p for p in reglas):
+        return {"type":"string","enum":list(OrderedDict.fromkeys(x for p in reglas for x in p["choices"]))}
+    return {"type":"string"} if "min" not in reglas[0] else {"type":"integer" if reglas[0]["step"]==1 else "number"}
+
+@lru_cache(maxsize=2)
+def argumentos_libre(cambio):
+    """Base, cotas y operaciones de una «Pieza nueva». Los límites de cada una van en listar_plantillas."""
+    c=libre()
+    campos={"base":{"type":"string","enum":list(c["bases"])}}
+    campos.update({k:_tipo_libre(alias,c["bases"].values()) for k,alias in LIBRE_BASE.items()})
+    caras=list(OrderedDict.fromkeys(x for lista in c["caras"].values() for x in lista))
+    item={}
+    for k,alias in LIBRE_OPERACION.items():
+        if alias=="type":item[k]={"type":"string","enum":list(c["operaciones"])}
+        elif alias=="face":item[k]={"type":"string","enum":caras}
+        elif alias=="place":item[k]={"type":"string","enum":["Centrado","Desde los bordes","En las esquinas","Desde el centro","En círculo"]}
+        else:item[k]=_tipo_libre(alias,c["operaciones"].values())
+    item["supuestos"]={"type":"object","additionalProperties":{"type":"string","minLength":1},"description":"Explicación de cada valor de esta operación que no haya indicado el alumno."}
+    if cambio:
+        item["operacion"]={"type":"integer","minimum":1,"description":"Número de la operación que se cambia o se quita. Omítelo para añadir una."}
+        item["quitar"]={"type":"boolean","description":"true para quitar la operación indicada."}
+    campos["operaciones"]={"type":"array","maxItems":c["maxOperaciones"],"description":"Solo en una «Pieza nueva» (plantilla libre).",
+        "items":{"type":"object","properties":item,"required":[] if cambio else ["tipo"],"additionalProperties":False}}
+    return campos
+
+@lru_cache(maxsize=1)
 def argumentos_creacion():
     # El cliente recibe un objeto convencional. El detalle de cada plantilla
     # se devuelve en listar_plantillas y se valida al resolver la orden.
@@ -178,6 +220,8 @@ def argumentos_creacion():
             if nombre in resultado and resultado[nombre]!=prop:
                 if {resultado[nombre].get("type"),clase}=={"integer","number"}:prop={"type":"number"}
             resultado[nombre]=prop
+    for nombre,prop in argumentos_libre(False).items():
+        resultado[nombre]=prop if nombre not in resultado or resultado[nombre]==prop else {"type":prop["type"]}
     return resultado
 
 def esquema(nombre, admitir_activa=False):
@@ -190,15 +234,17 @@ def esquema(nombre, admitir_activa=False):
         else:
             obligatorios.append("pieza_id")
     if nombre == "crear_pieza":
-        props["plantilla"]={"type":"string","enum":list(PLANTILLAS_EDITABLES)}
+        props["plantilla"]={"type":"string","enum":list(EDITABLES)}
         props["parametros"]={"type":"object","additionalProperties":False,"properties":argumentos_creacion()}
         props["supuestos"]={"type":"object","additionalProperties":{"type":"string","minLength":1}}
         obligatorios.extend(["plantilla","parametros"])
     if nombre == "simular_cambio":
         props["cambios"] = {"type":"object","minProperties":1,"additionalProperties":False,
                             "properties":{k:{"type":"integer" if k in ("columnas","filas","angulo_grados","numero_platos","dientes_pinon","dientes_rueda") else ("number" if k.endswith("_mm") else "string")} for k in TODOS}}
+        for k,prop in argumentos_libre(True).items():
+            props["cambios"]["properties"].setdefault(k,prop)
         props["supuestos"] = {"type":"object","additionalProperties":False,"properties":{
-            k:{"type":"string","minLength":1} for k in TODOS}}
+            k:{"type":"string","minLength":1} for k in props["cambios"]["properties"] if k!="operaciones"}}
         obligatorios.append("cambios")
     if nombre == "aplicar_cambio":
         props["simulacion_id"] = {"type":"string","format":"uuid"}

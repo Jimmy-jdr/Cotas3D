@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (58)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (59)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -16,7 +16,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/parametricas-133.mjs` | Previsiones del banco (arandela, térmica) frente al B-rep del Taller. |  |
 | `pruebas/seis-plantillas-135.mjs` | Previsiones del banco (6 plantillas) frente al B-rep del Taller. |  |
 | `pruebas/creacion-taller.mjs` | Pieza creada por el banco → enlace → sólido del Taller de 60 × 40 × 4 mm. |  |
-| `pruebas/fase-b-enlaces.mjs` | 19 altas simuladas en el banco abren en el Taller con UUID y revisión. |  |
+| `pruebas/fase-b-enlaces.mjs` | 20 altas simuladas en el banco, con «Pieza nueva», abren en el Taller con UUID y revisión. |  |
 | `pruebas/llavero-web.mjs` | Llavero con todos los caracteres admitidos en el Taller, en Chromium. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/cabecera-movil.mjs` | Cabecera y menú del Taller en móvil: dos filas, sin desbordar, en siete anchos. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/libre-reglas.mjs` | «Pieza nueva»: reglas, avisos, operaciones y volumen exacto de las ranuras. |  |
@@ -49,9 +49,10 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase-b-adopcion-deshacer.py` | Adopción de una hoja editada a mano y deshacer. |  |
 | `pruebas/fase-b-arranque.py` | Arranque del banco: conexión automática, modo IA y rotación de clave. |  |
 | `pruebas/fase-b-catalogo.py` | 19 contratos MCP, supuestos y valores nominales. |  |
+| `pruebas/pieza-nueva-ordenes.py` | «Pieza nueva» en las órdenes de Claude: nombres, preguntas, supuestos, cambios y avisos, sin FreeCAD. |  |
 | `pruebas/fase-b-cola.py` | Aprobación del emparejamiento en FreeCAD y revocación. |  |
 | `pruebas/fase-b-hoja.py` | Adopción explícita de cotas manuales con validación. |  |
-| `pruebas/fase-b-mcp-zip.py` | Servidor MCP extraído de su ZIP: 11 herramientas y 19 plantillas. |  |
+| `pruebas/fase-b-mcp-zip.py` | Servidor MCP extraído de su ZIP: 11 herramientas, 19 plantillas y «Pieza nueva». |  |
 | `pruebas/fase-b-preferencias.py` | Preferencias en ~/.cotas3d, huellas de credenciales y revocación. |  |
 | `pruebas/flujo-103b.py` | Creación de una placa por MCP con adaptador simulado. |  |
 | `pruebas/mcp.py` | Cliente MCP 1.2.1 por stdio y permisos de solo lectura. |  |
@@ -84,7 +85,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (18)
+## Necesita FreeCAD (se indica con --freecad) (19)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -105,6 +106,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
 | `pruebas/pieza-nueva-uso.py` | «Pieza nueva» a diario: hoja a mano, operaciones propias, deshacer, guardar, reabrir y abrir el JSON. |  |
 | `pruebas/pieza-nueva-cotas.py` | «Pieza nueva»: cada cota y cada opción cambiadas a mano en la hoja, en las cinco bases, con el resultado del Taller. | Admite nombres de base para ejecutarla por partes. |
+| `pruebas/pieza-nueva-claude.py` | «Pieza nueva» creada y cambiada por Claude con el servidor MCP: preguntar, proponer, editar, añadir, quitar, deshacer y seguir con Taller y con lo que añade el alumno. |  |
 | `pruebas/pieza-nueva-arbol.py` | «Pieza nueva» cambiada en el árbol: borrar, suprimir, editar croquis, intercalar operaciones y exportar para imprimir. |  |
 
 ## Solo en Windows (2)

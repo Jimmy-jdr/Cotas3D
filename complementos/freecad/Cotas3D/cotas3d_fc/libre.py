@@ -54,6 +54,30 @@ def parametros(v):
             lista.append(("op%d_%s"%(n,p["id"]),{**p,"label":titulo(v,n)+" · "+p["label"]}))
     return lista
 
+def interviene(v,k):
+    """Indica si una cota cuenta con las opciones elegidas, como en el Taller."""
+    m=CLAVE.fullmatch(k)
+    if not m:return k not in ("cornerR","topR","bottomR","innerR") or v[k[:-1]]!="Sin borde"
+    o=operacion(v,int(m.group(1)));k=m.group(2);saliente=o["type"]=="Saliente"
+    suelto=o["place"]=="Centrado" or o["place"].startswith("Desde")
+    fondo=not saliente or o["bore"]=="Con taladro"
+    if k=="type":return False
+    if k=="face":return len(CARAS[v["base"]])>1
+    if k=="end":return fondo
+    if k=="depth":return o["end"]=="Ciego" and fondo
+    if k=="bd":return o["bore"]=="Con taladro"
+    if saliente and k in ("w","l"):return o["form"]=="Rectangular"
+    if saliente and k=="d":return o["form"]=="Cilíndrico"
+    if k=="sink":return o["seat"]=="Avellanado"
+    if k in ("x","y"):return o["place"].startswith("Desde")
+    if k=="margin":return o["place"]=="En las esquinas"
+    if k in ("pcd","count"):return o["place"]=="En círculo"
+    if k in ("cols","rows"):return suelto
+    if k=="px":return suelto and o["cols"]>1
+    if k=="py":return suelto and o["rows"]>1
+    if k=="dir":return o["mesh"]=="Ranuras"
+    return True
+
 def alias(clave):
     """Nombre de la cota en la hoja Parametros."""
     m=CLAVE.fullmatch(clave)
@@ -248,6 +272,9 @@ def _validar_operacion(v,n):
             else sobresale(o) and sobresale(otra) and _chocan(v,o,otra)):
             falla("Se cruza con «"+titulo(v,m)+"». Deja al menos "+num(pared)+" mm entre las dos.")
 
+def comprobar_opcion(p,x):
+    if not isinstance(x,str) or x not in p["choices"]:raise ValueError(p["label"]+". Elige "+" / ".join(p["choices"])+".")
+
 def validar(v):
     """Comprueba el diseño con las reglas del Taller y devuelve solo sus cotas."""
     if not isinstance(v,dict):raise ValueError("Faltan las cotas de la pieza.")
@@ -256,7 +283,7 @@ def validar(v):
         if clave not in v:raise ValueError("Falta "+clave+".")
         x=limpio[clave]=v[clave]
         if "choices" in p:
-            if not isinstance(x,str) or x not in p["choices"]:raise ValueError(p["label"]+". Elige "+" / ".join(p["choices"])+".")
+            comprobar_opcion(p,x)
             continue
         if "min" not in p:
             if not isinstance(x,str) or not LETRAS.fullmatch(x) or not x.strip():

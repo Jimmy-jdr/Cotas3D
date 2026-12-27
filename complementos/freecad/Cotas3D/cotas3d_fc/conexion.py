@@ -174,7 +174,7 @@ class Sesion:
                 raise ErrorOrden("datos_incoherentes","El UUID pertenece a una plantilla distinta.")
             actual=orden("estado_pieza")
             if tipo=="carcasa" and json.loads(doc.Parametros.OpcionDistribucion)!=json.loads(v["Distribucion"]):raise ErrorOrden("datos_incoherentes","La distribución de componentes ha cambiado. Envía el nuevo montaje como otra pieza.")
-            if tipo=="libre":cambios={"pieza":v} if v!=actual["parametros"] else {}
+            if tipo=="libre":cambios={"pieza":v} if v!=actual["valores_taller"] else {}
             else:cambios={k:v[key] for k,key in PLANTILLAS_EDITABLES[tipo].items() if v[key]!=actual["parametros"][k]}
             if cambios:
                 if datos.get("revision")!=actual["revision"]:raise ErrorOrden("datos_incoherentes","Hay cotas más recientes. Recupera la pieza de FreeCAD o comparte una copia.")

@@ -59,6 +59,10 @@ def ejecutar():
             assert taller(a,"leer")["parametros"]["paso_mm"]==18
             assert taller(a,"enviar",diseno=diseno,revision=0)["error"]=="datos_incoherentes"
             assert taller(b,"leer")["medidas"]["envolvente_mm"]==[45,30,4]
+            nueva=herramienta("crear_pieza",herramienta("listar_plantillas")["pieza_id"],plantilla="libre",parametros={"base":"Cilindro","diametro_exterior_mm":40,"altura_mm":6,
+                "operaciones":[{"tipo":"Taladro","diametro_mm":4,"fondo":"Pasante","colocacion":"En círculo","circulo_centros_mm":26,"cantidad":6}]})
+            assert nueva["medidas"]["envolvente_mm"]==[40,40,6],nueva
+            assert taller(nueva["pieza_id"],"leer")["valores_taller"]["op1_count"]==6
             assert post("/orden",{},server.clave,False)["error"]=="sin_conexion"
             assert post("/orden",{},server.edicion,True)["error"]=="sin_conexion"
             print("MCP stdio, nueve herramientas, autorización separada, sincronización y aislamiento de dos documentos nativos correctos.")

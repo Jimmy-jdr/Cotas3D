@@ -124,10 +124,10 @@ with tempfile.TemporaryDirectory() as carpeta:
     assert [o.Name for o in doc.Objects] == nombres and h.ContratoCotas == texto
     print("Ctrl+Z, guardar, reabrir y rechazos correctos.", flush=True)
 
-    # Claude todavía solo la mide; si intenta cambiarla, el aviso es claro y no pasa nada.
+    # Claude la mide y la lee; con un nombre que no existe, el aviso es claro y no pasa nada.
     m = b.orden("medir"); assert "error" not in m and m["plantilla"] == "libre", m
     p = b.orden("describir_parametros"); assert "error" not in p, p
-    c = b.orden("simular_cambio", cambios={"length": 85}); assert "error" in c, c
+    c = b.orden("simular_cambio", cambios={"length": 85}); assert "largo_mm" in c.get("mensaje", ""), c
     assert h.ContratoCotas == texto; print("Claude, al pedir un cambio:", c["error"], flush=True)
     App.closeDocument(doc.Name)
 

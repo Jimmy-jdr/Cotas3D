@@ -3,10 +3,10 @@ import json,sys
 from pathlib import Path
 raiz=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(raiz/"complementos/freecad/Cotas3D"))
-from cotas3d_catalogo import esquema,PLANTILLAS_EDITABLES,ErrorOrden
+from cotas3d_catalogo import esquema,PLANTILLAS_EDITABLES,EDITABLES,ErrorOrden
 from cotas3d_fc.creacion import resolver
 s=esquema("crear_pieza")
-assert set(s["properties"]["plantilla"]["enum"])==set(PLANTILLAS_EDITABLES)
+assert set(s["properties"]["plantilla"]["enum"])==set(EDITABLES)=={*PLANTILLAS_EDITABLES,"libre"}
 from cotas3d_fc.orientaciones import ficha
 for tipo, campos in PLANTILLAS_EDITABLES.items():
     d=json.loads((raiz/f"ejemplos/intercambio/{tipo}.json").read_text())
