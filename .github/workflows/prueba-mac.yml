@@ -43,6 +43,7 @@ jobs:
             equipo: macos-15-intel
             bateria: --categorias freecad --solo caja-pestanas
           - parte: ventilación
+            equipo: macos-15-intel
             bateria: --categorias freecad --solo ventilacion
           - parte: pestañas
             equipo: macos-15-intel
@@ -57,6 +58,7 @@ jobs:
             equipo: macos-15-intel
             piloto: sin-node documentos
           - parte: fase 2, engranaje y galga
+            equipo: macos-15-intel
             piloto: engranaje calibre
           - parte: fase 2, resto
             equipo: macos-15-intel
