@@ -655,6 +655,64 @@ publicar, pero los 3MF son la única comprobación de la fase 1 que no puedo hac
 
 ---
 
+# Arreglos tras publicar
+
+Encargo del 28/12/2026 sobre `main` 0e6b8c8, en la rama `aula-arreglos`: cinco fallos, dos mejoras para quien empieza, el avellanado por las dos caras y el texto de «Acerca de». Diseño aprobado el mismo día. Nada se publica sin permiso.
+
+**No cambia:** los enlaces, archivos, entregas y copias que ya existen, la huella de las tareas repartidas y los datos de cada alumno.
+
+## Bloque 1 · La masa la fija la tarea
+
+Las cuentas usaban la densidad, el material, el relleno, los perímetros y la boquilla que ponía el alumno. En la práctica de la UT, el alumno 5 con 100 mm y pared de 2,8 pasa de 50,4 g, que no cumple, a 4,1 g con densidad 0,1; a 16,5 g con relleno 0 % y un perímetro; a 42,6 g con ABS/ASA, y a 30,5 g con boquilla de 0,2.
+
+**Formato.** `cotas3d-tarea-2` es la 1 con un dato más, al final:
+
+```
+"impresion":{"material":"PLA","densidad":1.24,"relleno":20,"paredes":3,"boquilla":0.4}
+```
+
+- Solo lo llevan las tareas con un criterio o una pregunta de masa. Las demás se siguen escribiendo como `cotas3d-tarea-1`, y así las abre también una app sin actualizar.
+- Entra en la huella: dos tareas con distinta densidad son dos tareas. No entra en los datos de cada alumno.
+- El borrador del editor conserva `cotas3d-tarea-1` como marca, con `impresion` aparte. Así una pestaña sin actualizar no lo toma por dañado.
+
+| Camino | Qué pasa con la app sin actualizar | |
+|---|---|---|
+| Número de formato nuevo | Dice «Esta tarea se hizo con una versión más nueva de Cotas3D. Actualiza la página.» y no empieza | **Elegido** |
+| El mismo formato con un campo más | Lo descarta sin avisar: la entrega lleva otra huella y no encuentra su tarea | |
+| El campo, fuera de la huella | La entrega encaja, pero el alumno ve otra masa sin saberlo | |
+
+**App sin actualizar**, probado con la versión publicada en un iPhone 13 emulado: con conexión se actualiza sola en segundos, pero pierde el enlace y hay que abrirlo otra vez. El texto del aviso ya está publicado. La instrucción va en «Repartir la tarea» y en el manual.
+
+**Tareas antiguas que usan la masa:** se corrigen como antes y el profesor recibe el aviso «La masa sale de sus ajustes: densidad 0,1 g/cm³ (de partida, 1,24)». En el editor no cambian solas: un botón fija los valores y dice que será otra tarea.
+
+## Bloque 1 · Dos pestañas a la vez
+
+Cada pestaña escribía la tabla entera con lo que tenía en memoria. Bastaba con que una terminara de rehacer una pieza para borrar lo escrito en la otra.
+
+- **Se guardan cambios sueltos**, no tablas: cargar, medir, puntuar, poner nota, comentar, elegir versión y borrar, cada uno con el identificador de su entrega. En una sola transacción se lee lo guardado, se aplica el cambio y se escribe. El formato guardado y el de la copia no cambian.
+- Un cambio sobre una entrega borrada no la recupera. Se dice y el texto se queda en pantalla.
+- Cada cambio de nota, puntos o comentario lleva el valor del que partía. Si lo guardado ya es otro, se conserva lo guardado y se pregunta: dejar el de aquí, usar el de la otra o, en un comentario, juntar los dos.
+- Borrar una tabla, una clase o todo, y restaurar, se niegan si lo guardado no es lo que esta pestaña había leído. Entonces lee otra vez y vuelve a preguntar.
+- La clase cambia por campos: nombre y número de alumnos.
+- **Trabajo del alumno** (`localStorage`): antes de escribir se lee lo guardado y se junta por respuesta, justificación y pieza entera. El evento `storage` trae los cambios de la otra pestaña. Lo borrado no reaparece.
+- **Borrador del editor:** igual, por campos de cabecera, criterios y preguntas.
+
+Otros caminos descartados: que gane el último y se avise, porque pierde uno de los dos si no se lee el aviso; y bloquear la segunda pestaña, porque impide mirar una clase mientras se corrige otra.
+
+## Plan y pruebas
+
+Cada fallo empieza por una prueba que lo reproduce y falla.
+
+| Bloque | Prueba nueva o ampliada | Archivos |
+|---|---|---|
+| 1 · masa | `masa-tarea.mjs`, `tareas.mjs`, `aula.mjs`, `tareas-web.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
+| 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
+| 2 | tabla dañada, TPU y accesos del modo guiado | `aula-base.js`, `aula.js`, `lista-imprimir.js`, `guia.js` |
+| 3 | medidas por cuerpo, barra de la tarea y «Acerca de» | `ui.js`, `tareas-ui.js`, `styles.css` |
+| 4 · avellanado | geometría en Taller y FreeCAD, y las piezas de siempre | `libre.js`, `libre-cad.js`, `js/engine.js`, `libre.py` |
+
+El bloque 4 cambia `js/engine.js` y su huella una vez, con permiso. «Avellanado por las dos caras» es una opción más de «Boca», en Pieza nueva y solo con taladro pasante; de partida sigue «Sin avellanar».
+
 # Común a todas las fases
 
 **No se rompe:** JSON, enlaces `#d1`, QR, `cotas3d-reto-1` y documentos de FreeCAD. Cada fase pasa `disenos-anteriores`, `legado` y `geometria-anterior`.
