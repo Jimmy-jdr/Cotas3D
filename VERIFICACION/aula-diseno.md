@@ -795,6 +795,17 @@ Decidido por el docente el 28/12/2026: «incluye la medida exacta en todas las t
 - Su tarea pasa a `cotas3d-tarea-2` y fija la masa: PLA de 1,24 g/cm³, 20 % de relleno, 3 perímetros y boquilla de 0,4 mm. Es la que reproducía el fallo del bloque 1. Los datos de cada alumno, las notas y los avisos de la guía son los mismos.
 - **Es otra tarea:** su huella pasa de `ee67f68e5eec8051` a `e0f6fff9bdee4370`. El enlace anterior se abre igual. Quien la repartió corrige con la copia del profesor anterior, que sigue en la guía: sin ella se quedaría sin poder corregir, porque solo se bajaba de ahí.
 
+## Cierre · Lo comprobado
+
+- **Baterías completas del cierre, en marcha** (Linux, FreeCAD 26.3 y 1.1.3, Windows y Mac): los resultados se anotan aquí cuando terminen. Hasta entonces, el cierre no está dado por bueno.
+- **Lo ya guardado:** entregas, notas, trabajo del alumno, borrador y copia de seguridad hechos con la versión publicada se abren igual en el mismo navegador. Una copia hecha con esta la abre la publicada.
+- **Paso de la versión publicada (0e6b8c8) a esta, en un iPhone 13 emulado:** se actualiza sola, conserva el diseño, abre sin conexión y abre los enlaces de diseño y de tarea anteriores.
+- **Manual:** 31 páginas. La nueva dice qué se guarda en el navegador, cómo sacar una copia y qué pasa con dos pestañas o con datos dañados.
+
+**No probado:** un iPhone real (el botón de volver y la hoja de compartir), Excel, el ZIP de un aula virtual real, un lector de pantalla, Bambu Studio y ninguna impresión.
+
+**Para publicar, con permiso:** pull request de `aula-arreglos` a `main`, comprobar el despliegue y abrir en la web publicada un enlace anterior, una tarea y una descarga. Después hay que pasar el actualizador de FreeCAD en los ordenadores del aula: el banco cambia.
+
 ## Plan y pruebas
 
 Cada fallo empieza por una prueba que lo reproduce y falla.
