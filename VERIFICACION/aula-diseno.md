@@ -785,8 +785,9 @@ Decidido por el docente el 28/12/2026: «incluye la medida exacta en todas las t
 - **La huella de una tarea no cambia:** la medida no va en ella. Tampoco los datos de cada alumno, ni lo que va en la entrega.
 - **Se nota en lo redondo y en lo inclinado:** «al menos 22» en un casquillo de 22 mm antes fallaba y ahora se cumple. Con las medidas de partida solo cambian cuatro plantillas (casquillo, arandela, abrazadera y garita), 0,02 mm como mucho. En una pieza redonda más grande puede llegar a 0,09, por la tolerancia de la malla.
 - «Exactamente» conserva su margen de 0,1 mm: así 46,2 vale para un hexágono de 46,19.
-- **Lo ya corregido** con la malla se vuelve a medir al abrir «Corregir», solo si la tarea pide una medida total. Los puntos, la nota puesta a mano y el comentario se quedan; la nota propuesta puede cambiar. Las medidas nuevas llevan `exacta`, que una versión anterior descarta al leer.
+- **Lo ya corregido** con la malla hay que medirlo otra vez, solo si la tarea pide una medida total: «Corregir» dice «Falta rehacer la pieza» y ofrece «Rehacer las piezas que faltan». Hasta entonces esa entrega no tiene nota propuesta. Los puntos, la nota puesta a mano y el comentario se quedan; la nota propuesta puede cambiar. Las medidas nuevas llevan `exacta`; se ha comprobado que la versión publicada abre una copia de seguridad que lo lleva.
 - Si el alumno entregó con la versión anterior y su resultado era otro, sale el aviso que ya había: «Al alumno le salía otro resultado en algún criterio».
+- **Probado de una versión a otra en el mismo navegador:** un casquillo de 22 mm con «al menos 22 mm» en X y en Y, entregado y corregido con la publicada (1 de 2, nota 5), pasa con la nueva a 2 de 2 y nota 10, con su comentario. No se vuelve a pedir.
 - El motor da la medida en `medida`, para todas las plantillas. Se ha vuelto a comparar con el de 0e6b8c8 en los 188 casos: mismas piezas.
 
 ## Cierre · La práctica de ejemplo

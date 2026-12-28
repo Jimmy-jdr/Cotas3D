@@ -4,7 +4,7 @@ Actualiza FreeCAD en los ordenadores del aula: el banco anterior no conoce el av
 
 - **La masa la fija la tarea.** El profesor elige material, densidad, relleno, perímetros y boquilla, y el alumno los ve. Antes, cambiándolos en su pieza podía cumplir un límite de masa que no cumplía. Una tarea antigua se corrige como antes, y el profesor recibe un aviso si el alumno los ha cambiado.
 - Una tarea que usa la masa se guarda como `cotas3d-tarea-2`. Con la app sin actualizar no se abre: dice que hay que actualizar la página.
-- **«Medida total en X, Y y Z» es la exacta,** con dos decimales, en todas las tareas: un casquillo de 22 mm mide 22, no 21,98. Las entregas ya corregidas con esa medida se vuelven a medir. Tu nota y tu comentario no cambian; la nota propuesta puede cambiar.
+- **«Medida total en X, Y y Z» es la exacta,** con dos decimales, en todas las tareas: un casquillo de 22 mm mide 22, no 21,98. En las entregas ya corregidas con esa medida, «Corregir» pide rehacer las piezas con un botón. Tu nota y tu comentario no cambian; la nota propuesta puede cambiar.
 - **Corregir en dos pestañas** ya no pierde entregas, notas ni comentarios. Si cambias lo mismo en las dos, la app pregunta. Las entregas van a la clase que tenías abierta al cargarlas.
 - **Lo guardado que se daña** no se sustituye: se recupera lo demás y se aparta una copia que se puede descargar. Vale para «Corregir», el trabajo del alumno, el borrador de la tarea y tu diseño.
 - **TPU:** el límite de masa ya no falla siempre. Las tareas usan la misma densidad que la tarjeta de impresión, 1,21 g/cm³, que es criterio de la app.
