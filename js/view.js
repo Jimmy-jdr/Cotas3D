@@ -42,7 +42,6 @@ export function createView(host){
  // Mientras se mide la postura, el conjunto se ve como está en el diseño.
  const giro=new T.Matrix4().makeRotationZ(state.rotation*Math.PI/180);poner(()=>giro);
  const c=box.getCenter(new T.Vector3()),sitio=new T.Matrix4().makeTranslation(w/2-c.x,d/2-c.y,-box.min.z).multiply(giro);poner(()=>sitio);setCamera();
- return size.toArray();
  }
  function poner(matriz){
  for(const z of zonas.children.slice()){z.geometry.dispose();z.material.dispose();zonas.remove(z)}

@@ -24,7 +24,9 @@ await enPantalla(async({equipo,ctx,abrir,listo,ir,texto,foto,bajar})=>{
   // Con un cuerpo, su medida y nada más.
   await elegir(p,"Placa perforada");assert.equal(await texto(p,"#dims h3"),"Medidas de la pieza");assert.equal(await p.locator("#envelope").textContent(),"45 × 30 × 4 mm");assert(await p.locator("#cuerpos").isHidden());assert.doesNotMatch(await texto(p,"#dims"),/Todo junto/);
   await cota(p,"pitch",18);assert.equal(await p.locator("#delta").textContent(),"Largo 45 → 54 mm · Ancho 30 → 36 mm");
-  await elegir(p,"Garita de platos");assert.equal((await cuerpos(p)).length,2);await foto(p,"2-garita","#dims");await p.close();}
+  // Una pieza redonda enseña lo que mide de verdad, también girada en la placa, y no las centésimas que le faltan a su dibujo.
+  await elegir(p,"Casquillo");assert.equal(await p.locator("#envelope").textContent(),"22 × 22 × 12 mm");const girar=async x=>{await p.evaluate(x=>{const n=document.getElementById("f-rotation");n.value=x;for(const e of ["input","change"])n.dispatchEvent(new Event(e,{bubbles:true}))},x);await listo(p);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("Cotas3D-design")).rotation),x)};for(const giro of [30,45,90]){await girar(giro);assert.equal(await p.locator("#envelope").textContent(),"22 × 22 × 12 mm","girada "+giro+"°")}await girar(0);
+  await elegir(p,"Garita de platos");assert.match((await cuerpos(p))[1],/72 × 72 × 10 mm$/);assert.equal((await cuerpos(p)).length,2);await foto(p,"2-garita","#dims");await p.close();}
 
  // ---- Con una tarea abierta la lista sale plegada, con su resumen, y la pieza y las primeras cotas se ven sin desplazarse.
  const empezar=async(t,alias)=>{const p=await abrir(new URL(enlaceTarea(t,"http://x/")).hash);await p.fill("#tarea-alias",alias);await p.keyboard.press("Enter");await p.locator("#tarea-ir").click();await listo(p);return p};

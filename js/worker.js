@@ -42,11 +42,13 @@ self.onmessage=async({data})=>{
  // Una rejilla de muchos agujeros con la malla fina tardaría varios segundos en el móvil.
  const angularTolerance=id==="libre"&&totalAgujeros(values)>60?.5:.18;
  const next=generate(id,values,data.placements);
- const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance})}));
+ // La malla de un cilindro mide unas centésimas menos que el sólido. «caja» es lo que ocupa cada cuerpo de verdad, girado como en la vista.
+ const caja=s=>{const b=s.boundingBox,r=b.bounds.flat();b.delete();return r},girada=s=>{const g=s.clone().rotate(data.giro,[0,0,0],[0,0,1]);try{return caja(g)}finally{g.delete()}};
+ const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance}),caja:data.giro?girada(shape):caja(shape)}));
  parts.forEach(p=>p.shape.delete());parts=next;current=rev;
  const volume=parts.reduce((v,p)=>v+measureVolume(p.shape),0);
- // La malla de un cilindro mide unas centésimas menos que el sólido; la pieza nueva enseña la medida exacta.
- const caja=id==="libre"&&parts[0].shape.boundingBox;
- self.postMessage({type:"mesh",rev,meshes,volume,...(caja?{medida:[caja.width,caja.height,caja.depth]}:{})});
+ // Lo que miden los criterios «Medida total» de las tareas no cambia: el sólido sin girar en «Pieza nueva» y la malla en las plantillas.
+ const total=id==="libre"&&parts[0].shape.boundingBox;
+ self.postMessage({type:"mesh",rev,meshes,volume,...(total?{medida:[total.width,total.height,total.depth]}:{})});
  }catch(e){self.postMessage({type:"error",rev:data.rev,message:e.message||"La operación no produce un sólido válido. Revisa las cotas."})}
 };

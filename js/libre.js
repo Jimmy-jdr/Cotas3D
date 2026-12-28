@@ -57,7 +57,7 @@ export const CATALOGO={
  },
  operaciones:{
   Taladro:[cara,mm("d","Diámetro",5,.5,150,"Diametro"),...fondo("Desde la cara."),
-   opcion("seat","Boca",["Sin avellanar","Avellanado"],"El avellanado es cónico, a 90°."),mm("sink","Diámetro del avellanado",9,.6,150,"Avellanado"),
+   opcion("seat","Boca",["Sin avellanar","Avellanado","Avellanado por las dos caras"],"El avellanado es cónico, a 90°. Por las dos caras, con el mismo diámetro y solo si el taladro es pasante."),mm("sink","Diámetro del avellanado",9,.6,150,"Avellanado"),
    lugar,...punto,margen,mm("pcd","Diámetro del círculo de centros",30,1,240,"CirculoCentros"),entero("count","Número de taladros",4,2,36,"Numero"),...matriz],
   Hueco:[cara,mm("w","Medida en X",20,.5,240,"MedidaX"),mm("l","Medida en Y",10,.5,240,"MedidaY"),
    opcion("shape","Extremos",["Rectos","Redondeados"]),...fondo("Desde la cara."),lugar,...punto,margen,...matriz],
@@ -151,7 +151,7 @@ export function interviene(v,id){
  if(k==="bd")return o.bore==="Con taladro";
  if(o.type==="Saliente"&&(k==="w"||k==="l"))return o.form==="Rectangular";
  if(o.type==="Saliente"&&k==="d")return o.form==="Cilíndrico";
- if(k==="sink")return o.seat==="Avellanado";
+ if(k==="sink")return bocas(o)>0;
  if(k==="x"||k==="y")return o.place.startsWith("Desde");
  if(k==="margin")return o.place==="En las esquinas";
  if(k==="pcd"||k==="count")return o.place==="En círculo";
@@ -294,13 +294,15 @@ function holgura(v,o,x,y,corta=!sobresale(o)){
  const l=Math.max(r,v.wall??0);
  return recta(l,Math.max(b,v.floor??0),c.rect[2]-l,v.height-t);
 }
+// Cuántas bocas del taladro llevan avellanado.
+export const bocas=o=>["Avellanado","Avellanado por las dos caras"].indexOf(o.seat)+1;
 // Siluetas en la cara, para comprobar que caben: círculos {x,y,r} y rectángulos {x,y,w,l}.
 export function siluetas(v,o){
  if(o.type==="Pestaña"){
   const {fuera:[dx,dy],desde,hasta}=pestana(o),m=(desde+hasta)/2,largo=hasta-desde;
   return centros(v,o).map(([x,y])=>({x:x+dx*m,y:y+dy*m,w:dx?largo:o.tw,l:dx?o.tw:largo}));
  }
- const s=o.type==="Taladro"?{r:(o.seat==="Avellanado"?Math.max(o.sink,o.d):o.d)/2}:o.form==="Cilíndrico"?{r:o.d/2}:
+ const s=o.type==="Taladro"?{r:(bocas(o)?Math.max(o.sink,o.d):o.d)/2}:o.form==="Cilíndrico"?{r:o.d/2}:
   o.type==="Texto"||o.mesh==="Texto"?medidaTexto(o.text,o.size):{w:o.w,l:o.l};
  return centros(v,o).map(([x,y])=>({x,y,...s}));
 }
@@ -312,6 +314,11 @@ const separacion=(a,b)=>{
  const dx=Math.abs(a.x-b.x)-(a.r?0:a.w/2)-(b.r?0:b.w/2),dy=Math.abs(a.y-b.y)-(a.r?0:a.l/2)-(b.r?0:b.l/2);
  return (dx>0||dy>0?Math.hypot(Math.max(dx,0),Math.max(dy,0)):Math.max(dx,dy))-(a.r||0)-(b.r||0);
 };
+// Las bocas avellanadas de detrás, medidas en la cara de enfrente. Vacío si por ahí no hay ninguna cara.
+function porDetras(v,o,face){
+ const a=caraDe(v,o),b=caraDe(v,{face}),hacia=(p,e)=>p.reduce((t,x,i)=>t+x*e[i],0);
+ return centros(v,o).flatMap(([x,y])=>{const p=enPieza(a,x,y,-a.fondo).map((q,i)=>q-b.o[i]);return Math.abs(hacia(p,b.n))<1e-6?[{x:hacia(p,b.u),y:hacia(p,b.v),r:o.sink/2}]:[]});
+}
 export const cuantos=o=>o.type==="Texto"||o.mesh==="Texto"?o.text.length:o.type==="Rejilla"?aberturas(o).length:o.place==="En las esquinas"?4:o.place==="En círculo"?o.count:o.cols*o.rows;
 // En el perfil en L, lo que sale de un ala puede chocar con lo que sale de la otra.
 function chocan(v,a,b){
@@ -377,9 +384,11 @@ function validarOperacion(v,n){
  const hueco=o.type!=="Saliente"||o.bore==="Con taladro",total=c.fondo+(o.type==="Saliente"?o.rise:0),lados=(c.rect?Object.keys(CARAS[v.base][o.face].rect[2]).concat(Object.keys(CARAS[v.base][o.face].rect[3])):[v.base==="Cilindro"?"outer":"flat"]).map(k=>" ="+k).join("");
  if(hueco&&o.end==="Ciego"&&o.depth>total-pared+1e-9)falla("depth"+de,"La profundidad debe dejar "+num(pared)+" mm de fondo. El máximo es "+num(Math.max(0,total-pared))+" mm.");
  if(o.type==="Texto"&&o.mode==="Grabado"&&o.carve>c.fondo-pared+1e-9)falla("carve"+de,"El grabado debe dejar "+num(pared)+" mm de fondo. El máximo es "+num(Math.max(0,c.fondo-pared))+" mm.");
- if(o.seat==="Avellanado"){
+ if(bocas(o)){
+  if(bocas(o)===2&&o.end==="Ciego")falla("end seat","El avellanado por las dos caras necesita un taladro pasante.");
   if(o.sink<=o.d)falla("sink d","El avellanado de "+num(o.sink)+" mm debe ser mayor que el taladro de "+num(o.d)+" mm.");
   const fondo=o.end==="Ciego"?o.depth:c.fondo;
+  if(bocas(o)===2&&o.sink-o.d>=fondo-1e-6)falla("sink d"+de,"Los dos avellanados suman "+num(o.sink-o.d)+" mm de profundidad y deben quedar por debajo de los "+num(fondo)+" mm que atraviesa el taladro.");
   if((o.sink-o.d)/2>=fondo-1e-6)falla("sink d depth"+de,"El avellanado llega a "+num((o.sink-o.d)/2)+" mm de profundidad y debe quedar por encima de "+num(fondo)+" mm.");
  }
  if(o.type==="Pestaña"){const {dobla}=pestana(o);if(dobla>DOBLA_MAX)falla("tt hook under board","La pestaña se doblaría un "+num(Number(dobla.toFixed(1)))+" % y se partiría. El máximo es "+DOBLA_MAX+" %: sube los apoyos o reduce el grosor o el gancho.")}
@@ -411,8 +420,11 @@ function validarOperacion(v,n){
   if(m===n)continue;
   const otra=operacion(v,m);
   if(!sobresale(o)&&!sobresale(otra))continue;
+  const donde=o.place==="En las esquinas"?"margin":o.place==="Centrado"?"place":"x y",detras=(a,b)=>bocas(a)===2&&sobresale(b)&&porDetras(v,a,b.face).some(p=>siluetas(v,b).some(s=>separacion(p,s)<pared-1e-9));
+  if(detras(o,otra))falla(donde,"El avellanado de la otra cara se cruza con «"+titulo(v,m)+"». Deja al menos "+num(pared)+" mm entre los dos.");
+  if(detras(otra,o))falla(donde,"Se cruza con el avellanado de «"+titulo(v,m)+"», que también sale por esta cara. Deja al menos "+num(pared)+" mm entre los dos.");
   if(otra.face===o.face?siluetas(v,otra).some(b=>lista.some(a=>separacion(a,b)<pared-1e-9)):sobresale(o)&&sobresale(otra)&&chocan(v,o,otra))
-   falla(o.place==="En las esquinas"?"margin":o.place==="Centrado"?"place":"x y","Se cruza con «"+titulo(v,m)+"». Deja al menos "+num(pared)+" mm entre las dos.");
+   falla(donde,"Se cruza con «"+titulo(v,m)+"». Deja al menos "+num(pared)+" mm entre las dos.");
  }
 }
 export function validarLibre(v){

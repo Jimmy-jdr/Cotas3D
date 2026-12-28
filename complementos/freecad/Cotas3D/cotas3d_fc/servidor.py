@@ -82,7 +82,7 @@ class Peticion(BaseHTTPRequestHandler):
         disponibles = [p for p in EDITABLES if estado["ok"] or p not in REQUIEREN_NODE]
         self.responder(200, {"conexion":"activa","version":"1.4.0","parametricas":disponibles,
                              "requieren_node":list(REQUIEREN_NODE),"node_ok":estado["ok"],
-                             "node_version":estado["version"],"envio_solidos":True,"emparejamiento":True,"cotas_termica":True,"ventilacion":True,"medidas_grandes":True,"pestanas":True})
+                             "node_version":estado["version"],"envio_solidos":True,"emparejamiento":True,"cotas_termica":True,"ventilacion":True,"medidas_grandes":True,"pestanas":True,"avellanado_doble":True})
 
     def autorizada(self, clave):
         return hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer "+clave).encode())

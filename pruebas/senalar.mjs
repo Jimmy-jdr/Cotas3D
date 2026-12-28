@@ -41,7 +41,8 @@ function libres(){
  let h=base("Hexágono",{flat:37,height:14});h=pon(h,"Taladro",{face:"Lado 2",d:5,place:"Centrado"});
  let l=base("Perfil en L",{length:55,width:38,height:44,wall:5,inner:"Redondeo",innerR:3});l=pon(l,"Taladro",{face:"Ala vertical",d:5,place:"En las esquinas",margin:9});
  let m=base("Placa",{length:100,width:40});m=pon(m,"Taladro",{place:"Desde los bordes",x:20,y:12,cols:3,px:18,rows:2,py:14,d:4});
- return [["libre · placa",a],["libre · caja abierta",c],["libre · cilindro",e],["libre · hexágono",h],["libre · perfil en L",l],["libre · repetidos",m]].map(([n,v])=>[n,de("libre",v)]);
+ let d=base("Placa",{length:60,width:40,height:14});d=pon(d,"Taladro",{place:"Desde los bordes",x:20,y:15,d:5,seat:"Avellanado por las dos caras",sink:9});d=pon(d,"Taladro",{face:"Frontal",place:"Desde los bordes",x:45,y:7,d:3,seat:"Avellanado por las dos caras",sink:6});
+ return [["libre · avellanado por las dos caras",d],["libre · placa",a],["libre · caja abierta",c],["libre · cilindro",e],["libre · hexágono",h],["libre · perfil en L",l],["libre · repetidos",m]].map(([n,v])=>[n,de("libre",v)]);
 }
 // Cotas que no son una longitud de la pieza: opciones, cantidades, textos y ángulos. Se marca su zona.
 const SIN_MEDIDA=/^(op\d+_)?(bar|cols|rows|count|teeth|mate|angle|ventA|wallA|ang|font|ventSize|size|lash)$/;
@@ -84,6 +85,9 @@ for(const [caso,d] of casos){
   if(!FUERA[d.id]?.test(p.id))for(const l of lineas.slice(0,/angle|pressure|ventA|wallA|ang$/.test(p.id)?0:9))for(const q of l.linea){cuenta.extremos++;const e=hasta(mallas[l.cuerpo],q);if(e>.06)fallos.push(donde+": un extremo queda a "+e.toFixed(2)+" mm del sólido ["+q.map(a=>+a.toFixed(2))+"]")}
  }
 }
+// Con avellanado por las dos caras, se señalan las dos bocas.
+{const [,d]=casos.find(([n])=>n==="libre · avellanado por las dos caras"),z=k=>senalar(d,k).marcas.filter(m=>m.linea).map(m=>m.linea.map(p=>p[k==="op1_sink"?2:1]));
+ assert.deepEqual(z("op1_sink"),[[14,14],[0,0]]);assert.deepEqual(z("op2_sink"),[[0,0],[40,40]])}
 assert.deepEqual(fallos,[],fallos.join("\n"));
 console.log(casos.length+" piezas y "+cuenta.cotas+" cotas: "+cuenta.medidas+" líneas miden lo que dice su cota y "+cuenta.extremos+" extremos tocan el sólido.");
 console.log("Sin nada que señalar:\n"+[...cuenta.motivos].map(([k,m])=>"  "+k+": "+m).join("\n"));

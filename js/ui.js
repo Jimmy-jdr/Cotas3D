@@ -7,7 +7,7 @@ import {beds as presets, readDesign, validateDesign as checked, unitOf, writeDes
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
 import {reportPages,fichaPDF} from "./report.js";
-import {medidasDeCuerpos,decirNombres} from "./cuerpos.js";
+import {conjunto,medidasDeCuerpos,decirNombres} from "./cuerpos.js";
 import {acercaDe} from "./acerca.js";
 import {cuidarDescargas} from "./guardar.js";
 import {reportDrawings} from "./plano.js";
@@ -275,8 +275,8 @@ function buttons(){
 }
 function sinMedir(texto){for(const n of $("cuerpos").querySelectorAll("strong"))n.textContent="…";$("envelope").textContent=texto}
 // Con varios cuerpos, la medida de cada uno: la del conjunto cuenta también el hueco que se deja entre ellos en la vista.
-function showSize(size){
- const redondas=size.map(x=>Math.round(x*100)/100),mm=t=>t.map(n=>numberES.format(n)).join(" × ")+" mm",lista=meshes.length>1?medidasDeCuerpos(meshes,state.rotation):[],varios=lista.length>0;
+function showSize(){
+ const redondas=conjunto(meshes),mm=t=>t.map(n=>numberES.format(n)).join(" × ")+" mm",lista=meshes.length>1?medidasDeCuerpos(meshes):[],varios=lista.length>0;
  $("dims").toggleAttribute("data-varios",varios);$("dims").querySelector("h3").textContent=varios?"Medidas de cada pieza":"Medidas de la pieza";
  $("cuerpos").hidden=$("conjunto").firstElementChild.hidden=!varios;$("cuerpos").replaceChildren(...lista.map(x=>{const li=el("li"),n=el("span"),m=el("strong");n.textContent=decirNombres(x.nombres);m.textContent=mm(x.tam);li.append(n," ",m);return li}));
  $("envelope").textContent=mm(redondas);
@@ -298,7 +298,7 @@ function bedNotice(r){
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
  $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();airNotice();for(const poner of topes.values())poner();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
- sinMedir("Calculando…");$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;ponerArreglos($("arregloDibujo"),[]);pintarAvisos();listo?.esperar();pasos?.cambiado();status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});guardar();}
+ sinMedir("Calculando…");$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;ponerArreglos($("arregloDibujo"),[]);pintarAvisos();listo?.esperar();pasos?.cambiado();status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements,giro:state.rotation});guardar();}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
  const pending=sheetWait;sheetWait=null;if(!pending)return;
@@ -310,7 +310,7 @@ worker.onmessage=({data})=>{
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
  if(data.type==="error"){valid=false;sinMedir("Geometría pendiente");$("draftState").textContent=data.message;ponerArreglos($("arregloDibujo"),previous.length?[{cota:"",texto:"Deshacer el último cambio"}]:[],()=>$("undo").click());buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;solido={meshes,volumen:data.volume,medida:data.medida};const size=view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,guardar);geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),guardar);updateAnalysis(state,meshes,data.volume,guardar);view.references(state);pintarMirada();pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();tareas?.cambiado();pasos?.cambiado();buttons();status(avisoEnlace+"Sólido listo · "+tCurrent().name);avisoEnlace=""}
+ if(data.type==="mesh"){meshes=data.meshes;solido={meshes,volumen:data.volume,medida:data.medida};view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize();qualityReady(state,meshes,guardar);geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),guardar);updateAnalysis(state,meshes,data.volume,guardar);view.references(state);pintarMirada();pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();tareas?.cambiado();pasos?.cambiado();buttons();status(avisoEnlace+"Sólido listo · "+tCurrent().name);avisoEnlace=""}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));

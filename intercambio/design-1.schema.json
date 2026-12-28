@@ -2053,7 +2053,8 @@
             "^op[1-9][0-9]{0,3}_seat$": {
               "enum": [
                 "Sin avellanar",
-                "Avellanado"
+                "Avellanado",
+                "Avellanado por las dos caras"
               ]
             },
             "^op[1-9][0-9]{0,3}_sink$": {

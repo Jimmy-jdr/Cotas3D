@@ -87,4 +87,39 @@ const ranuras=[[6,16],[16,6],[20,10],[10,20],[5,5.1],[10,10]].map(([w,l])=>({w,l
 const solidos=JSON.parse(execFileSync(process.execPath,["pruebas/motor-aislado.mjs","js/engine.js"],{input:JSON.stringify(ranuras),maxBuffer:1e8}));
 ranuras.forEach(({w,l},i)=>{const a=Math.min(w,l),b=Math.max(w,l),v=20000-5*(Math.PI*a*a/4+(b-a)*a);
  assert.ok(!solidos[i].error&&Math.abs(solidos[i].parts[0].volumeMm3-v)<.01,w+" × "+l+": "+JSON.stringify(solidos[i]).slice(0,120))});
+// Avellanado por las dos caras: opcional, al final de la lista y solo en un taladro pasante.
+const DOS="Avellanado por las dos caras",doble=(v,extra={})=>con(v,"Taladro",{seat:DOS,...extra});
+{const boca=L.CATALOGO.operaciones.Taladro.find(p=>p.id==="seat");assert.deepEqual(boca.choices,["Sin avellanar","Avellanado",DOS]);assert.equal(boca.value,"Sin avellanar");
+ const v=doble(placa());assert.ok(L.interviene(v,"op1_sink"));assert.deepEqual(L.completar(L.resumida(v)),v);assert.equal(L.resumida(v).op1_seat,DOS);
+ assert.ok(!("op1_seat" in L.resumida(con(placa(),"Taladro"))))}
+falla(doble(placa(),{end:"Ciego",depth:3}),"op1_end",/^Taladro 1\. El avellanado por las dos caras necesita un taladro pasante/);
+falla(doble(placa(),{sink:4}),"op1_sink",/mayor que el taladro/);
+// Entre los dos conos queda un tramo recto: con Ø 5 y avellanado de 9, más de 4 mm.
+falla(doble(placa({height:4}),{d:5,sink:9}),"op1_sink",/^Taladro 1\. Los dos avellanados suman 4 mm de profundidad y deben quedar por debajo de los 4 mm que atraviesa el taladro/);
+falla(doble(placa({height:4}),{d:5,sink:9}),"height",/suman 4 mm/);
+L.validarLibre(doble(placa({height:4.1}),{d:5,sink:9}));L.validarLibre(con(placa({height:4}),"Taladro",{d:5,sink:9,seat:"Avellanado"}));
+falla(doble(placa({length:40,width:40}),{place:"Desde los bordes",x:4.5,y:20,d:4,sink:8.4}),"op1_x",/No cabe en la cara/);
+falla(doble(placa(),{d:4,sink:8,cols:2,px:8}),"op1_px",/al menos 8,4 mm/);
+// La otra boca no puede salir debajo de algo que sobresale en la cara de enfrente.
+{const lado=(base,a,b,x,extra={})=>con(con(L.cambiarBase(placa({height:20}),base),"Saliente",{face:b,w:8,l:8}),"Taladro",{face:a,d:4,sink:8,place:"Desde los bordes",x,y:10,...extra});
+ for(const [base,a,b,centro] of [["Placa","Trasera","Frontal",40],["Placa","Derecha","Izquierda",25],["Hexágono","Lado 1","Lado 4",10]]){
+  const v={...L.cambiarBase(placa(),base),height:20},cara=L.caraDe({...v},{face:a}),mitad=cara.rect[2]/2;
+  falla(lado(base,a,b,mitad,{seat:DOS}),"op1_place",/^Saliente 1\. Se cruza con el avellanado de «Taladro 2», que también sale por esta cara/);L.validarLibre(lado(base,a,b,mitad));L.validarLibre(lado(base,a,b,mitad,{seat:"Avellanado"}));
+ }
+ // Las X de dos caras opuestas van al revés: el choque se mira en la pieza, no con la misma X.
+ const v=x=>con(con(placa({height:20}),"Saliente",{face:"Frontal",w:8,l:8,place:"Desde los bordes",x:15,y:10}),"Taladro",{face:"Trasera",d:4,sink:8,place:"Desde los bordes",x,y:10,seat:DOS});
+ L.validarLibre(v(15));falla(v(65),"op1_x",/avellanado de «Taladro 2»/);
+ falla(con(con(placa({height:20}),"Taladro",{face:"Trasera",d:4,sink:8,seat:DOS}),"Saliente",{face:"Frontal",w:8,l:8}),"op1_place",/^Taladro 1\. El avellanado de la otra cara se cruza con «Saliente 2»/);
+ // Al pasar un saliente a la cara de detrás, entra donde quepa.
+ const x=con(con(placa({height:20}),"Taladro",{face:"Trasera",d:4,sink:8,seat:DOS}),"Saliente",{w:8,l:8,place:"Desde los bordes",x:15,y:15});L.validarLibre(x);L.validarLibre(L.cambiarCara({...x,op2_place:"Centrado"},2,"Frontal"))}
+// Quita dos conos por taladro, en las cinco bases y repetido.
+{const cono=(d,D)=>Math.PI*(D-d)/2/3*(D*D/4+D*d/4+d*d/4)-Math.PI*d*d/4*(D-d)/2,de=(base,extra)=>({...L.cambiarBase(placa(),base),...extra});
+ const casos=[["Placa",de("Placa",{height:6}),{cols:3,px:18,rows:2,py:14},6],["Placa de canto",de("Placa",{height:16}),{face:"Derecha"},1],["Placa, en las esquinas",de("Placa",{height:6}),{place:"En las esquinas",margin:9},4],
+  ["Cilindro",de("Cilindro",{height:8}),{place:"En círculo",pcd:34,count:5},5],["Hexágono",de("Hexágono",{flat:40,height:18}),{face:"Lado 2"},1],
+  ["Ala horizontal",de("Perfil en L",{wall:5}),{face:"Ala horizontal"},1],["Ala vertical",de("Perfil en L",{wall:5}),{face:"Ala vertical"},1],["Suelo",de("Caja abierta",{floor:5}),{face:"Suelo"},1],["Pared",de("Caja abierta",{wall:4.5}),{face:"Frontal"},1]];
+ const sale=casos.flatMap(([,v,c])=>["Sin avellanar","Avellanado",DOS].map(seat=>({id:"libre",values:con(v,"Taladro",{d:4,sink:8,seat,...c})})));for(const {values} of sale)L.validarLibre(values);
+ const r=JSON.parse(execFileSync(process.execPath,["pruebas/motor-aislado.mjs","js/engine.js"],{input:JSON.stringify(sale),maxBuffer:1e8}));
+ casos.forEach(([nombre,,,n],i)=>{const [recto,una,dos]=[0,1,2].map(k=>{const x=r[3*i+k];assert.ok(!x.error,nombre+": "+x.error);assert.ok(x.parts[0].valid&&x.parts[0].solids===1,nombre);return x.parts[0]}),c=n*cono(4,8);
+  assert.ok(Math.abs(recto.volumeMm3-una.volumeMm3-c)<.01,nombre+", una cara: "+(recto.volumeMm3-una.volumeMm3)+" y se esperaban "+c);
+  assert.ok(Math.abs(recto.volumeMm3-dos.volumeMm3-2*c)<.01,nombre+", dos caras: "+(recto.volumeMm3-dos.volumeMm3)+" y se esperaban "+2*c);assert.ok(dos.boundsMm.flat().every((x,k)=>Math.abs(x-recto.boundsMm.flat()[k])<1e-5),nombre)});}
 console.log("Reglas de la pieza nueva: correctas");

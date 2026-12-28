@@ -720,7 +720,7 @@ Bastaba una nota imposible dentro de una tabla para que la app escondiera la tab
 ## Bloque 3 · Medidas de cada pieza
 
 - **Con varios cuerpos**, la tarjeta dice «Medidas de cada pieza» y da la de cada uno con su nombre; los iguales van juntos («Plato 1, Plato 2, Plato 3, Plato 4 y Techo»). Al lado queda «Todo junto, como se ve», en pequeño, que es la que sirve para saber si cabe. Con uno solo, «Medidas de la pieza».
-- La medida de cada cuerpo sale de la malla que se ve, girada como en la vista, así que `js/engine.js` no cambia. En piezas redondas puede salir unas centésimas menor que la exacta, como ya pasaba.
+- La medida de cada cuerpo se da girada como en la vista. En el bloque 3 salía de la malla, que en lo redondo se queda unas centésimas corta; desde el bloque 4 sale del sólido.
 - El cambio al mover una cota se dice por pieza: «Base y Tapa: Largo 60 → 70 mm». La ficha en PDF dice lo mismo que la tarjeta.
 - **No cambia** lo que miden los criterios «Medida total en X, Y y Z». Una tarea que los pide sigue ocultando las medidas, ahora también las de cada cuerpo.
 - En el móvil la tarjeta va fija arriba: con varios cuerpos se queda en dos o tres renglones, sin título a la vista.
@@ -744,6 +744,37 @@ Si lo guardado no se podía leer, la app empezaba de nuevo y escribía encima.
 
 Texto aprobado el 28/12/2026, en `js/acerca.js`. El número de plantillas sale del catálogo. El registro Safe Creative que se cita es el de la versión 1.3.0.
 
+## Bloque 4 · Avellanado por las dos caras
+
+- **Opcional:** es la última opción de «Boca», en Pieza nueva → Taladro. De partida sigue «Sin avellanar», y los enlaces no llevan nada nuevo si no se usa.
+- **Un solo diámetro** para las dos bocas, en cualquier cara. Solo con «Pasante»: con «Ciego» lo dice y ofrece volver.
+- **Entre los dos conos queda un tramo recto:** el diámetro del avellanado menos el del taladro tiene que ser menor que el espesor. Si no, propone uno que quepa.
+- La boca de detrás no puede salir debajo de un saliente o un texto en relieve de la cara de enfrente.
+- **La plantilla «Placa perforada» no cambia:** una versión anterior la abriría con un solo avellanado y sin avisar. En «Pieza nueva» da error («Boca. Elige Sin avellanar / Avellanado»).
+- **FreeCAD:** son dos taladros enteros, uno desde cada cara y con la misma cota, porque FreeCAD no admite uno que mida solo lo que su cono. Si se borra en el árbol la boca de detrás, Taller recibe «Avellanado». Claude puede pedirlo.
+- **Con el banco sin actualizar**, Taller no envía la pieza y pide actualizarlo. El banco nuevo se anuncia con `avellanado_doble`.
+
+## Bloque 4 · El motor y las medidas exactas
+
+- `js/engine.js` cambia una vez, con permiso. Su huella nueva está en `pruebas/motor-publicado.mjs`.
+- **Las piezas de siempre salen iguales:** se han comparado el motor de 0e6b8c8 y el nuevo en 188 casos (19 plantillas, 19 ejemplos y 150 piezas nuevas al azar). Mismos vértices, triángulos, normales, volumen y sólidos.
+- El motor da también los extremos de cada cuerpo, medidos en el sólido y girados como en la vista. Un casquillo de 22 mm dice 22, no 21,98, también girado 30° o 45°. Vale para la tarjeta y la ficha.
+- **Los criterios «Medida total en X, Y y Z» miden lo mismo que antes:** en las plantillas, la malla. En una pieza redonda, un criterio puede decir 21,98 donde la tarjeta dice 22.
+
+## Bloque 4 · El diseño propio que no se entiende
+
+Igual que el trabajo del alumno: se aparta una copia antes de empezar otro, con aviso, «Descargar» y «Borrar» en el inicio. Si no cabe la copia, no se escribe encima.
+
+## Bloque 4 · Volver a la app
+
+La app instalada en el iPhone no tiene barra ni botón de atrás: al abrir el manual no había forma de volver.
+
+- **«← Volver a Cotas3D»** está siempre a la vista en todas las guías y páginas a las que se llega desde la app. Vuelve a la pantalla de la que se salió. No sale en papel ni en el PDF.
+- **Los textos** (`.md` y `.txt`) se abren en `texto.html`, que lleva el mismo botón.
+- **Las descargas** (3MF, STL, STEP, PDF, ZIP, JSON…) usan en la app instalada la hoja de compartir del iPhone: «Guardar en Archivos», AirDrop o Mail. En Safari y en el ordenador se descargan como antes.
+- `volver-web.mjs` recorre todos los enlaces de la app y de sus páginas y falla si alguno deja sin salida.
+- Lo que hace un iPhone con una descarga en la app instalada sale de avisos de otros programadores, no de Apple. **No se ha probado en un iPhone real.**
+
 ## Plan y pruebas
 
 Cada fallo empieza por una prueba que lo reproduce y falla.
@@ -754,9 +785,10 @@ Cada fallo empieza por una prueba que lo reproduce y falla.
 | 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
 | 2 | `tabla-danada.mjs`, `tabla-danada-web.mjs`, `masa-tarea.mjs`, `masa-web.mjs`, `guia-web.mjs`, `accesible-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `aula-cambios.js`, `tarea.js`, `guia.js`, `ui.js`, `index.html`, `styles.css` |
 | 3 | `cuerpos.mjs`, `primera-vista-web.mjs`, `trabajo-danado-web.mjs`, `accesible-web.mjs` | `cuerpos.js`, `acerca.js`, `aparte.js`, `ui.js`, `report.js`, `tareas-ui.js`, `tarea-editor.js`, `index.html`, `styles.css` |
-| 4 · avellanado | geometría en Taller y FreeCAD, y las piezas de siempre | `libre.js`, `libre-cad.js`, `js/engine.js`, `libre.py` |
-
-El bloque 4 cambia `js/engine.js` y su huella una vez, con permiso. «Avellanado por las dos caras» es una opción más de «Boca», en Pieza nueva y solo con taladro pasante; de partida sigue «Sin avellanar».
+| 4 · avellanado | `libre-reglas.mjs`, `senalar.mjs`, `fase-a-envio.mjs`, `pieza-nueva-web.mjs`, `pieza-nueva.py`, `pieza-nueva-cotas.py`, `pieza-nueva-arbol.py`, `pieza-nueva-ordenes.py` | `libre.js`, `libre-cad.js`, `senalar.js`, `taller-local.js`, `libre.py`, `libre_ordenes.py`, `receta.py`, `servidor.py` |
+| 4 · medidas exactas | `cuerpos.mjs`, `primera-vista-web.mjs`, `motor-publicado.mjs` | `worker.js`, `js/engine.js`, `cuerpos.js`, `ui.js` |
+| 4 · diseño propio | `trabajo-danado-web.mjs` | `ui.js`, `index.html` |
+| 4 · volver | `volver-web.mjs`, `guia-web.mjs`, `practica-web.mjs` | `volver.js`, `guardar.js`, `volver.css`, `texto.html`, `exports.js`, `ui.js`, las guías de `docs/` e `intercambio/` |
 
 # Común a todas las fases
 

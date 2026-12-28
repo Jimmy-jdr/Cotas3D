@@ -1109,9 +1109,10 @@
         "value": "Sin avellanar",
         "choices": [
           "Sin avellanar",
-          "Avellanado"
+          "Avellanado",
+          "Avellanado por las dos caras"
         ],
-        "help": "El avellanado es cónico, a 90°."
+        "help": "El avellanado es cónico, a 90°. Por las dos caras, con el mismo diámetro y solo si el taladro es pasante."
       },
       {
         "id": "sink",

@@ -85,6 +85,20 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  await poner("base","Perfil en L");await ver("80 × 50 × 40 mm");await poner("inner","Redondeo");await poner("innerR",5);await p.locator("[data-operacion=\"1\"] button").first().click();await poner("op1_face","Ala vertical");await ver("80 × 50 × 40 mm");await foto("7-perfil");
  await poner("base","Hexágono");await p.waitForFunction(()=>/^46,19 × 40/.test(document.getElementById("envelope").textContent),null,{timeout:60000});await foto("8-hexagono");
  {const [d]=await Promise.all([p.waitForEvent("download"),pulsar("ficha")]);assert.ok((await readFile(await d.path())).length>5000)}
+ // Avellanado por las dos caras: opcional, con un solo diámetro, solo en un taladro pasante y con su arreglo cuando no cabe.
+ {const q=await ctx.newPage();q.on("pageerror",e=>errores.push(e.message));const boton=id=>q.locator("#arreglo-"+id+" button"),valores=()=>q.evaluate(()=>JSON.parse(localStorage.getItem("Cotas3D-design")).values),libre=()=>q.waitForFunction(()=>!document.getElementById("makeShare").disabled,null,{timeout:60000});
+  await q.goto(origen);await q.evaluate(()=>localStorage.removeItem("Cotas3D-design"));await q.goto("about:blank");await q.goto(origen);await q.locator("#cards .card").first().click();await libre();
+  await q.getByRole("button",{name:"Añadir taladro"}).click();await libre();assert.equal(await q.locator("#f-op1_seat").inputValue(),"Sin avellanar");assert.equal(await q.locator("#f-op1_sink").count(),0);
+  assert.deepEqual(await q.locator("#f-op1_seat option").allInnerTexts(),["Sin avellanar","Avellanado","Avellanado por las dos caras"]);
+  await q.locator("#f-op1_seat").selectOption("Avellanado por las dos caras");await libre();assert.equal(await q.locator("#f-op1_sink").count(),1);assert.equal((await valores()).op1_seat,"Avellanado por las dos caras");if(capturas)await q.screenshot({path:join(capturas,equipo+"-9-dos-caras.png")});
+  // Ciego no puede ser: lo dice en su campo y ofrece volver.
+  await q.locator("#f-op1_end").selectOption("Ciego");assert.match(await q.locator("#error-op1_end").textContent(),/^Taladro 1\. El avellanado por las dos caras necesita un taladro pasante/);assert.equal((await valores()).op1_end,"Pasante");
+  assert.deepEqual(await boton("op1_end").allInnerTexts(),["Poner «Pasante»"]);await boton("op1_end").click();await libre();assert.equal(await q.locator("#f-op1_end").inputValue(),"Pasante");
+  // Si los dos conos se tocan, propone uno que quepa.
+  await q.locator("#f-op1_sink").fill("10.5");assert.match(await q.locator("#error-op1_sink").textContent(),/^Taladro 1\. Los dos avellanados suman 5,5 mm de profundidad y deben quedar por debajo de los 5 mm/);
+  await boton("op1_sink").first().click();await libre();assert.equal((await valores()).op1_sink,9.9);
+  await q.evaluate(()=>document.getElementById("makeShare").click());const url=await q.locator("#shareURL").inputValue(),r=await ctx.newPage();await r.goto(url);await r.waitForFunction(()=>document.getElementById("envelope").textContent==="80 × 50 × 5 mm");
+  assert.equal((await r.evaluate(()=>JSON.parse(localStorage.getItem("Cotas3D-design")))).values.op1_seat,"Avellanado por las dos caras");await r.close();await q.close()}
  // El resto de la aplicación sigue funcionando con la pieza abierta y al volver a una plantilla.
  for(const area of await p.locator("nav button").all()){await area.click();await p.waitForTimeout(80)}
  await p.goto(origen);await p.locator("#cards .card",{hasText:"Placa perforada"}).click();await ver("45 × 30 × 4 mm");
