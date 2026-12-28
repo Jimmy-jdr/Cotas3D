@@ -655,6 +655,178 @@ publicar, pero los 3MF son la única comprobación de la fase 1 que no puedo hac
 
 ---
 
+# Arreglos tras publicar
+
+Encargo del 28/12/2026 sobre `main` 0e6b8c8, en la rama `aula-arreglos`: cinco fallos, dos mejoras para quien empieza, el avellanado por las dos caras y el texto de «Acerca de». Diseño aprobado el mismo día. Nada se publica sin permiso.
+
+**No cambia:** los enlaces, archivos, entregas y copias que ya existen, la huella de las tareas repartidas y los datos de cada alumno.
+
+## Bloque 1 · La masa la fija la tarea
+
+Las cuentas usaban la densidad, el material, el relleno, los perímetros y la boquilla que ponía el alumno. En la práctica de la UT, el alumno 5 con 100 mm y pared de 2,8 pasa de 50,4 g, que no cumple, a 4,1 g con densidad 0,1; a 16,5 g con relleno 0 % y un perímetro; a 42,6 g con ABS/ASA, y a 30,5 g con boquilla de 0,2.
+
+**Formato.** `cotas3d-tarea-2` es la 1 con un dato más, al final:
+
+```
+"impresion":{"material":"PLA","densidad":1.24,"relleno":20,"paredes":3,"boquilla":0.4}
+```
+
+- Solo lo llevan las tareas con un criterio o una pregunta de masa. Las demás se siguen escribiendo como `cotas3d-tarea-1`, y así las abre también una app sin actualizar.
+- Entra en la huella: dos tareas con distinta densidad son dos tareas. No entra en los datos de cada alumno.
+- El borrador del editor conserva `cotas3d-tarea-1` como marca, con `impresion` aparte. Así una pestaña sin actualizar no lo toma por dañado.
+
+| Camino | Qué pasa con la app sin actualizar | |
+|---|---|---|
+| Número de formato nuevo | Dice «Esta tarea se hizo con una versión más nueva de Cotas3D. Actualiza la página.» y no empieza | **Elegido** |
+| El mismo formato con un campo más | Lo descarta sin avisar: la entrega lleva otra huella y no encuentra su tarea | |
+| El campo, fuera de la huella | La entrega encaja, pero el alumno ve otra masa sin saberlo | |
+
+**App sin actualizar**, probado con la versión publicada en un iPhone 13 emulado: con conexión se actualiza sola en segundos, pero pierde el enlace y hay que abrirlo otra vez. El texto del aviso ya está publicado. La instrucción va en «Repartir la tarea» y en el manual.
+
+**Tareas antiguas que usan la masa:** se corrigen como antes y el profesor recibe el aviso «La masa sale de sus ajustes: densidad 0,1 g/cm³ (de partida, 1,24)». En el editor no cambian solas: un botón fija los valores y dice que será otra tarea.
+
+## Bloque 1 · Dos pestañas a la vez
+
+Cada pestaña escribía la tabla entera con lo que tenía en memoria. Bastaba con que una terminara de rehacer una pieza para borrar lo escrito en la otra.
+
+- **Se guardan cambios sueltos**, no tablas: cargar, medir, puntuar, poner nota, comentar, elegir versión y borrar, cada uno con el identificador de su entrega. En una sola transacción se lee lo guardado, se aplica el cambio y se escribe. El formato guardado y el de la copia no cambian.
+- Un cambio sobre una entrega borrada no la recupera. Se dice y el texto se queda en pantalla.
+- Cada cambio de nota, puntos o comentario lleva el valor del que partía. Si lo guardado ya es otro, se conserva lo guardado y se pregunta: dejar el de aquí, usar el de la otra o, en un comentario, juntar los dos.
+- Borrar una tabla, una clase o todo, y restaurar, se niegan si hay algo que no estaba a la vista al hacer la pregunta. Entonces lee otra vez y vuelve a preguntar.
+- Lo escrito en el último instante antes de cerrar la pestaña no da tiempo a guardarlo en la base: se apunta en `localStorage` y lo recoge la otra pestaña o la próxima vez que se abra «Corregir».
+- La clase cambia por campos: nombre y número de alumnos.
+- **Trabajo del alumno** (`localStorage`): antes de escribir se lee lo guardado y se junta por respuesta, justificación y pieza entera. El evento `storage` trae los cambios de la otra pestaña. Lo borrado no reaparece.
+- **Borrador del editor:** igual, por campos de cabecera, criterios y preguntas.
+- **Se borra lo que decía la pregunta.** La primera versión de este arreglo podía borrar la clase recién elegida; lo vio la batería del bloque 4. Ahora la clase y la tarea se fijan al preguntar, y la pregunta se quita si se elige otra.
+- **Lo cargado va a la clase que estaba abierta al cargarlo**, aunque se elija otra mientras se lee el ZIP o mientras se espera la copia del profesor. El mensaje dice en qué clase está. Si esa clase se borra entretanto, no se guarda nada y se dice. Antes iban a la que se estuviera viendo, también en la versión publicada.
+
+Otros caminos descartados: que gane el último y se avise, porque pierde uno de los dos si no se lee el aviso; y bloquear la segunda pestaña, porque impide mirar una clase mientras se corrige otra.
+
+## Bloque 2 · Lo guardado que no se entiende
+
+Bastaba una nota imposible dentro de una tabla para que la app escondiera la tabla entera. Decía «No se ha borrado», pero al volver a cargar las entregas escribía encima y se perdían notas y comentarios.
+
+- **Se recupera lo demás:** cada entrega se comprueba por separado. Las buenas salen con su nota y la dañada se nombra: «la entrega del alumno 7 en «Caja para un sensor»».
+- **Se aparta antes de escribir:** en la misma transacción, el registro original pasa a `x/<momento>/<llave>` y después se escribe la tabla. Abrir «Corregir» no cambia nada. Una versión anterior no mira esas llaves ni las borra, salvo con «Borrar todo» y «Restaurar».
+- **Se descarga** en JSON (`cotas3d-aula-danado-1`), con las notas y los comentarios a la vista. El aviso insiste hasta que se descarga. Después sigue en «Copia de seguridad y borrado».
+- **Copia de seguridad:** lleva lo dañado en `danados`, solo si lo hay; sin nada dañado es byte a byte la de antes. La versión publicada abre una copia con `danados`, pero no recupera esa parte.
+- **Restaurar** cambia lo que se entiende y conserva aparte lo dañado, de aquí y de la copia, sin repetirlo. La pregunta lo dice.
+- **Borrar** una tabla, una clase o todo se lleva también lo suyo dañado, y la pregunta avisa antes.
+- **Tarea dañada:** al volver a cargarla, sus notas reaparecen. **Clase dañada:** sus notas se conservan y se sigue en otra clase.
+
+## Bloque 2 · TPU y modo guiado
+
+- **Una sola tabla de densidades** para la tarjeta de impresión y las tareas. La del TPU, 1,21 g/cm³, sigue marcada como criterio de la app. Una entrega ya corregida con TPU, que salía con «falta un dato», se ofrece para volver a medir.
+- **«Tareas» y «Manual»** son dos enlaces debajo de «Mi primera pieza», solo en el inicio del modo guiado. Los cuatro pasos siguen igual. Del manual se vuelve al inicio y de la práctica de la UT a «Tareas»: antes se llegaba a «Descargas», que en modo guiado no tiene menú.
+
+## Bloque 3 · Medidas de cada pieza
+
+- **Con varios cuerpos**, la tarjeta dice «Medidas de cada pieza» y da la de cada uno con su nombre; los iguales van juntos («Plato 1, Plato 2, Plato 3, Plato 4 y Techo»). Al lado queda «Todo junto, como se ve», en pequeño, que es la que sirve para saber si cabe. Con uno solo, «Medidas de la pieza».
+- La medida de cada cuerpo se da girada como en la vista. En el bloque 3 salía de la malla, que en lo redondo se queda unas centésimas corta; desde el bloque 4 sale del sólido.
+- El cambio al mover una cota se dice por pieza: «Base y Tapa: Largo 60 → 70 mm». La ficha en PDF dice lo mismo que la tarjeta.
+- Una tarea que pregunta una medida total sigue ocultando las medidas, ahora también las de cada cuerpo. Lo que miden esos criterios cambia en el cierre.
+- En el móvil la tarjeta va fija arriba: con varios cuerpos se queda en dos o tres renglones, sin título a la vista.
+
+## Bloque 3 · La tarea abierta, plegada
+
+- La barra empieza plegada con su resumen («Te falta: 5 de 9»). Si el alumno la abre, se recuerda para esa tarea en `Cotas3D-tarea/lista`; al plegarla se olvida.
+- En el ordenador, «Ver la tarea y entregar» queda en la propia barra, también plegada.
+- Plegarla no bastaba a 1280 × 900 en el modo completo: con una tarea abierta, el título y los pasos van en una fila y las medidas en una línea. Sin tarea, la página no cambia.
+
+## Bloque 3 · El trabajo del alumno y el borrador que no se entienden
+
+Si lo guardado no se podía leer, la app empezaba de nuevo y escribía encima.
+
+- **Se aparta antes de escribir**, tal cual, en `Cotas3D-tarea/x/<momento>/<llave>`. Si no cabe la copia, no se escribe y se dice que no se ha guardado.
+- **Se recupera lo demás:** con una respuesta dañada valen las otras, la justificación y la pieza. Con la pieza dañada valen las respuestas.
+- **Se avisa** en «Tareas» y en el editor, con «Descargar» (`cotas3d-sin-entender-1`) y «Borrar». «Borrar mi trabajo de este equipo» se lleva también lo apartado de esa tarea, y lo dice antes.
+- Una versión anterior no mira esas llaves ni las borra.
+
+## Bloque 3 · «Acerca de»
+
+Texto aprobado el 28/12/2026, en `js/acerca.js`. El número de plantillas sale del catálogo. El registro Safe Creative que se cita es el de la versión 1.3.0.
+
+## Bloque 4 · Avellanado por las dos caras
+
+- **Opcional:** es la última opción de «Boca», en Pieza nueva → Taladro. De partida sigue «Sin avellanar», y los enlaces no llevan nada nuevo si no se usa.
+- **Un solo diámetro** para las dos bocas, en cualquier cara. Solo con «Pasante»: con «Ciego» lo dice y ofrece volver.
+- **Entre los dos conos queda un tramo recto:** el diámetro del avellanado menos el del taladro tiene que ser menor que el espesor. Si no, propone uno que quepa.
+- La boca de detrás no puede salir debajo de un saliente o un texto en relieve de la cara de enfrente.
+- **La plantilla «Placa perforada» no cambia:** una versión anterior la abriría con un solo avellanado y sin avisar. En «Pieza nueva» da error («Boca. Elige Sin avellanar / Avellanado»).
+- **FreeCAD:** son dos taladros enteros, uno desde cada cara y con la misma cota, porque FreeCAD no admite uno que mida solo lo que su cono. Si se borra en el árbol la boca de detrás, Taller recibe «Avellanado». Claude puede pedirlo.
+- **Con el banco sin actualizar**, Taller no envía la pieza y pide actualizarlo. El banco nuevo se anuncia con `avellanado_doble`.
+
+## Bloque 4 · El motor y las medidas exactas
+
+- `js/engine.js` cambia una vez, con permiso. Su huella nueva está en `pruebas/motor-publicado.mjs`.
+- **Las piezas de siempre salen iguales:** se han comparado el motor de 0e6b8c8 y el nuevo en 188 casos (19 plantillas, 19 ejemplos y 150 piezas nuevas al azar). Mismos vértices, triángulos, normales, volumen y sólidos.
+- El motor da también los extremos de cada cuerpo, medidos en el sólido y girados como en la vista. Un casquillo de 22 mm dice 22, no 21,98, también girado 30° o 45°. Vale para la tarjeta y la ficha.
+- Los criterios «Medida total en X, Y y Z» se quedaron con la malla en este bloque. Cambian en el cierre.
+
+## Bloque 4 · El diseño propio que no se entiende
+
+Igual que el trabajo del alumno: se aparta una copia antes de empezar otro, con aviso, «Descargar» y «Borrar» en el inicio. Si no cabe la copia, no se escribe encima.
+
+## Bloque 4 · Volver a la app
+
+La app instalada en el iPhone no tiene barra ni botón de atrás: al abrir el manual no había forma de volver.
+
+- **«← Volver a Cotas3D»** está siempre a la vista en todas las guías y páginas a las que se llega desde la app. Vuelve a la pantalla de la que se salió. No sale en papel ni en el PDF.
+- **Los textos** (`.md` y `.txt`) se abren en `texto.html`, que lleva el mismo botón.
+- **Las descargas** (3MF, STL, STEP, PDF, ZIP, JSON…) usan en la app instalada la hoja de compartir del iPhone: «Guardar en Archivos», AirDrop o Mail. En Safari y en el ordenador se descargan como antes.
+- `volver-web.mjs` recorre todos los enlaces de la app y de sus páginas y falla si alguno deja sin salida.
+- Lo que hace un iPhone con una descarga en la app instalada sale de avisos de otros programadores, no de Apple. **No se ha probado en un iPhone real.**
+
+## Cierre · La medida exacta en todas las tareas
+
+Decidido por el docente el 28/12/2026: «incluye la medida exacta en todas las tareas a 2 decimales». Sustituye al encargo inicial, que pedía no cambiar las ya repartidas.
+
+- **«Medida total en X, Y y Z»**, como criterio y como pregunta de cálculo, mide el sólido, con todos los cuerpos juntos y sin girar, y se redondea a dos decimales: lo mismo que dice la tarjeta. Un casquillo de 22 mm mide 22; antes, 21,98.
+- **La huella de una tarea no cambia:** la medida no va en ella. Tampoco los datos de cada alumno, ni lo que va en la entrega.
+- **Se nota en lo redondo y en lo inclinado:** «al menos 22» en un casquillo de 22 mm antes fallaba y ahora se cumple. Con las medidas de partida solo cambian cuatro plantillas (casquillo, arandela, abrazadera y garita), 0,02 mm como mucho. En una pieza redonda más grande puede llegar a 0,09, por la tolerancia de la malla.
+- «Exactamente» conserva su margen de 0,1 mm: así 46,2 vale para un hexágono de 46,19.
+- **Lo ya corregido** con la malla hay que medirlo otra vez, solo si la tarea pide una medida total: «Corregir» dice «Falta rehacer la pieza» y ofrece «Rehacer las piezas que faltan». Hasta entonces esa entrega no tiene nota propuesta. Los puntos, la nota puesta a mano y el comentario se quedan; la nota propuesta puede cambiar. Las medidas nuevas llevan `exacta`; se ha comprobado que la versión publicada abre una copia de seguridad que lo lleva.
+- Si el alumno entregó con la versión anterior y su resultado era otro, sale el aviso que ya había: «Al alumno le salía otro resultado en algún criterio».
+- **Probado de una versión a otra en el mismo navegador:** un casquillo de 22 mm con «al menos 22 mm» en X y en Y, entregado y corregido con la publicada (1 de 2, nota 5), pasa con la nueva a 2 de 2 y nota 10, con su comentario. No se vuelve a pedir.
+- El motor da la medida en `medida`, para todas las plantillas. Se ha vuelto a comparar con el de 0e6b8c8 en los 188 casos: mismas piezas.
+
+## Cierre · La práctica de ejemplo
+
+- Su tarea pasa a `cotas3d-tarea-2` y fija la masa: PLA de 1,24 g/cm³, 20 % de relleno, 3 perímetros y boquilla de 0,4 mm. Es la que reproducía el fallo del bloque 1. Los datos de cada alumno, las notas y los avisos de la guía son los mismos.
+- **Es otra tarea:** su huella pasa de `ee67f68e5eec8051` a `e0f6fff9bdee4370`. El enlace anterior se abre igual. Quien la repartió corrige con la copia del profesor anterior, que sigue en la guía: sin ella se quedaría sin poder corregir, porque solo se bajaba de ahí.
+
+## Cierre · Lo comprobado
+
+- **Linux** (commit 511a733, con la pantalla en ordenador y iPhone 13 emulado): 105 correctas y 0 con fallo. `esquema.cjs` se omite por falta de ajv; lanzada aparte, pasa.
+- **FreeCAD 26.3 y 1.1.3, en Linux** (commit 783ebe9; el banco y el motor no han cambiado desde entonces): 24 correctas en cada versión. En 1.1.3, `pieza-nueva-cotas.py` agotó sus 15 minutos al coincidir con la batería de Linux. Repetida sola, con el mismo límite, pasa en 574 s: gasta 25 minutos de procesador en cuatro núcleos.
+- **Windows, con FreeCAD 26.3** (commit d1d0e99): 12 de 12 partes correctas.
+- **Mac, con FreeCAD 26.3, chip de Apple e Intel** (commit d1d0e99): 13 de 13 partes correctas. Hicieron falta cuatro vueltas, porque GitHub cancelaba partes sin darles ordenador; ninguna falló. En Windows y Mac no se pasan las pruebas de pantalla, que necesitan Playwright.
+- De d1d0e99 a lo publicado solo cambian el registro de cambios, este documento y la lista del modo sin conexión.
+- **Lo ya guardado:** entregas, notas, trabajo del alumno, borrador y copia de seguridad hechos con la versión publicada se abren igual en el mismo navegador. Una copia hecha con esta la abre la publicada.
+- **Paso de la versión publicada (0e6b8c8) a esta, en un iPhone 13 emulado:** se actualiza sola, conserva el diseño, abre sin conexión y abre los enlaces de diseño y de tarea anteriores.
+- **Manual:** 31 páginas. La nueva dice qué se guarda en el navegador, cómo sacar una copia y qué pasa con dos pestañas o con datos dañados.
+
+**No probado:** un iPhone real (el botón de volver y la hoja de compartir), Excel, el ZIP de un aula virtual real, un lector de pantalla, Bambu Studio y ninguna impresión.
+
+**Publicación:** el docente la autorizó el 28/12/2026, con la condición de que todas las baterías terminaran en verde. Pull request de `aula-arreglos` a `main`, comprobar el despliegue y abrir en la web publicada un enlace anterior, una tarea y una descarga. Después hay que pasar el actualizador de FreeCAD en los ordenadores del aula: el banco cambia.
+
+## Plan y pruebas
+
+Cada fallo empieza por una prueba que lo reproduce y falla.
+
+| Bloque | Prueba nueva o ampliada | Archivos |
+|---|---|---|
+| 1 · masa | `masa-tarea.mjs`, `masa-web.mjs`, `tareas.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
+| 1 · pestañas | `aula-cambios.mjs`, `clase-fija-web.mjs`, `corregir-web.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
+| 2 | `tabla-danada.mjs`, `tabla-danada-web.mjs`, `masa-tarea.mjs`, `masa-web.mjs`, `guia-web.mjs`, `accesible-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `aula-cambios.js`, `tarea.js`, `guia.js`, `ui.js`, `index.html`, `styles.css` |
+| 3 | `cuerpos.mjs`, `primera-vista-web.mjs`, `trabajo-danado-web.mjs`, `accesible-web.mjs` | `cuerpos.js`, `acerca.js`, `aparte.js`, `ui.js`, `report.js`, `tareas-ui.js`, `tarea-editor.js`, `index.html`, `styles.css` |
+| 4 · avellanado | `libre-reglas.mjs`, `senalar.mjs`, `fase-a-envio.mjs`, `pieza-nueva-web.mjs`, `pieza-nueva.py`, `pieza-nueva-cotas.py`, `pieza-nueva-arbol.py`, `pieza-nueva-ordenes.py` | `libre.js`, `libre-cad.js`, `senalar.js`, `taller-local.js`, `libre.py`, `libre_ordenes.py`, `receta.py`, `servidor.py` |
+| 4 · medidas exactas | `cuerpos.mjs`, `primera-vista-web.mjs`, `motor-publicado.mjs` | `worker.js`, `js/engine.js`, `cuerpos.js`, `ui.js` |
+| Cierre · medida exacta | `cuerpos.mjs`, `masa-tarea.mjs` | `worker.js`, `js/engine.js`, `tarea.js`, `aula.js` |
+| Cierre · práctica | `practica.mjs`, `practica-web.mjs` | `docs/practica-ut.html`, `ejemplos/ut-caja-sensor/` |
+| 4 · diseño propio | `trabajo-danado-web.mjs` | `ui.js`, `index.html` |
+| 4 · volver | `volver-web.mjs`, `guia-web.mjs`, `practica-web.mjs` | `volver.js`, `guardar.js`, `volver.css`, `texto.html`, `exports.js`, `ui.js`, las guías de `docs/` e `intercambio/` |
+
 # Común a todas las fases
 
 **No se rompe:** JSON, enlaces `#d1`, QR, `cotas3d-reto-1` y documentos de FreeCAD. Cada fase pasa `disenos-anteriores`, `legado` y `geometria-anterior`.

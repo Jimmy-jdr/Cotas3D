@@ -2,7 +2,7 @@ import {thermalDims,thermalTabs} from "./advanced-designs.js";
 import {firstPlacement,layout} from "./catalog.js";
 import {gearInfo} from "./gear-info.js";
 import {medidaTexto} from "./letras-caja.js";
-import {aberturas,caraDe,centros,contornos,enPieza,numeros,operacion,pestana,siluetas,sobresale} from "./libre.js";
+import {aberturas,bocas,caraDe,centros,contornos,enPieza,numeros,operacion,pestana,siluetas,sobresale} from "./libre.js";
 import {tirasTapa} from "./ventilacion.js";
 // Qué mide cada cota, en las coordenadas del modelo y sin DOM. Cada marca es de un cuerpo de la pieza:
 //  {cuerpo,linea:[a,b]}    lo que mide la cota, de un punto a otro
@@ -155,9 +155,9 @@ function deOperacion(v,n,k){
  const encima=o.type==="Saliente"?o.rise:0,cx=s.x,cy=s.y;
  // Desde dónde se mide la posición: el borde de la cara o el centro de la pieza.
  const cero=o.place==="Desde el centro"?[0,0]:c.rect?[c.rect[0],c.rect[1]]:[0,0];
- const boca=o.seat==="Avellanado"?-(o.sink-o.d)/2:encima,radio=o.type==="Taladro"?o.d/2:o.bd!==undefined&&o.bore==="Con taladro"?o.bd/2:w;
+ const boca=bocas(o)?-(o.sink-o.d)/2:encima,radio=o.type==="Taladro"?o.d/2:o.bd!==undefined&&o.bore==="Con taladro"?o.bd/2:w;
  const lineas={
-  d:()=>L(P(cx-o.d/2,cy,boca),P(cx+o.d/2,cy,boca)),sink:()=>L(P(cx-o.sink/2,cy),P(cx+o.sink/2,cy)),bd:()=>L(P(cx-o.bd/2,cy,encima),P(cx+o.bd/2,cy,encima)),
+  d:()=>L(P(cx-o.d/2,cy,boca),P(cx+o.d/2,cy,boca)),sink:()=>[0,-c.fondo].slice(0,bocas(o)).map(z=>L(P(cx-o.sink/2,cy,z),P(cx+o.sink/2,cy,z))),bd:()=>L(P(cx-o.bd/2,cy,encima),P(cx+o.bd/2,cy,encima)),
   w:()=>L(P(cx-o.w/2,cy-l,encima),P(cx+o.w/2,cy-l,encima)),l:()=>L(P(cx+w,cy-o.l/2,encima),P(cx+w,cy+o.l/2,encima)),
   depth:()=>o.end==="Ciego"?L(P(cx-radio,cy,encima),P(cx-radio,cy,encima-o.depth)):null,rise:()=>L(P(cx+w,cy),P(cx+w,cy,o.rise)),carve:()=>L(P(cx-w,cy-l),P(cx-w,cy-l,sobresale(o)?o.carve:-o.carve)),
   x:()=>o.x?L(P(cero[0],y),P(cero[0]+o.x,y)):null,y:()=>o.y?L(P(x,cero[1]),P(x,cero[1]+o.y)):null,

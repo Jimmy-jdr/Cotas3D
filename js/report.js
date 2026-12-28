@@ -13,7 +13,7 @@ export function reportPages(s,t){
  for(const p of t.params.filter(p=>s.id!=="libre"||interviene(s.values,p.id)))line(p.label+" = "+s.values[p.id]+(typeof p.value==="number"&&p.step!==1?" mm":""));
  for(const p of s.placements||[])line(p.component.name+" · "+[p.component.w,p.component.d,p.component.h].join(" × ")+" mm · posición XY "+p.x+", "+p.y+" mm · giro "+p.turn+"°");
  line("Placa "+s.bed.join(" × ")+" mm · giro "+s.rotation+"° · boquilla "+s.nozzle+" mm · capa "+s.layer+" mm · holgura global "+s.tolerance+" mm.");
- if(tapa("tamano"))line("Envolvente: dato de la tarea.");else line($("dims").textContent);line($("fit").textContent);line($("phase5notes").textContent);
+ if(tapa("tamano"))line("Medidas: dato de la tarea.");else{const c=[...$("cuerpos").children].map(n=>n.textContent);line($("dims").querySelector("h3").textContent+": "+(c.length?c.join("; ")+". Todo junto, como se ve: ":"")+$("envelope").textContent+".")}line($("fit").textContent);line($("phase5notes").textContent);
  heading("Estimación de laminado");line(tapa("masa")?"Dato de la tarea: calcúlalo tú.":$("usage").textContent);
  for(const p of $("paraImprimir").querySelectorAll(".postura"))line([...p.querySelectorAll("h4,.titular>span:last-child,.detalle")].map(x=>x.textContent).join(". ").replaceAll("..","."));
  line("Relleno "+$("fill").value+" % · perímetros "+$("loops").value+" · densidad "+$("density").value+" g/cm³ · caudal "+$("flow").value+" mm³/s. Confirmar en Bambu Studio.");

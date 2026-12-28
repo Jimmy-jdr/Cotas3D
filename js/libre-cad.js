@@ -1,5 +1,5 @@
 import {makeBox,makeCylinder,makeCompound,sketchCircle,draw,drawRectangle,sketchText,getOC,Plane} from "replicad";
-import {aberturas,caraDe,centros,enPieza,numeros,operacion,pestana,sobresale,titulo} from "./libre.js";
+import {aberturas,bocas,caraDe,centros,enPieza,numeros,operacion,pestana,sobresale,titulo} from "./libre.js";
 import {medidaTexto} from "./letras-caja.js";
 import {prismasTexto,prismasTiras} from "./ventilacion-cad.js";
 function solidos(shape){
@@ -27,10 +27,12 @@ function formas(v,o){
  const prisma=(dibujo,x,y,z,alto)=>dibujo.sketchOnPlane(new Plane(enPieza(c,x,y,z),c.u,c.n)).extrude(alto);
  const lista=centros(v,o);
  if(o.type==="Taladro"){
-  const quita=[lista.map(([x,y])=>cilindro(o.d/2,x,y,-hondo,hondo))];
+  const quita=[lista.map(([x,y])=>cilindro(o.d/2,x,y,-hondo,hondo))],h=(o.sink-o.d)/2;
+  // Un cono de la altura z, con radio r, a la Z, con radio R.
+  const conos=(r,z,R,Z)=>lista.map(([x,y])=>sketchCircle(r,{plane:new Plane(enPieza(c,x,y,z),c.u,c.n)}).loftWith(sketchCircle(R,{plane:new Plane(enPieza(c,x,y,Z),c.u,c.n)}),{ruled:true}));
   // El cono comparte cara con su taladro: se corta aparte.
-  if(o.seat==="Avellanado")quita.push(lista.map(([x,y])=>sketchCircle(o.d/2,{plane:new Plane(enPieza(c,x,y,(o.d-o.sink)/2),c.u,c.n)})
-   .loftWith(sketchCircle(o.sink/2,{plane:new Plane(enPieza(c,x,y),c.u,c.n)}),{ruled:true})));
+  if(bocas(o))quita.push(conos(o.d/2,-h,o.sink/2,0));
+  if(bocas(o)===2)quita.push(conos(o.sink/2,-hondo,o.d/2,h-hondo));
   return {quita};
  }
  if(o.type==="Rejilla"){

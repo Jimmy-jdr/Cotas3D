@@ -1,0 +1,80 @@
+{
+  "format": "cotas3d-tarea-1",
+  "titulo": "Caja para un sensor",
+  "enunciado": "Diseña una caja con tapa para un sensor de temperatura. El largo exterior y el espesor de pared son tus datos. Para que quepa el sensor, la caja mide por fuera al menos 30 mm de ancho y 25 mm de alto. Ajusta lo demás para no pasar de 45 g de PLA.\nAntes de entregar, calcula a mano el volumen de tu caja y compáralo con lo que pesa cuando la imprimas.",
+  "pieza": "caja",
+  "fecha": "",
+  "solucion": false,
+  "alumnos": 30,
+  "criterios": [
+    {
+      "tipo": "cota",
+      "cota": "length",
+      "op": "=",
+      "min": 60,
+      "max": 100,
+      "paso": 5,
+      "puntos": 1
+    },
+    {
+      "tipo": "cota",
+      "cota": "wall",
+      "op": "=",
+      "min": 1.6,
+      "max": 2.8,
+      "paso": 0.4,
+      "puntos": 1
+    },
+    {
+      "tipo": "cota",
+      "cota": "width",
+      "op": ">=",
+      "valor": 30,
+      "puntos": 1
+    },
+    {
+      "tipo": "cota",
+      "cota": "height",
+      "op": ">=",
+      "valor": 25,
+      "puntos": 1
+    },
+    {
+      "tipo": "medida",
+      "que": "masa",
+      "op": "<=",
+      "valor": 45,
+      "puntos": 1
+    },
+    {
+      "tipo": "soportes",
+      "puntos": 1
+    }
+  ],
+  "preguntas": [
+    {
+      "tipo": "calculo",
+      "texto": "Volumen de plástico de tu caja con su tapa, en cm³. Calcúlalo a mano: caja por fuera menos hueco, más la tapa.",
+      "que": "volumen",
+      "tolerancia": 5,
+      "puntos": 2
+    },
+    {
+      "tipo": "opcion",
+      "texto": "Si bajas la altura de capa de 0,2 a 0,1 mm, ¿qué le pasa a la impresión?",
+      "opciones": [
+        "Tarda más y las capas se notan menos",
+        "Tarda menos y gasta la mitad de plástico",
+        "No cambia nada, porque la pieza mide lo mismo"
+      ],
+      "correcta": 0,
+      "porque": "Hay el doble de capas para la misma altura. La pieza mide y pesa casi lo mismo.",
+      "puntos": 1
+    },
+    {
+      "tipo": "abierta",
+      "texto": "¿Qué cambiarías para gastar menos plástico sin que la caja pierda resistencia? Di qué cota y por qué.",
+      "puntos": 1
+    }
+  ]
+}

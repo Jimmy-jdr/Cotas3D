@@ -95,6 +95,19 @@ with tempfile.TemporaryDirectory() as CARPETA:
     DOBLE = {**CAJA, **op(1, "Saliente", face="Suelo", form="Cilíndrico", bore="Con taladro", cols=2, px=20)}
     p = Pieza(DOBLE); p.borrar("Corte"); p.exacta({**DOBLE, "op1_bore": "Macizo"}); p.borrar("PatronColumnas"); p.exacta({**DOBLE, "op1_bore": "Macizo", "op1_cols": 1, "op1_place": "Desde los bordes", "op1_x": 30, "op1_y": 25}); p.cerrar()
     p = Pieza(CAJA); p.borrar("Saliente"); p.exacta(sin(CAJA, 1)); p.enviar({**p.v, "width": 60}); p.exacta({**sin(CAJA, 1), "width": 60}); p.cerrar()
+    # Avellanado por las dos caras: al borrar la boca de detrás queda el de delante, suelto o repetido; al borrar el taladro, nada.
+    DOS = "Avellanado por las dos caras"
+    for ENLAZAR in (True, False):
+        for extra in ({"cols": 1}, {"cols": 3, "px": 12}, {"cols": 2, "px": 12, "rows": 2, "py": 14}, {"place": "En las esquinas", "margin": 8}):
+            DOBLE = {**sin(PIEZA, 1), **op(1, "Taladro", **{"place": "Desde los bordes", "x": 15, "y": 12, "d": 4, "sink": 7, "seat": DOS, **extra})}
+            if extra.get("cols") != 1:DOBLE = sin(DOBLE, 2)
+            if extra.get("rows") or extra.get("margin"):DOBLE = sin(DOBLE, 3)
+            una = {**DOBLE, "op1_seat": "Avellanado"}
+            p = Pieza(DOBLE); p.exacta(DOBLE); taladro = p.doc.Taladro; p.borrar("BocaDetras", "CentrosDetras"); p.exacta(una)
+            p.enviar({**p.v, "op1_d": 3.5, "length": 90}); p.exacta({**una, "op1_d": 3.5, "length": 90}); assert p.doc.Taladro.Name == taladro.Name
+            p.enviar({**p.v, "op1_seat": DOS}); p.exacta({**DOBLE, "op1_d": 3.5, "length": 90}); p.enviar({**p.v, "op1_seat": "Sin avellanar"}); p.exacta({**DOBLE, "op1_d": 3.5, "length": 90, "op1_seat": "Sin avellanar"}); p.cerrar()
+            p = Pieza(DOBLE); p.borrar("BocaDetras"); p.exacta(una); p.cerrar()
+            p = Pieza(DOBLE); p.borrar("Taladro"); p.exacta(sin(DOBLE, 1)); p.enviar({**p.v, "length": 90}); p.exacta({**sin(DOBLE, 1), "length": 90}); assert not p.doc.getObject("BocaDetras"); p.cerrar()
     p = Pieza(CAJA); p.doc.removeObject("Hueco"); rechaza(p.leer, "hueco de la caja", "Ctrl+Z"); p.cerrar()
     PERFIL = {**base("Perfil en L", inner="Redondeo", innerR=3, corner="Chaflán", cornerR=4), **op(1, "Taladro", face="Ala vertical", cols=2, px=30), **op(2, "Texto", face="Ala horizontal", mode="Grabado")}
     p = Pieza(PERFIL); p.borrar("Borde"); p.exacta({**PERFIL, "inner": "Sin borde"}); p.borrar("Texto"); p.exacta({**sin(PERFIL, 2), "inner": "Sin borde"})

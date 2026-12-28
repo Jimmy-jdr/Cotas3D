@@ -1,3 +1,21 @@
+# 1.4.0 · 28 de diciembre de 2026 · Arreglos del aula y avellanado por las dos caras
+
+Actualiza FreeCAD en los ordenadores del aula: el banco anterior no conoce el avellanado por las dos caras. Los diseños, enlaces, tareas, entregas y copias guardados se abren igual.
+
+- **La masa la fija la tarea.** El profesor elige material, densidad, relleno, perímetros y boquilla, y el alumno los ve. Antes, cambiándolos en su pieza podía cumplir un límite de masa que no cumplía. Una tarea antigua se corrige como antes, y el profesor recibe un aviso si el alumno los ha cambiado.
+- Una tarea que usa la masa se guarda como `cotas3d-tarea-2`. Con la app sin actualizar no se abre: dice que hay que actualizar la página.
+- **«Medida total en X, Y y Z» es la exacta,** con dos decimales, en todas las tareas: un casquillo de 22 mm mide 22, no 21,98. En las entregas ya corregidas con esa medida, «Corregir» pide rehacer las piezas con un botón. Tu nota y tu comentario no cambian; la nota propuesta puede cambiar.
+- **Corregir en dos pestañas** ya no pierde entregas, notas ni comentarios. Si cambias lo mismo en las dos, la app pregunta. Las entregas van a la clase que tenías abierta al cargarlas.
+- **Lo guardado que se daña** no se sustituye: se recupera lo demás y se aparta una copia que se puede descargar. Vale para «Corregir», el trabajo del alumno, el borrador de la tarea y tu diseño.
+- **TPU:** el límite de masa ya no falla siempre. Las tareas usan la misma densidad que la tarjeta de impresión, 1,21 g/cm³, que es criterio de la app.
+- **Pieza nueva:** un taladro pasante se puede avellanar por las dos caras. Es opcional.
+- **Medidas de cada pieza:** con varios cuerpos, la de cada uno con su nombre, además de la de todo junto.
+- Con una tarea abierta, la lista de lo que falta empieza plegada y la pieza queda a la vista.
+- **Modo guiado:** accesos a Tareas y al manual en el inicio.
+- **Volver a Cotas3D:** un botón en todas las guías. En la app instalada en el iPhone no había forma de volver, y las descargas usan ahora la hoja de compartir.
+- «Acerca de» cuenta qué hace la app.
+- **Práctica de ejemplo:** su tarea fija la masa, así que es otra tarea. La copia del profesor anterior sigue en la guía.
+
 # 1.4.0 · 28 de diciembre de 2026 · Práctica de ejemplo y cierre
 
 - **Práctica de ejemplo para una Unidad de Trabajo (UT):** «Caja para un sensor», con su tarea, tres entregas ficticias (una bien, una sin terminar y una con los datos de otro alumno), propuesta de sesiones y solución. Está en Aula y descargas → Tareas y funciona sin conexión.

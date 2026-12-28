@@ -5,7 +5,7 @@ import {PROJECT} from "./config.js";
 import {escritor} from "./paginas.js";
 import {pagedPDF} from "./drawing-export.js";
 import {fechaLarga,leerArchivo,nombrePDF,suma,validar} from "./entrega.js";
-import {FORMATO as TAREA,MEDIDAS,TOPE,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
+import {FORMATO as TAREA,MEDIDAS,TOPE,ajustesPropios,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,masaCalculable,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total,usaTamano} from "./tarea.js";
 // Corrección, sin pantalla: carga de archivos, puntos, avisos, notas y copia de seguridad del profesor.
 // Todo se calcula con la tarea del profesor y el diseño entregado. Lo que decía la app del alumno solo se compara.
 export const FORMATO="cotas3d-aula-1";
@@ -124,6 +124,7 @@ export function filasDe(t,clase,tabla){
   if(iguales.length){const normal=iguales.every(g=>mismos(a,g.alias));di(normal?"igual":"idéntico","Diseño idéntico al "+de(iguales.map(g=>g.alias))+(normal?". Es normal: la tarea les pide lo mismo":""))}
   if(veces>1)di("repetida","Ha entregado "+veces+" veces");
   if(esNumero(a)&&+a>clase.alumnos)di("fuera de lista","La clase llega al "+clase.alumnos);
+  const cambiados=ajustesPropios(t,e.diseno);if(cambiados.length)di("ajustes propios","La masa sale de sus ajustes: "+[cambiados.slice(0,-1).join(", "),cambiados.at(-1)].filter(Boolean).join(" y "));
   if(e.vista)di("solución vista","Entregada después de ver la solución");
   if(t.fecha&&e.fecha&&dia(e.fecha)>t.fecha)di("tarde","Entregada el "+fechaLarga(dia(e.fecha))+", después de la fecha, según el reloj del alumno");
   if(e.resultado&&ev.medida&&!x.fallo&&t.criterios.some((_,i)=>e.resultado[i]!==null&&ev.filas[i].ok!==null&&e.resultado[i]!==ev.filas[i].ok))di("resultado distinto","Al alumno le salía otro resultado en algún criterio");
@@ -186,23 +187,45 @@ export function leerRegistro(r){if(!esObjeto(r))falla("Una tarea no es válida."
 function leerMedidas(m){
  if(m===null||m===undefined)return null;if(!esObjeto(m))falla("Las medidas de una entrega no son válidas.");
  const r={};for(const k of [...Object.keys(MEDIDAS),"soporte"])r[k]=m[k]===null||Number.isNaN(m[k])?null:Number.isFinite(m[k])&&m[k]>=0?m[k]:falla("Las medidas de una entrega no son válidas.");
- return {...r,cabe:m.cabe===true,seCae:m.seCae===true};
+ return {...r,cabe:m.cabe===true,seCae:m.seCae===true,...(m.exacta===true?{exacta:true}:{})};
 }
+// Hay que medirla otra vez si se midió cuando a la app le faltaba la densidad del TPU, o sobre la malla y la tarea pide una medida total. «Pieza nueva» siempre se midió en el sólido.
+const alDia=(m,d,t)=>d.material==="TPU"&&m?.masa===null&&masaCalculable(d)||m&&!m.exacta&&d.id!=="libre"&&usaTamano(t)?null:m;
 const maximos=t=>[...t.criterios,...t.preguntas].map(c=>c.puntos);
-export function leerTabla(b,clases,tareas){
+// Con «malas», una entrega que no se entienda va ahí y no impide leer las demás.
+export function leerTabla(b,clases,tareas,malas){
  if(!esObjeto(b)||!clases.has(b.clase)||!tareas.has(b.huella)||!Array.isArray(b.entregas)||b.entregas.length>LIMITE.versiones)falla("Una tabla de notas no es válida.");
  const t=tareas.get(b.huella).tarea,tope=maximos(t),r=tablaNueva(b.clase,b.huella),vistos=new Set();
- for(const x of b.entregas){
+ const una=x=>{
   if(!esObjeto(x)||!Array.isArray(x.puntos)||x.puntos.length!==tope.length||!x.puntos.every((p,i)=>p===null||Number.isFinite(p)&&p>=0&&p<=tope[i])||!(x.nota===null||Number.isFinite(x.nota)&&x.nota>=0&&x.nota<=10))falla("Los puntos de una entrega no son válidos.");
-  const e=sinTarea(validar(t,x.e)),id=idDe(e);if(vistos.has(id))continue;vistos.add(id);
-  r.entregas.push({id,cargada:cuando(x.cargada),e,medidas:leerMedidas(x.medidas),fallo:texto(x.fallo??"",500,"Entrega",{vacio:true}),puntos:x.puntos.map(p=>p===null?null:cien(p)),nota:x.nota===null?null:cien(x.nota),comentario:texto(x.comentario??"",LIMITE.comentario,"Comentario",{vacio:true,lineas:true})});
- }
+  const e=sinTarea(validar(t,x.e)),id=idDe(e);if(vistos.has(id))return;
+  r.entregas.push({id,cargada:cuando(x.cargada),e,medidas:alDia(leerMedidas(x.medidas),e.diseno,t),fallo:texto(x.fallo??"",500,"Entrega",{vacio:true}),puntos:x.puntos.map(p=>p===null?null:cien(p)),nota:x.nota===null?null:cien(x.nota),comentario:texto(x.comentario??"",LIMITE.comentario,"Comentario",{vacio:true,lineas:true})});vistos.add(id);
+ };
+ for(const x of b.entregas)try{una(x)}catch(e){if(!malas)throw e;malas.push(x)}
+
  if(esObjeto(b.elegida))for(const x of r.entregas)if(b.elegida[x.e.alias]===x.id&&Object.hasOwn(b.elegida,x.e.alias))r.elegida[x.e.alias]=x.id;
  return r;
 }
-export function escribirCopia({clases,tareas,tablas},fecha=new Date()){
- const r={format:FORMATO,app:PROJECT.version,fecha:fecha.toISOString().slice(0,19)+"Z",clases:[...clases.values()],tareas:[...tareas.values()],tablas:[...tablas.values()].filter(b=>b.entregas.length)};
- return JSON.stringify({...r,suma:suma(JSON.stringify(r))});
+// Lo guardado que no se entiende: qué es, en palabras. Cada uno lleva su llave y el dato como estaba.
+function decirDanado({llave,dato},{clases,tareas}){
+ const [tipo,a,b]=llave.split("/"),nombre=(x,que,un)=>typeof x==="string"&&x.trim()?que+" «"+x.trim().slice(0,LIMITE.clase)+"»":un;
+ if(tipo==="c")return nombre(dato?.nombre,"la clase","una clase");if(tipo==="t")return nombre(dato?.tarea?.titulo,"la tarea","una tarea");if(tipo!=="n")return "un dato";
+ const t=tareas.get(b)?.tarea.titulo,c=clases.get(a)?.nombre,malas=[];try{leerTabla(dato,clases,tareas,malas)}catch{malas.length=0}
+ if(!malas.length)return t&&c?"las notas de «"+t+"» en «"+c+"»":"unas notas"+(t??c?" de «"+(t??c)+"»":"");
+ const x=malas[0]?.e?.alias;return malas.length>1?malas.length+" entregas de «"+t+"»":typeof x==="string"&&x&&x.length<=30?"la entrega del "+quien(x)+" en «"+t+"»":"una entrega de «"+t+"»";
+}
+export function decirDanados(base){
+ const l=[...new Set(base.danados.map(d=>decirDanado(d,base)))],n=l.length>5?l.splice(4).length:0;if(n)l.push(n+" más");
+ return l.length>1?l.slice(0,-1).join(", ")+" y "+l.at(-1):l[0]??"";
+}
+const aCopia=({llave,cuando:c,dato})=>({llave,cuando:c??0,dato});
+export const escribirDanados=({danados},fecha=new Date())=>JSON.stringify({format:"cotas3d-aula-danado-1",app:PROJECT.version,fecha:fecha.toISOString().slice(0,19)+"Z",datos:danados.map(aCopia)},null,1);
+// La misma marca mientras sea lo mismo, esté en su sitio o apartado.
+export const marcaDanados=({danados})=>danados.length?suma(JSON.stringify(danados.map(d=>JSON.stringify([d.llave,d.dato])).sort())):"";
+export const firmar=r=>JSON.stringify({...r,suma:suma(JSON.stringify(r))});
+export function escribirCopia({clases,tareas,tablas,danados=[]},fecha=new Date()){
+ const r={format:FORMATO,app:PROJECT.version,fecha:fecha.toISOString().slice(0,19)+"Z",clases:[...clases.values()],tareas:[...tareas.values()],tablas:[...tablas.values()].filter(b=>b.entregas.length),...(danados.length?{danados:danados.map(aCopia)}:{})};
+ return firmar(r);
 }
 // Devuelve la copia entera ya comprobada, o falla sin haber tocado nada.
 export function leerCopia(x){
@@ -215,7 +238,8 @@ export function leerCopia(x){
  const clases=new Map(o.clases.map(c=>{const r=leerClase(c);return [r.id,r]})),tareas=new Map(o.tareas.map(r=>{const q=leerRegistro(r);return [q.huella,q]})),tablas=new Map();
  if(clases.size!==o.clases.length)falla("La copia repite una clase.");
  for(const b of o.tablas){const r=leerTabla(b,clases,tareas),k=llaveTabla(r.clase,r.huella);if(tablas.has(k))falla("La copia repite una tabla de notas.");tablas.set(k,r)}
- return {clases,tareas,tablas,fecha:typeof o.fecha==="string"&&!Number.isNaN(Date.parse(o.fecha))?o.fecha:""};
+ const danados=o.danados??[];if(!Array.isArray(danados)||!danados.every(d=>esObjeto(d)&&typeof d.llave==="string"))falla("La copia no es válida.");
+ return {clases,tareas,tablas,danados:danados.map(d=>({llave:d.llave,cuando:cuando(d.cuando),dato:d.dato})),fecha:typeof o.fecha==="string"&&!Number.isNaN(Date.parse(o.fecha))?o.fecha:""};
 }
 export const llaveTabla=(clase,h)=>clase+"/"+h;
 export const cuentaDe=({clases,tablas})=>cantidad(clases.size,"clase","clases")+" y "+cantidad([...tablas.values()].reduce((n,b)=>n+b.entregas.length,0),"entrega","entregas");

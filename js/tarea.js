@@ -4,12 +4,14 @@ import {seed} from "./challenges.js";
 import {beds,sample,unitOf,validateDesign} from "./interchange.js";
 import {CATALOGO,cambiarBase,cuantos,interviene,nueva,numeros,operacion} from "./libre.js";
 import {analyse,estimate} from "./manufacturing.js";
-import {profiles} from "./mechanics.js";
+import {DENSIDAD} from "./lista-imprimir.js";
 import {plantilla,templates} from "./templates.js";
 import {catalog} from "./catalog.js";
 // Tarea del profesor, sin pantalla: formato, datos de cada alumno, enlace y comprobación de los criterios desde el diseño.
 // La usan el editor, la pantalla del alumno y la corrección, para que los tres digan lo mismo.
-export const FORMATO="cotas3d-tarea-1";
+// La tarea que usa la masa lleva además con qué se calcula, y otro número de formato: una app sin actualizar lo dice en vez de descartar el dato.
+export const FORMATO="cotas3d-tarea-1",CON_MASA="cotas3d-tarea-2";
+export const IMPRESION={material:"PLA",densidad:DENSIDAD.PLA,relleno:20,paredes:3,boquilla:.4},BOQUILLAS=[.2,.4,.6,.8];
 // Límites de la app: los textos caben en un enlace y las listas, en una pantalla.
 export const TOPE={bytes:100000,titulo:100,enunciado:2000,criterios:20,preguntas:20,pregunta:300,opciones:6,opcion:200,porque:300,respuesta:1500,valores:200,puntos:100,enlace:9000};
 export const MEDIDAS={
@@ -18,7 +20,7 @@ export const MEDIDAS={
 };
 // «Masa si fuera maciza» solo se pregunta: como criterio confundiría, porque la pieza se imprime con relleno.
 export const MEDIBLES=["x","y","z","volumen","masa"];
-const MARGEN=.1; // mm que se admiten en «exactamente» con una medida total: una pieza redonda se mide sobre su malla.
+const MARGEN=.1; // mm que se admiten en «exactamente» con una medida total: 46,2 vale para un hexágono de 46,19.
 export const OPERACIONES={
  Taladro:{uno:"taladro",varios:"taladros",campo:"d",de:x=>"de "+x},Hueco:{uno:"hueco o ranura",varios:"huecos o ranuras",campo:"w",de:x=>"de "+x+" en X"},
  Rejilla:{uno:"rejilla",varios:"rejillas",campo:"opening",de:x=>"con aberturas de "+x},Saliente:{uno:"saliente",varios:"salientes",campo:"rise",de:x=>"de "+x+" de alto"},
@@ -32,10 +34,13 @@ const unidadDe=p=>({mm:"mm",deg:"°"}[unitOf(p)]??"");
 
 // ---- Pieza de la tarea
 export const inicial=t=>{
- const s=sample(plantilla(t.pieza));if(t.pieza==="libre")s.values=cambiarBase(nueva(),t.base);
+ const s=sample(plantilla(t.pieza)),p=t.impresion??IMPRESION;if(t.pieza==="libre")s.values=cambiarBase(nueva(),t.base);
  // Se escriben para que la masa no dependa de lo que hubiera antes en Cálculos.
- return {...s,analysis:{fill:"20",loops:"3",density:String(profiles.PLA.rho),designMaterial:"PLA"}};
+ return {...s,material:p.material,nozzle:p.boquilla,layer:Math.min(s.layer,redondo(p.boquilla*.7)),analysis:{fill:String(p.relleno),loops:String(p.paredes),density:String(p.densidad),designMaterial:p.material}};
 };
+const medidasQueUsa=t=>[...t.criterios.filter(c=>c.tipo==="medida"),...t.preguntas.filter(p=>p.tipo==="calculo")].map(c=>c.que),masas=t=>medidasQueUsa(t).filter(k=>k==="masa"||k==="maciza");
+export const usaMasa=t=>masas(t).length>0,usaTamano=t=>medidasQueUsa(t).some(k=>k==="x"||k==="y"||k==="z");
+export const decirImpresion=p=>p.material+" de "+num(p.densidad)+" g/cm³, "+num(p.relleno)+" % de relleno, "+p.paredes+(p.paredes===1?" perímetro":" perímetros")+" y boquilla de "+num(p.boquilla)+" mm";
 export const cotas=t=>plantilla(t.pieza,t.pieza==="libre"?cambiarBase(nueva(),t.base):undefined).params.filter(p=>p.id!=="base"&&(typeof p.value==="number"||p.choices));
 export const nombrePieza=t=>t.pieza==="libre"?"Pieza nueva · "+t.base:plantilla(t.pieza).name;
 export const esSuPieza=(t,d)=>d.id===t.pieza&&(t.pieza!=="libre"||d.values.base===t.base);
@@ -91,11 +96,19 @@ function pregunta(c,i){
  if(c.correcta!==undefined&&!opciones[Number.isInteger(c.correcta)?c.correcta:-1])falla(que+": marca cuál es la correcta.");
  return {tipo:"opcion",texto:t,opciones,...(c.correcta===undefined?{}:{correcta:c.correcta}),...(c.porque?{porque:texto(c.porque,TOPE.porque,que+", explicación")}:{}),puntos:p};
 }
+function leerImpresion(p){
+ if(!esObjeto(p))falla("La tarea no dice con qué se calcula la masa.");
+ if(!Object.hasOwn(DENSIDAD,p.material))falla("Masa de la tarea: material desconocido.");
+ const r={material:p.material,densidad:cifra(p.densidad,.1,5,"Masa de la tarea, densidad"),relleno:cifra(p.relleno,0,100,"Masa de la tarea, relleno"),paredes:cifra(p.paredes,1,15,"Masa de la tarea, perímetros"),boquilla:p.boquilla};
+ if(!Number.isInteger(r.paredes))falla("Masa de la tarea, perímetros: tiene que ser un número entero.");
+ if(!BOQUILLAS.includes(r.boquilla))falla("Masa de la tarea: elige una boquilla de "+BOQUILLAS.map(num).join(", ")+" mm.");
+ return r;
+}
 const fechaReal=f=>/^\d{4}-\d{2}-\d{2}$/.test(f)&&new Date(f+"T00:00:00Z").toJSON()?.slice(0,10)===f;
 export function leerTarea(t){
  if(!esObjeto(t))falla("El archivo no es una tarea de Cotas3D.");
- if(t.format!==FORMATO)falla(typeof t.format==="string"&&t.format.startsWith("cotas3d-tarea-")?"Esta tarea se hizo con una versión más nueva de Cotas3D. Actualiza la página.":"El archivo no es una tarea de Cotas3D.");
- const r={format:FORMATO,titulo:texto(t.titulo,TOPE.titulo,"Título"),enunciado:texto(t.enunciado,TOPE.enunciado,"Enunciado",{lineas:true}),pieza:t.pieza};
+ if(t.format!==FORMATO&&t.format!==CON_MASA)falla(typeof t.format==="string"&&t.format.startsWith("cotas3d-tarea-")?"Esta tarea se hizo con una versión más nueva de Cotas3D. Actualiza la página.":"El archivo no es una tarea de Cotas3D.");
+ const r={format:t.format,titulo:texto(t.titulo,TOPE.titulo,"Título"),enunciado:texto(t.enunciado,TOPE.enunciado,"Enunciado",{lineas:true}),pieza:t.pieza};
  if(t.pieza==="libre"){if(!Object.hasOwn(CATALOGO.bases,t.base))falla("Elige la base de la pieza nueva.");r.base=t.base}
  else if(!templates.some(x=>x.id===t.pieza))falla("Plantilla desconocida.");
  r.fecha=t.fecha||"";if(r.fecha&&!(typeof r.fecha==="string"&&fechaReal(r.fecha)))falla("La fecha no es válida.");
@@ -106,8 +119,11 @@ export function leerTarea(t){
   r[k]=t[k].map(leer);
  }
  if(!r.criterios.length&&!r.preguntas.length)falla("Añade al menos un criterio o una pregunta.");
+ if(r.format===CON_MASA)r.impresion=leerImpresion(t.impresion);
  return r;
 }
+// De lo escrito en el editor a la tarea que se reparte. Sin masa, o si es una antigua sin tocar, queda en el formato de siempre.
+export const paraRepartir=({impresion,...t})=>leerTarea({...t,format:impresion&&usaMasa(t)?CON_MASA:FORMATO,...(impresion?{impresion}:{})});
 export function leerTextoTarea(x){
  if(x.length>TOPE.bytes)falla("La tarea supera 100 kB.");
  let t;try{t=JSON.parse(x.replace(/^\uFEFF/,""))}catch{falla("El archivo está dañado o no se ha descargado completo.")}
@@ -224,14 +240,30 @@ export function esperado(t,c,dato){
 }
 const cumple=(x,op,y,margen=1e-6)=>op==="="?Math.abs(x-y)<=margen:op===">="?x>=y-margen:x<=y+margen;
 // Recorrer una malla grande cuesta: se hace una vez por pieza construida.
-const formas=new WeakMap(),forma=meshes=>{let r=formas.get(meshes);if(!r){const {size,area}=analyse(meshes,"Z");formas.set(meshes,r={size,area})}return r};
-// Lo que se mide de la pieza ya construida. «hecha» lleva las mallas, el volumen en mm³ y, si se conoce, la medida exacta.
-export function medir(d,{meshes,volumen,medida}){
- const {size,area}=forma(meshes),[x,y,z]=(medida??size).map(v=>Math.round(v*1000)/1000),a=d.analysis??{},perfil=profiles[d.material==="ABS/ASA"?"ABS":d.material];
- const dato=(k,de,min,max)=>{const v=a[k]===undefined?de:Number(a[k]);return a[k]!==""&&v>=min&&v<=max?v:NaN};
- const rho=a.density!==undefined&&(a.designMaterial??d.material)===d.material?dato("density",0,.1,5):perfil?.rho??NaN;
- const masa=estimate(volumen,area,d.nozzle,dato("loops",3,1,15),dato("fill",20,0,100),rho,6,1,0).mass;
- return {x,y,z,volumen:volumen/1000,masa,maciza:volumen/1000*rho};
+const areas=new WeakMap(),areaDe=meshes=>{if(!areas.has(meshes))areas.set(meshes,analyse(meshes,"Z").area);return areas.get(meshes)};
+// Con qué calcula la masa el diseño, cuando la tarea no lo fija. Lo que falta o no vale queda en NaN.
+// La densidad de partida es la de la tarjeta de impresión. En TPU, una edición anterior dejaba el campo en blanco: vale lo mismo que no tocarlo.
+const densidadPropia=d=>{const a=d.analysis??{};return a.density!==undefined&&(a.designMaterial??d.material)===d.material&&!(d.material==="TPU"&&a.density==="")};
+function suya(d){
+ const a=d.analysis??{},dato=(k,de,min,max)=>{const v=a[k]===undefined?de:Number(a[k]);return a[k]!==""&&v>=min&&v<=max?v:NaN};
+ return {material:d.material,densidad:densidadPropia(d)?dato("density",0,.1,5):DENSIDAD[d.material],
+  relleno:dato("fill",20,0,100),paredes:dato("loops",3,1,15),boquilla:d.nozzle};
+}
+export const masaCalculable=d=>Object.values(suya(d)).every(x=>typeof x==="string"||Number.isFinite(x));
+// Lo que se mide de la pieza ya construida: las mallas, el volumen en mm³ y la medida del sólido, que se da con dos decimales, los que se ven. «impresion» es lo que fija la tarea.
+// «exacta» distingue estas medidas de las que se guardaron cuando se medía la malla.
+export function medir(d,{meshes,volumen,medida},impresion){
+ const [x,y,z]=medida.map(v=>Math.round(v*100)/100),p=impresion??suya(d);
+ return {x,y,z,exacta:true,volumen:volumen/1000,masa:estimate(volumen,areaDe(meshes),p.boquilla,p.paredes,p.relleno,p.densidad,6,1,0).mass,maciza:volumen/1000*p.densidad};
+}
+// En una tarea que no la fija, lo que el alumno ha cambiado y mueve la masa: qué ha puesto y qué traía la pieza de partida.
+export function ajustesPropios(t,d){
+ if(t.impresion||!usaMasa(t))return [];
+ const p=suya(d),r=[],mira=(nombre,x,de,u="",ude=u,nota="")=>{if(Object.is(x,de)||Math.abs(x-de)<1e-9)return;r.push(nombre+" "+(typeof x==="string"?x:Number.isFinite(x)?num(x)+u:"sin poner")+" (de partida, "+(typeof de==="string"?de:num(de)+ude)+nota+")")};
+ mira("material",p.material,IMPRESION.material,"","",p.material==="TPU"&&!densidadPropia(d)?"; "+num(DENSIDAD.TPU)+" g/cm³ es criterio de la app":"");
+ if(Number.isFinite(p.densidad))mira("densidad",p.densidad,DENSIDAD[p.material]," g/cm³","");
+ if(masas(t).includes("masa")){mira("relleno",p.relleno,IMPRESION.relleno," %","");mira("perímetros",p.paredes,IMPRESION.paredes);mira("boquilla",p.boquilla,IMPRESION.boquilla," mm","")}
+ return r;
 }
 // Lo que dice la postura de impresión: superficie que pide soporte, si cabe y si se sostiene.
 export function medirImpresion(r){
@@ -291,8 +323,8 @@ export function deReto(r){
   else fuera.push(x.metric==="mass"?"la masa exacta":"el coeficiente de seguridad");
  }
  if(r.component)criterios.push({tipo:"componente",componente:r.component,puntos:1},{tipo:"opcion",cota:"closure",valor:"Labio",puntos:1});
- return {tarea:{format:FORMATO,titulo:r.title,enunciado:r.task,pieza:r.template,fecha:"",solucion:false,criterios,preguntas:[{tipo:"abierta",texto:"Justifica tus decisiones de diseño.",puntos:1}]},fuera};
+ return {tarea:{format:criterios.some(c=>c.que==="masa")?CON_MASA:FORMATO,titulo:r.title,enunciado:r.task,pieza:r.template,fecha:"",solucion:false,criterios,preguntas:[{tipo:"abierta",texto:"Justifica tus decisiones de diseño.",puntos:1}],...(criterios.some(c=>c.que==="masa")?{impresion:IMPRESION}:{})},fuera};
 }
-export const ejemplo={format:FORMATO,titulo:"Caja para sensor",enunciado:"Diseña una caja con tapa para un sensor. Respeta tus medidas, ajusta el resto para gastar poco material y comprueba que se imprime sin soportes.",pieza:"caja",fecha:"",solucion:false,alumnos:30,
+export const ejemplo={format:CON_MASA,titulo:"Caja para sensor",enunciado:"Diseña una caja con tapa para un sensor. Respeta tus medidas, ajusta el resto para gastar poco material y comprueba que se imprime sin soportes.",pieza:"caja",fecha:"",solucion:false,alumnos:30,
  criterios:[{tipo:"cota",cota:"length",op:"=",min:60,max:100,paso:5,puntos:2},{tipo:"cota",cota:"wall",op:"=",min:1.6,max:2.8,paso:.4,puntos:1},{tipo:"medida",que:"masa",op:"<=",valor:45,puntos:2},{tipo:"soportes",puntos:1}],
- preguntas:[{tipo:"calculo",texto:"Volumen de tu pieza, en cm³.",que:"volumen",tolerancia:2,puntos:2},{tipo:"abierta",texto:"¿Qué cambiarías para gastar menos material sin que la caja pierda resistencia?",puntos:2}]};
+ preguntas:[{tipo:"calculo",texto:"Volumen de tu pieza, en cm³.",que:"volumen",tolerancia:2,puntos:2},{tipo:"abierta",texto:"¿Qué cambiarías para gastar menos material sin que la caja pierda resistencia?",puntos:2}],impresion:IMPRESION};

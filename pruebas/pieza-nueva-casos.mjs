@@ -64,11 +64,14 @@ function arranque(i){
  const [b,face,tipo,place]=combos[i%combos.length];
  for(let k=0;k<20000;k++){
   const v=L.anadir(base(b),tipo).values,n=L.numeros(v).at(-1),x={...v,["op"+n+"_face"]:face,["op"+n+"_place"]:place};dimensionar(x,n);
-  // Las opciones de dos valores se alternan, para que ninguna dependa de la suerte.
+  // Las opciones se alternan, para que ninguna dependa de la suerte.
   L.CATALOGO.operaciones[tipo].filter(p=>p.choices&&p.id!=="place"&&p.id!=="face").forEach((p,j)=>x["op"+n+"_"+p.id]=p.choices[(i+(semilla>>j))%p.choices.length]);
+  // Los tres tipos de boca, por turno. El avellanado por las dos caras solo va en un taladro pasante.
+  if(tipo==="Taladro"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length,bocas=L.CATALOGO.operaciones.Taladro.find(p=>p.id==="seat").choices;x["op"+n+"_seat"]=bocas[(k+semilla)%3];if(L.bocas(L.operacion(x,n))===2)x["op"+n+"_end"]="Pasante"}
   // Las ranuras se giran con el ángulo; «A lo largo de X» solo queda en diseños anteriores y nunca en una pared.
-  if(tipo==="Rejilla"){const antes=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo),k=antes.length,pared=L.esPared(b,face),tumbada=!pared&&antes.filter(c=>!L.esPared(c[0],c[1])).length%2===0;
-   Object.assign(x,{["op"+n+"_mesh"]:tumbada?"Ranuras":["Ranuras","Texto","Ranuras","Agujeros"][k%4],["op"+n+"_dir"]:tumbada?"A lo largo de X":"A lo largo de Y",["op"+n+"_ang"]:pared?entre(-45,45):entre(-90,90),["op"+n+"_size"]:8+Math.floor(azar()*4)})}
+  // La forma va por turno entre las que no están tumbadas.
+  if(tipo==="Rejilla"){const lista=combos.slice(0,i%combos.length+1).filter(c=>c[2]===tipo),tumbadas=lista.reduce((l,c)=>[...l,!L.esPared(c[0],c[1])&&l.filter((_,j)=>!L.esPared(lista[j][0],lista[j][1])).length%2===0],[]),tumbada=tumbadas.at(-1),pared=L.esPared(b,face);
+   Object.assign(x,{["op"+n+"_mesh"]:tumbada?"Ranuras":["Texto","Agujeros","Ranuras"][tumbadas.slice(0,-1).filter(t=>!t).length%3],["op"+n+"_dir"]:tumbada?"A lo largo de X":"A lo largo de Y",["op"+n+"_ang"]:pared?entre(-45,45):entre(-90,90),["op"+n+"_size"]:8+Math.floor(azar()*4)})}
   if(tipo==="Pestaña")x["op"+n+"_look"]=L.CATALOGO.operaciones[tipo].find(p=>p.id==="look").choices[combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length%4];
   // El fondo de un saliente solo cuenta si lleva taladro.
   if(tipo==="Saliente"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length;Object.assign(x,{["op"+n+"_form"]:k%2?"Cilíndrico":"Rectangular",["op"+n+"_bore"]:k===2?"Macizo":"Con taladro",["op"+n+"_end"]:k%4===1?"Pasante":"Ciego"})}
@@ -85,6 +88,14 @@ const medidas=casos.length&&process.env.MOTOR!=="no"?JSON.parse(execFileSync(pro
 let v=base();
 const revisar=Array.from({length:reglas},()=>{let x=variar(v);if(azar()<.3)x=variar(x);
  if(azar()<.04){const p=uno(L.parametros(x).filter(p=>!p.choices));x={...x,[p.id]:uno([p.min-1,p.max+1,p.step===1?2.5:p.min-.1])}}const m=mensaje(x);if(!m||azar()<.02)v=m?base():x;return {values:x,mensaje:m,cuentan:L.parametros(x).filter(p=>L.interviene(x,p.id)).map(p=>p.id),enlace:L.resumida(x)}});
+// El avellanado por las dos caras, con el espesor justo y con algo que sobresale en la cara de enfrente.
+if(reglas)for(let i=0;i<120;i++){
+ const [b,cara,enfrente]=uno([["Placa","Frontal","Trasera"],["Placa","Izquierda","Derecha"],["Hexágono","Lado 2","Lado 5"],["Placa","Superior","Frontal"],["Caja abierta","Trasera","Suelo"],["Perfil en L","Ala vertical","Ala horizontal"]]);
+ let x=L.anadir({...L.cambiarBase(L.nueva(),b),...(b==="Placa"||b==="Hexágono"?{height:entre(8,30)}:{wall:entre(1,6)})},"Taladro").values;x=L.anadir(x,uno(["Saliente","Texto","Hueco"])).values;
+ const d=entre(1,6),sitio={x:entre(2,60),y:entre(3,20)};
+ x={...x,op1_face:cara,op1_place:"Desde los bordes",op1_x:sitio.x,op1_y:sitio.y,op1_d:d,op1_sink:Math.round((d+entre(-.5,6))*10)/10,op1_seat:"Avellanado por las dos caras",op1_end:azar()<.9?"Pasante":"Ciego",op2_face:enfrente,op2_place:"Desde los bordes",op2_x:entre(2,78),op2_y:entre(3,20)};
+ const m=mensaje(x);revisar.push({values:x,mensaje:m,cuentan:L.parametros(x).filter(p=>L.interviene(x,p.id)).map(p=>p.id),enlace:L.resumida(x)});
+}
 // Con bastantes diseños, ninguna opción puede quedarse sin probar.
 if(secuencias*pasos>=60){
  const vistas=new Set(listas.flat().flatMap(v=>L.parametros(v).filter(p=>p.choices&&L.interviene(v,p.id)).map(p=>p.id.replace(/^op\d+_/,v["op"+p.n+"_type"]+".")+"="+v[p.id])));

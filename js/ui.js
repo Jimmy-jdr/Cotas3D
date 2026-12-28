@@ -7,6 +7,9 @@ import {beds as presets, readDesign, validateDesign as checked, unitOf, writeDes
 import {count,analyticsOn} from "./analytics.js";
 import {shareURL,sharedState,drawQR} from "./sharing.js";
 import {reportPages,fichaPDF} from "./report.js";
+import {conjunto,medidasDeCuerpos,decirNombres} from "./cuerpos.js";
+import {acercaDe} from "./acerca.js";
+import {cuidarDescargas} from "./guardar.js";
 import {reportDrawings} from "./plano.js";
 import {classroom} from "./exercises.js";
 import {catalog,layout} from "./catalog.js";
@@ -29,6 +32,7 @@ import {panelListo,ponerArreglos} from "./listo-ui.js";
 import {panelLibre} from "./libre-ui.js";
 import {createView} from "./view.js";
 import {save,stl,threeMF,glb,archive} from "./exports.js";
+import {apartados,avisoApartado,escribirEn} from "./aparte.js";
 import {checkChallenge} from "./challenges.js";
 import {leerArchivo} from "./entrega.js";
 import {leerTextoTarea,medir,medirImpresion,tareaDeEnlace} from "./tarea.js";
@@ -46,16 +50,12 @@ function tab(name){currentPage=name;
  if(active){remembered[area]=name;sections.replaceChildren();sections.hidden=pages.length===1;
  for(const page of pages){const b=el("button");b.textContent=page;b.id="tab"+page;if(page===name)b.setAttribute("aria-current","page");b.onclick=()=>tab(page);sections.append(b)}}
  }
- if(name==="Plano")openSheet();school?.opened(name);tareas?.abierta(name);pasos?.abierta(name);
+ if(name==="Plano")openSheet();if(name==="Inicio"&&pasos)pintarApartado();school?.opened(name);tareas?.abierta(name);pasos?.abierta(name);
 }
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
 document.title=P.name;$("brand").alt=P.name;document.querySelector("footer").textContent=P.author+" · v"+P.version+(analyticsOn?" · Estadísticas anónimas":" · Estadísticas anónimas desactivadas");
-$("about").innerHTML='<h2>Proyecto personal</h2><p></p><p><a href="./licenses/licencia.html">Licencia completa CC BY-NC-ND 4.0</a> · <a href="./licenses/index.txt">Librerías y licencias</a></p><h2>Cotas3D 1.4.0</h2><p>Diseño móvil, exportación desde Diseño y creación de placas desde la IA. <a href="./intercambio/cierre-1.3.0.html">Guía de la versión registrada 1.3.0</a>. Edición de placas desde la IA con simulación, medida del sólido, deshacer por pieza y guardado nativo. <a href="./docs/manual.html#crear">Ayuda del Taller</a> · <a href="./CHANGELOG.md">Historial completo</a></p><p>Registro Safe Creative pendiente. Las estadísticas están desactivadas en esta entrega.</p>';
-$("about").querySelector("p").textContent=P.author+" · "+P.email;
-$("about").lastChild.textContent=(P.safeCreative?"Registro Safe Creative: "+P.safeCreative:"Registro Safe Creative pendiente.")+" "+(analyticsOn?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.");
-const aboutBrand=el("img");aboutBrand.src="./icons/logo.svg";aboutBrand.alt=P.name;aboutBrand.width=170;$("about").prepend(aboutBrand);
-const details=el("p");details.textContent="Versión "+P.version+" · CC BY-NC-ND 4.0 · Proyecto personal e independiente. CAD con replicad y OpenCascade.js, visualización con three.js, RA con model-viewer, archivos con fflate y QR con QRCode for JavaScript.";$("about").append(details);
+acercaDe($("about"),P,analyticsOn);
 const key=P.name+"-design";
 // Antes de guardar nada: después ya no se sabría si había un diseño.
 const modoPrimero=(()=>{try{return modoInicial(localStorage,key)}catch{return "guiado"}})();
@@ -79,7 +79,9 @@ const view=createView($("viewport")),worker=new Worker("./js/engine.js",{type:"m
 const medidor=new Worker("./js/posturas.js",{type:"module"});let impresion=null,placa=0,medidorRoto=false,medidosAqui=null;
 function status(s){$("status").textContent=s}
 // En una tarea, la pieza se guarda con ella y el diseño propio no se toca.
-function guardar(){if(tareas?.guardarDiseno(state))return;try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function guardar(){if(tareas?.guardarDiseno(state))return;try{escribirEn(key,JSON.stringify(state),x=>{try{checked(JSON.parse(x));return true}catch{return false}})}catch{}}
+// Si el que había no se entiende, se aparta al escribir el nuevo y se dice en Inicio.
+function pintarApartado(){$("disenoApartado").replaceChildren(...[avisoApartado(apartados(k=>k===key),{id:"diseno-apartado",archivo:"diseno",save,luego:pintarApartado,texto:"El diseño que tenías guardado no se ha podido leer. Está apartado, sin borrar."})].filter(Boolean))}
 function tCurrent(){return plantilla(state.id,state.values)}
 function commit(next, redraw=true){try{checked(next)}catch(e){status(e.message);return false}previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=next;refresh(redraw);return true}
 function change(fn){const next=structuredClone(state);fn(next);commit(next)}
@@ -271,14 +273,19 @@ function buttons(){
  const parte=impresion?.placas.length>1?" · placa "+(placa+1)+" de "+impresion.placas.length:"";
  $("exports").querySelector('[data-format="3MF"]').textContent="Descargar para imprimir"+parte;
 }
-function showSize(size){
- const numbers=size.map(x=>Math.round(x*100)/100);
- $("envelope").textContent=numbers.map(n=>numberES.format(n)).join(" × ")+" mm";
- const labels=["Largo","Ancho","Alto"],changes=[];
- if(lastTemplate===state.id&&lastSize)numbers.forEach((v,i)=>{
-   if(v!==lastSize[i])changes.push(labels[i]+" "+numberES.format(lastSize[i])+" → "+numberES.format(v)+" mm");
- });
- $("delta").textContent=changes.join(" · ");lastSize=numbers;lastTemplate=state.id;
+function sinMedir(texto){for(const n of $("cuerpos").querySelectorAll("strong"))n.textContent="…";$("envelope").textContent=texto}
+// Con varios cuerpos, la medida de cada uno: la del conjunto cuenta también el hueco que se deja entre ellos en la vista.
+function showSize(){
+ const redondas=conjunto(meshes),mm=t=>t.map(n=>numberES.format(n)).join(" × ")+" mm",lista=meshes.length>1?medidasDeCuerpos(meshes):[],varios=lista.length>0;
+ $("dims").toggleAttribute("data-varios",varios);$("dims").querySelector("h3").textContent=varios?"Medidas de cada pieza":"Medidas de la pieza";
+ $("cuerpos").hidden=$("conjunto").firstElementChild.hidden=!varios;$("cuerpos").replaceChildren(...lista.map(x=>{const li=el("li"),n=el("span"),m=el("strong");n.textContent=decirNombres(x.nombres);m.textContent=mm(x.tam);li.append(n," ",m);return li}));
+ $("envelope").textContent=mm(redondas);
+ const ahora=new Map(varios?lista.flatMap(x=>x.nombres.map(n=>[n,x.tam])):[["",redondas]]),cambios=new Map();
+ if(lastTemplate===state.id&&lastSize)for(const [n,tam] of ahora){
+  const antes=lastSize.get(n),c=antes?["Largo","Ancho","Alto"].flatMap((x,i)=>tam[i]===antes[i]?[]:[x+" "+numberES.format(antes[i])+" → "+numberES.format(tam[i])+" mm"]).join(n?", ":" · "):"";
+  if(c)cambios.set(c,[...cambios.get(c)??[],n]);
+ }
+ $("delta").textContent=[...cambios].map(([c,n])=>(n[0]?decirNombres(n)+": ":"")+c).join(" · ");lastSize=ahora;lastTemplate=state.id;
 }
 function bedNotice(r){
  lastFit=!r.fuera.length;const varias=r.cuerpos.length>1,una=r.cuerpos[r.fuera[0]];
@@ -291,7 +298,7 @@ function bedNotice(r){
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
  $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();airNotice();for(const poner of topes.values())poner();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
- $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;ponerArreglos($("arregloDibujo"),[]);pintarAvisos();listo?.esperar();pasos?.cambiado();status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});guardar();}
+ sinMedir("Calculando…");$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;ponerArreglos($("arregloDibujo"),[]);pintarAvisos();listo?.esperar();pasos?.cambiado();status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements,giro:state.rotation});guardar();}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
  const pending=sheetWait;sheetWait=null;if(!pending)return;
@@ -302,8 +309,8 @@ worker.onmessage=({data})=>{
  if(data.type==="step"&&stepWait){stepWait.resolve(data.blob);stepWait=null;return}
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
- if(data.type==="error"){valid=false;$("envelope").textContent="Geometría pendiente";$("draftState").textContent=data.message;ponerArreglos($("arregloDibujo"),previous.length?[{cota:"",texto:"Deshacer el último cambio"}]:[],()=>$("undo").click());buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;solido={meshes,volumen:data.volume,medida:data.medida};const size=view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,guardar);geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),guardar);updateAnalysis(state,meshes,data.volume,guardar);view.references(state);pintarMirada();pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();tareas?.cambiado();pasos?.cambiado();buttons();status(avisoEnlace+"Sólido listo · "+tCurrent().name);avisoEnlace=""}
+ if(data.type==="error"){valid=false;sinMedir("Geometría pendiente");$("draftState").textContent=data.message;ponerArreglos($("arregloDibujo"),previous.length?[{cota:"",texto:"Deshacer el último cambio"}]:[],()=>$("undo").click());buttons();status(data.message);return}
+ if(data.type==="mesh"){meshes=data.meshes;solido={meshes,volumen:data.volume,medida:data.medida};view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize();qualityReady(state,meshes,guardar);geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),guardar);updateAnalysis(state,meshes,data.volume,guardar);view.references(state);pintarMirada();pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();tareas?.cambiado();pasos?.cambiado();buttons();status(avisoEnlace+"Sólido listo · "+tCurrent().name);avisoEnlace=""}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));
@@ -425,7 +432,7 @@ function irA(c){
  n.scrollIntoView({block:vista?"start":"center"});if(!vista)n.focus({preventScroll:true});
 }
 tareas=paginaTareas({host:$("tareas"),barra:$("tareaBarra"),cuenta:$("tareaCuenta"),navegar:tab,estado:()=>state,listo:()=>valid&&!candidate&&!componentPending&&!!impresion,ponerDiseno,volver:()=>ponerDiseno(propio()),abrirArchivo,irA,save,
- medidas:()=>valid&&solido?{...medir(state,solido),...(impresion?medirImpresion(impresion):{})}:null,foto:()=>{view.explode(false);$("explode").checked=false;return view.foto(960,720)}});
+ medidas:p=>valid&&solido?{...medir(state,solido,p),...(impresion?medirImpresion(impresion):{})}:null,foto:()=>{view.explode(false);$("explode").checked=false;return view.foto(960,720)}});
 // La tarjeta va donde se mira en cada paso; en el modo completo, junto a la vista.
 function colocarTarjeta(paso){if(paso>2)mirar(null);const t=$("listaImprimir");if(paso===3)$("ajustes").after(t);else if(paso===4)$("pasoImprimir").prepend(t);else $("paraImprimir").before(t)}
 pasos=guia({inicial:modoPrimero,colocar:colocarTarjeta,ir:tab,avisar:status,estado:()=>({valido:valid&&!candidate,d:state,mira:mirada?.id,estado:valid&&impresion?listoAhora?.estado:undefined}),
@@ -437,12 +444,20 @@ pasos=guia({inicial:modoPrimero,colocar:colocarTarjeta,ir:tab,avisar:status,esta
  empezar(values){tareas.salir();commit({...fresh(plantilla("llavero")),values})},
  resultado(){$("comoHaSalido").open=true;pasos.irPaso(4,false);$("comoHaSalido").scrollIntoView({block:"start"});$("comoHaSalido").querySelector("summary").focus({preventScroll:true})}});
 pasos.abierta(currentPage);
-function acceptShared(){if(location.hash==="#aula-descargas"){tab("Descargas");history.replaceState(null,"",location.pathname+location.search);return true;}
+function acceptShared(){
+ // En el modo guiado, Descargas no tiene menú: del manual se vuelve al inicio, y de la práctica de la UT, a Tareas.
+ const pagina=location.hash==="#tareas"?"Tareas":location.hash!=="#aula-descargas"?"":!pasos.guiado()?"Descargas":/practica-ut/.test(document.referrer)?"Tareas":"Inicio";
+ if(pagina){tab(pagina);history.replaceState(null,"",location.pathname+location.search);return true;}
  if(location.hash.startsWith("#t1="))try{tareas.abrirTarea(tareaDeEnlace(location.hash));return true}catch(e){history.replaceState(null,"",location.pathname+location.search);tareas.avisar(e.message);return true}
  try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
  tareas.salir();commit(shared);aDiseno();history.replaceState(null,"",location.pathname+location.search);return true;
  }catch{const x="Enlace de diseño no válido. Puedes cargar un diseño JSON. ";if(!valid)avisoEnlace=x;status(x);return false}}
-installLabel();if(!tareas.recuperar())refresh();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage)){tab(returnPage);if(pasos.guiado()&&returnPage==="Diseño"&&returnPaso>=2)pasos.irPaso(returnPaso,false)}window.addEventListener("hashchange",acceptShared);
+cuidarDescargas();
+// Al volver de una guía se vuelve a donde se estaba.
+const vueltaKey="Cotas3D-vuelta";
+addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(a&&!a.hasAttribute("download")&&!a.getAttribute("href").startsWith("#"))try{sessionStorage.setItem(vueltaKey,JSON.stringify({page:currentPage,paso:pasos.paso}))}catch{}},true);
+if(location.hash==="#volver"){history.replaceState(null,"",location.pathname+location.search);try{const v=JSON.parse(sessionStorage.getItem(vueltaKey));returnPage=v.page;returnPaso=v.paso}catch{}}
+installLabel();if(!tareas.recuperar())refresh();pintarApartado();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage)){tab(returnPage);if(pasos.guiado()&&returnPage==="Diseño"&&returnPaso>=2)pasos.irPaso(returnPaso,false)}window.addEventListener("hashchange",acceptShared);
 $("moreExports").addEventListener("keydown",event=>{
  if(event.key==="Escape"){$("moreExports").open=false;$("moreExports").querySelector("summary").focus();}
 });

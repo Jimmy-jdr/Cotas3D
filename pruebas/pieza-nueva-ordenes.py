@@ -77,6 +77,12 @@ assert libre.numeros(v) == [2, 3] and v["op3_x"] == 8 and {k: x for k, x in v.it
 falla("faltan_datos", lambda: cambia(P, borde_superior="Chaflán"), "borde_superior_mm")
 falla("faltan_datos", lambda: cambia(P, operaciones=[{"operacion": 1, "boca": "Avellanado"}]), "operaciones[1].avellanado_mm")
 v, sup = cambia(P, "proponer", operaciones=[{"operacion": 1, "boca": "Avellanado"}]); assert set(sup) == {"operaciones[1].avellanado_mm"} and v["op1_seat"] == "Avellanado"
+# El avellanado por las dos caras lleva un solo diámetro y necesita un taladro pasante.
+DOS = {"boca": "Avellanado por las dos caras"}
+falla("faltan_datos", lambda: cambia(P, operaciones=[{"operacion": 1, **DOS}]), "operaciones[1].avellanado_mm")
+v, _ = cambia(P, operaciones=[{"operacion": 1, **DOS, "avellanado_mm": 8}]); assert v["op1_seat"] == DOS["boca"] and v["op1_sink"] == 8 and o.externo(v)["operaciones"][0]["avellanado_mm"] == 8
+falla("regla_incumplida", lambda: cambia(P, operaciones=[{"operacion": 1, **DOS, "avellanado_mm": 8, "fondo": "Ciego", "profundidad_mm": 3}]), "Taladro 1", "pasante")
+falla("regla_incumplida", lambda: cambia(P, operaciones=[{"operacion": 1, **DOS, "avellanado_mm": 10}]), "Taladro 1", "suman 5 mm")
 falla("faltan_datos", lambda: cambia(P, supuestos={"largo_mm": "a ojo"}, largo_mm=90), "largo_mm")
 # Otra base: conserva lo que comparten y pide lo demás, también las caras que ya no existen.
 falla("faltan_datos", lambda: cambia(P, base="Caja abierta"), "altura_mm", "pared_mm", "suelo_mm", "operaciones[1].cara", "operaciones[2].cara")
@@ -99,7 +105,7 @@ falla("regla_incumplida", lambda: crear(**C, operaciones=[{**G, "altura_apoyos_m
 
 # El catálogo explica todo lo que se puede enviar, con sus límites, y sus valores de partida valen.
 c = o.catalogo(); assert set(c["bases"]) == set(libre.CATALOGO["bases"]) and set(c["operaciones"]) == set(libre.CATALOGO["operaciones"])
-assert c["bases"]["Placa"]["largo_mm"]["maximum"] == 1000 and c["operaciones"]["Taladro"]["avellanado_mm"]["solo_si"] == "boca = Avellanado"
+assert c["bases"]["Placa"]["largo_mm"]["maximum"] == 1000 and c["operaciones"]["Taladro"]["avellanado_mm"]["solo_si"] == "boca distinta de Sin avellanar"
 for base in c["bases"]:
     v, sup = crear("proponer", base=base); assert libre.validar(v) and len(sup) >= 2
     assert set(c["caras"][base]) == set(libre.CARAS[base])

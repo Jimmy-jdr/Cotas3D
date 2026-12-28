@@ -22,7 +22,7 @@ export function guia({inicial,colocar,ir,avanzar,avisar,estado,empezar,resultado
  botones.forEach((b,i)=>b.append(el("span",{clase:"numero",texto:String(i+1)}),el("span",{clase:"nombre",texto:PASOS[i][0]})));
  barra.append(el("ol",{},botones.map(b=>el("li",{},b))));
  function pintar(){
-  const si=guiado(),n=actual();document.body.classList.toggle("guiado",si);barra.hidden=!si;$("modoCompleto").hidden=!si;$("modoGuiado").hidden=si;
+  const si=guiado(),n=actual();document.body.classList.toggle("guiado",si);barra.hidden=!si;$("modoCompleto").hidden=!si;$("modoGuiado").hidden=si;$("enlacesGuia").hidden=!si;
   botones.forEach((b,i)=>{if(i+1===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
   if(si)seccion.dataset.paso=paso;else delete seccion.dataset.paso;
   $("tituloDiseno").textContent=si?PASOS[paso-1][1]:"Diseño paramétrico";$("ayudaPaso").hidden=!si;$("ayudaPaso").textContent=PASOS[paso-1][2];$("pasoImprimir").hidden=!si||paso!==4;
@@ -45,6 +45,8 @@ export function guia({inicial,colocar,ir,avanzar,avisar,estado,empezar,resultado
   pintar();const t=document.querySelector("main>section:not([hidden]) h1");if(t){t.tabIndex=-1;t.focus({preventScroll:true})}window.scrollTo(0,0);
   avisar(m==="completo"?"Modo completo. Para volver al guiado, ve a Inicio.":"Modo guiado. «Modo completo» está arriba.");
  }
+ // En el guiado no hay menú: quien da clase entra por aquí, y vuelve con «Elige».
+ $("guiaTareas").onclick=e=>{e.preventDefault();ir("Tareas");const t=$("tareas").querySelector("h1");t.tabIndex=-1;t.focus({preventScroll:true});window.scrollTo(0,0)};
  $("modoCompleto").onclick=()=>cambiar("completo");$("modoGuiado").onclick=()=>cambiar("guiado");$("atrasGuia").onclick=()=>irPaso(3);
 
  // «Mi primera pieza»: usa el modo guiado sin cambiar el que se haya elegido.

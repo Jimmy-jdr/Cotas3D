@@ -99,7 +99,7 @@ def interviene(v,k):
     if k=="bd":return o["bore"]=="Con taladro"
     if saliente and k in ("w","l"):return o["form"]=="Rectangular"
     if saliente and k=="d":return o["form"]=="Cilíndrico"
-    if k=="sink":return o["seat"]=="Avellanado"
+    if k=="sink":return bocas(o)>0
     if k in ("x","y"):return o["place"].startswith("Desde")
     if k=="margin":return o["place"]=="En las esquinas"
     if k in ("pcd","count"):return o["place"]=="En círculo"
@@ -213,9 +213,13 @@ def paso_rejilla(o):
     if o["mesh"]=="Texto":return ventilacion.calado(o["text"],o["size"])[1]
     return sum(math.pi*a[2]**2 if len(a)==3 and o["mesh"]=="Agujeros" else ventilacion.area(a) if isinstance(a,list) else a[2]*a[3] for a in aberturas(*(o[k] for k in CALADA)))
 
+def bocas(o):
+    """Cuántas bocas del taladro llevan avellanado."""
+    return ("Avellanado","Avellanado por las dos caras").index(o["seat"])+1 if o.get("seat","Sin avellanar")!="Sin avellanar" else 0
+
 def _silueta(o):
     """Radio, o medidas en X y en Y, de lo que ocupa cada forma en la cara."""
-    if o["type"]=="Taladro":return (max(o["sink"],o["d"]) if o["seat"]=="Avellanado" else o["d"])/2,0,0
+    if o["type"]=="Taladro":return (max(o["sink"],o["d"]) if bocas(o) else o["d"])/2,0,0
     if o.get("form")=="Cilíndrico":return o["d"]/2,0,0
     if o["type"]=="Texto" or o.get("mesh")=="Texto":return (0,*medida(o["text"],o["size"]))
     return 0,o["w"],o["l"]
@@ -242,6 +246,15 @@ def _chocan(v,a,b):
             if (abs(x-x2)-(pr or pw/2)-(qr or qw/2)<pared and v["width"]-v["wall"]-sale(b)-(y+(pr or pl/2))<pared
                 and y2-(qr or ql/2)-(v["wall"]+sale(a))<pared):return True
     return False
+
+def _por_detras(v,o,face):
+    """Las bocas avellanadas de detrás, medidas en la cara de enfrente. Vacío si por ahí no hay ninguna cara."""
+    a=cara(v,o);b=cara(v,{"face":face});bocas=[]
+    for x,y in centros(v,o):
+        p=[a["o"][i]+a["u"][i]*x+a["v"][i]*y-a["n"][i]*a["fondo"]-b["o"][i] for i in range(3)]
+        hacia=lambda e:sum(q*k for q,k in zip(p,e))
+        if abs(hacia(b["n"]))<1e-6:bocas.append((hacia(b["u"]),hacia(b["v"]),o["sink"]/2,0,0))
+    return bocas
 
 def cuantos(o):
     if o["type"]=="Texto" or o.get("mesh")=="Texto":return len(o["text"])
@@ -305,9 +318,12 @@ def _validar_operacion(v,n):
         falla("La profundidad debe dejar "+num(pared)+" mm de fondo. El máximo es "+num(max(0,total-pared))+" mm.")
     if o["type"]=="Texto" and o["mode"]=="Grabado" and o["carve"]>c["fondo"]-pared+1e-9:
         falla("El grabado debe dejar "+num(pared)+" mm de fondo. El máximo es "+num(max(0,c["fondo"]-pared))+" mm.")
-    if o.get("seat")=="Avellanado":
+    if bocas(o):
+        if bocas(o)==2 and ciego:falla("El avellanado por las dos caras necesita un taladro pasante.")
         if o["sink"]<=o["d"]:falla("El avellanado de "+num(o["sink"])+" mm debe ser mayor que el taladro de "+num(o["d"])+" mm.")
         fondo=o["depth"] if ciego else c["fondo"]
+        if bocas(o)==2 and o["sink"]-o["d"]>=fondo-1e-6:
+            falla("Los dos avellanados suman "+num(o["sink"]-o["d"])+" mm de profundidad y deben quedar por debajo de los "+num(fondo)+" mm que atraviesa el taladro.")
         if (o["sink"]-o["d"])/2>=fondo-1e-6:
             falla("El avellanado llega a "+num((o["sink"]-o["d"])/2)+" mm de profundidad y debe quedar por encima de "+num(fondo)+" mm.")
     if o["type"]=="Pestaña" and pestana(o)["dobla"]>DOBLA_MAX:
@@ -344,6 +360,9 @@ def _validar_operacion(v,n):
         if m==n:continue
         otra=operacion(v,m)
         if not sobresale(o) and not sobresale(otra):continue
+        detras=lambda a,b:bocas(a)==2 and sobresale(b) and any(_separacion(p,s)<pared-1e-9 for p in _por_detras(v,a,b["face"]) for s in _siluetas(v,b))
+        if detras(o,otra):falla("El avellanado de la otra cara se cruza con «"+titulo(v,m)+"». Deja al menos "+num(pared)+" mm entre los dos.")
+        if detras(otra,o):falla("Se cruza con el avellanado de «"+titulo(v,m)+"», que también sale por esta cara. Deja al menos "+num(pared)+" mm entre los dos.")
         if (any(_separacion(a,b)<pared-1e-9 for b in _siluetas(v,otra) for a in lista) if otra["face"]==o["face"]
             else sobresale(o) and sobresale(otra) and _chocan(v,o,otra)):
             falla("Se cruza con «"+titulo(v,m)+"». Deja al menos "+num(pared)+" mm entre las dos.")
@@ -491,7 +510,8 @@ def _formas(v,o):
     for x,y in centros(v,o):
         if o["type"]=="Taladro":
             r=o["d"]/2;quita.append(Part.makeCylinder(r,hondo,V(x,y,-hondo)))
-            if o["seat"]=="Avellanado":quita.append(Part.makeCone(r,o["sink"]/2,o["sink"]/2-r,V(x,y,r-o["sink"]/2)))
+            if bocas(o):quita.append(Part.makeCone(r,o["sink"]/2,o["sink"]/2-r,V(x,y,r-o["sink"]/2)))
+            if bocas(o)==2:quita.append(Part.makeCone(o["sink"]/2,r,o["sink"]/2-r,V(x,y,-hondo)))
         elif o["type"]=="Texto":
             fuera=sobresale(o)
             (pone if fuera else quita).append(recta(letras([o["text"]],o["size"],[(0,0)]),x,y,0 if fuera else -o["carve"],o["carve"]))
@@ -719,13 +739,15 @@ def _hacer_operacion(body,v,n):
             else:sk.addConstraint(C("Equal",primero,arcos[0]))
     doc.recompute()
     nombre=titulo(v,n);fondo=_formula(tabla["fondo"])
-    if o["type"]=="Taladro":
-        op=body.newObject("PartDesign::Hole","Taladro");op.Profile=sk;op.ThreadType=0
+    def taladrar(op):
+        op.ThreadType=0
         # Mide justo lo que atraviesa: así no toca lo que haya más allá.
         op.DepthType=0;op.DrillPoint=0;op.setExpression("Depth",e("depth") if o.get("end")=="Ciego" else fondo)
         op.setExpression("Diameter",e("d"))
-        if o["seat"]=="Avellanado":
+        if bocas(o):
             op.HoleCutType=2;op.HoleCutCountersinkAngle=90;op.setExpression("HoleCutDiameter",e("sink"))
+    if o["type"]=="Taladro":
+        op=body.newObject("PartDesign::Hole","Taladro");op.Profile=sk;taladrar(op)
     elif sobresale(o):
         op=body.newObject("PartDesign::Pad","Saliente");op.Profile=sk
         op.setExpression("Length",e({"Texto":"carve","Pestaña":"tw"}.get(o["type"],"rise")))
@@ -739,6 +761,12 @@ def _hacer_operacion(body,v,n):
         boca=body.newObject("Sketcher::SketchObject","Centros");colocar(boca,o["rise"],e("rise"));circulos(boca,"bd");doc.recompute()
         op=body.newObject("PartDesign::Pocket","Corte");op.Profile=boca
         op.setExpression("Length",e("depth") if o["end"]=="Ciego" else e("rise")+" + "+fondo)
+        doc.recompute();originales.append(op)
+    elif bocas(o)==2:
+        op.Label=nombre+" · una cara"
+        # Repite el taladro entero desde la cara de detrás: FreeCAD no admite uno que solo mida lo que su avellanado.
+        detras=body.newObject("Sketcher::SketchObject","CentrosDetras");colocar(detras,-c["fondo"],"-("+fondo+")");circulos(detras,"d");doc.recompute()
+        op=body.newObject("PartDesign::Hole","BocaDetras");op.Profile=detras;taladrar(op);op.Reversed=True
         doc.recompute();originales.append(op)
     if circulo:
         op.Label=nombre
@@ -833,10 +861,11 @@ def _borrados(doc):
         if nombre not in vivos:faltan.setdefault(clave,[]).append((nombre,tipo))
     return faltan
 
-def _sin_taladro(v,clave,objetos):
-    """¿Se ha borrado solo el taladro de un saliente, y no el saliente?"""
-    tipos=[t for _,t in objetos]
-    return v.get(clave+"_bore")=="Con taladro" and "PartDesign::Pocket" in tipos and not {"PartDesign::Pad",*REPITEN}&set(tipos)
+def _a_medias(v,clave,objetos):
+    """Lo que cambia si solo se ha borrado una parte del paso: el taladro de un saliente o la boca de detrás de un taladro."""
+    tipos={t for _,t in objetos};detras=[n.startswith("BocaDetras") for n,_ in objetos if not n.startswith("CentrosDetras")]
+    if v.get(clave+"_bore")=="Con taladro" and "PartDesign::Pocket" in tipos and not {"PartDesign::Pad",*REPITEN}&tipos:return {clave+"_bore":"Macizo"}
+    return {clave+"_seat":"Avellanado"} if detras and all(detras) else {}
 
 def segun_arbol(doc,v):
     """Cotas de la pieza sin lo que el alumno ha borrado del árbol de FreeCAD."""
@@ -850,8 +879,9 @@ def segun_arbol(doc,v):
             continue
         n=int(clave[2:])
         if clave+"_type" not in v:continue
-        if _sin_taladro(v,clave,objetos):
-            v[clave+"_bore"]="Macizo"
+        queda=_a_medias(v,clave,objetos)
+        if queda:
+            v.update(queda)
             continue
         repeticion=[(nombre,tipo) for nombre,tipo in objetos if tipo in REPITEN]
         if len(repeticion)<len(objetos):
@@ -879,12 +909,12 @@ def describir(antes,v):
 
 def podar(doc,v):
     """Olvida lo borrado por el alumno y vuelve a enlazar lo que se apoyaba en ello. Devuelve las cotas que
-    corresponden a lo que queda en pie, para no rehacer un saliente al que solo le falta el taladro."""
+    corresponden a lo que queda en pie, para no rehacer un saliente al que solo le falta el taladro, o un taladro sin la boca de detrás."""
     from . import receta
     faltan=_borrados(doc)
     if not faltan:return v
-    macizos=[clave for clave,objetos in faltan.items() if _sin_taladro(v,clave,objetos)]
-    v={**v,**{clave+"_bore":"Macizo" for clave in macizos}}
+    quedan={clave:queda for clave,objetos in faltan.items() if (queda:=_a_medias(v,clave,objetos))}
+    for queda in quedan.values():v={**v,**queda}
     body=doc.Cuerpo;vivos={o.Name for o in body.Group}
     _guardar(doc,{k:x for k,x in _registro(doc).items() if k in vivos})
     anotado=receta.registro(doc)
@@ -892,7 +922,7 @@ def podar(doc,v):
         for a in anotado:a["operaciones"]=[x for x in a["operaciones"] if x in vivos]
         doc.Parametros.OperacionesCotas=json.dumps(anotado)
     _enlazar(body)
-    _anotar(doc,[o for o in body.Group if o.TypeId in REPITEN and getattr(o,"EtapaCotas3D",None) in macizos])
+    _anotar(doc,[o for o in body.Group if o.TypeId in REPITEN and getattr(o,"EtapaCotas3D",None) in quedan])
     return v
 
 def _enlazar(body):

@@ -1,5 +1,5 @@
 {
-  "format": "cotas3d-tarea-1",
+  "format": "cotas3d-tarea-2",
   "titulo": "Caja para un sensor",
   "enunciado": "Diseña una caja con tapa para un sensor de temperatura. El largo exterior y el espesor de pared son tus datos. Para que quepa el sensor, la caja mide por fuera al menos 30 mm de ancho y 25 mm de alto. Ajusta lo demás para no pasar de 45 g de PLA.\nAntes de entregar, calcula a mano el volumen de tu caja y compáralo con lo que pesa cuando la imprimas.",
   "pieza": "caja",
@@ -73,5 +73,12 @@
       "texto": "¿Qué cambiarías para gastar menos plástico sin que la caja pierda resistencia? Di qué cota y por qué.",
       "puntos": 1
     }
-  ]
+  ],
+  "impresion": {
+    "material": "PLA",
+    "densidad": 1.24,
+    "relleno": 20,
+    "paredes": 3,
+    "boquilla": 0.4
+  }
 }

@@ -45,6 +45,11 @@ for(const [width,grandes,pide] of [[100,undefined,true],[100,true,false],[20,und
  const r=await envio("abrazadera",{tube:18,width,wall:2,gap:.25},{version:"1.2.1",parametricas:["abrazadera"],medidas_grandes:grandes},false);
  assert.equal(/anterior a las medidas ampliadas/.test(r.mensaje),pide,width+" "+grandes+": "+r.mensaje);
 }
+// Ni uno anterior al avellanado por las dos caras. Con las demás bocas se envía como siempre.
+for(const [seat,dos,pide] of [["Avellanado por las dos caras",undefined,true],["Avellanado por las dos caras",true,false],["Avellanado",undefined,false],["Sin avellanar",undefined,false]]){
+ const r=await envio("libre",{base:"Placa",op1_type:"Taladro",op1_seat:seat},{version:"1.2.1",parametricas:["libre"],pestanas:true,ventilacion:true,medidas_grandes:true,avellanado_doble:dos},false);
+ assert.equal(/anterior al avellanado por las dos caras de «Pieza nueva»\. Actualízalo/.test(r.mensaje),pide,seat+" "+dos+": "+r.mensaje);assert.equal(r.solicitudes.length,pide?1:2,seat+" "+dos+": "+r.solicitudes);
+}
 const caja=JSON.parse(await readFile("ejemplos/intercambio/caja.json","utf8"));
 validateDesign({...caja,pieza_id:uuid,cad:"freecad"});
 console.log("STEP requiere consentimiento; cancelar conserva el diseño. UUID aceptado por el motor.");

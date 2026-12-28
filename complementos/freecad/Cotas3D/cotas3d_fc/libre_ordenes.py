@@ -12,7 +12,7 @@ FUERA_OP={x:k for k,x in LIBRE_OPERACION.items()}
 NEUTRAS=("ang","corner","top","bottom","inner","seat","bore","shape","cols","rows","tw","tt","hook","gap")
 SOLO_SI={"d":{"Saliente":"forma = Cilíndrico"},"w":{"Saliente":"forma = Rectangular","Rejilla":"dibujo distinto de Texto"},"l":{"Saliente":"forma = Rectangular","Rejilla":"dibujo distinto de Texto"},
     "opening":"dibujo distinto de Texto","bar":"dibujo distinto de Texto","ang":"dibujo = Ranuras y sentido = A lo largo de Y","text":{"Rejilla":"dibujo = Texto"},"size":{"Rejilla":"dibujo = Texto"},
-    "bd":"interior = Con taladro","end":{"Saliente":"interior = Con taladro"},"depth":"fondo = Ciego","sink":"boca = Avellanado",
+    "bd":"interior = Con taladro","end":{"Saliente":"interior = Con taladro"},"depth":"fondo = Ciego","sink":"boca distinta de Sin avellanar",
     "x":"colocacion = Desde los bordes o Desde el centro","y":"colocacion = Desde los bordes o Desde el centro",
     "margin":"colocacion = En las esquinas","pcd":"colocacion = En círculo","count":"colocacion = En círculo",
     "cols":"colocacion = Centrado o Desde…","rows":"colocacion = Centrado o Desde…","px":"columnas > 1","py":"filas > 1","dir":"dibujo = Ranuras"}

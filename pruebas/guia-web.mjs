@@ -92,6 +92,24 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  assert.match(await texto(p,"#listaImprimir"),/^✗ Todavía no se puede imprimir/);assert.match(await texto(p,"#listaImprimir [data-fila=cabe]"),/no cabe en la A1 mini/);await foto(p,"8-no-cabe");assert(await p.locator('[data-format="3MF"]').isDisabled());
  await p.locator("#listaImprimir [data-fila=cabe] button").click();await listo(p);assert.match(await texto(p,"#listaImprimir"),/^✓ Lista para imprimir/);assert(Number(await valor(p,"length"))>200);
 
+ // ---- En el inicio hay dos enlaces discretos, «Tareas» y «Manual». El profesor crea y corrige sin cambiar de modo.
+ {const c=await contexto(),q=await abrir(c);assert(await se(q,"#enlacesGuia"));assert.deepEqual(await q.locator("#enlacesGuia :is(a,button)").allInnerTexts(),["Tareas","Manual"]);assert.equal(await q.locator("#inicio button.primary:visible").count(),1);assert.equal(await q.locator("#pasosGuia li").count(),4);
+  const [mia,suyos]=await q.evaluate(()=>["#primeraPieza","#enlacesGuia"].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {y:r.top,fin:r.bottom,alto:r.height}}));assert(suyos.y>=mia.fin&&suyos.fin<=q.viewportSize().height,"debajo de «Mi primera pieza» y sin bajar la página: "+JSON.stringify([mia,suyos]));await cabe(q,"enlaces");await foto(q,"9-enlaces");
+  await boton(q,/^Placa perforada/).click();await listo(q);assert(!await se(q,"#enlacesGuia"),"solo en el inicio");await q.locator('#pasosGuia [data-paso="1"]').click();
+  await q.locator("#guiaTareas").click();assert(await se(q,"#tareas"));assert.equal(await q.evaluate(()=>document.activeElement.textContent),"Tareas");assert.equal(await paso(q),0);assert(!await se(q,"nav"));await cabe(q,"Tareas en modo guiado");await foto(q,"9-tareas-guiado");
+  // Crear, repartir y probar como alumno.
+  await q.locator("#tarea-editor>summary").click();await q.locator("#tarea-compartir").click();await q.locator("#tarea-enlace").waitFor();await q.locator("#tarea-probar").click();await q.locator("#tarea-salir").waitFor();await q.locator("#tarea-salir").click();await q.locator("#tarea-compartir").waitFor();
+  // Corregir las tres entregas de la práctica.
+  await q.locator("#aula>summary").click();await q.locator("#aula-zona").waitFor();await q.locator("#aula-archivos").setInputFiles(["ejemplos/ut-caja-sensor/tarea-caja-para-un-sensor-profesor.json","ejemplos/ut-caja-sensor/entregas-ficticias.zip"]);
+  await q.waitForFunction(()=>document.querySelectorAll('#aula-tabla tr[data-hay="si"]').length===3&&document.querySelector("#aula-progreso").hidden&&!document.querySelector("#aula-rehacer"),null,{timeout:60000});await q.locator('#aula-tabla [data-foco="3"]').click();await q.fill("#aula-nota","8");await q.locator("#aula-volver").click();
+  assert.equal(await modo(q),"guiado");await q.locator('#pasosGuia [data-paso="1"]').click();assert.equal(await paso(q),1);assert(await se(q,"#enlacesGuia"));
+  // El manual se abre y se vuelve al inicio, no a una página sin menú. Desde la práctica de la UT se vuelve a «Tareas».
+  await q.getByRole("link",{name:"Manual",exact:true}).click();await q.waitForURL(/docs\/manual\.html/);await q.locator(".volver-app").click();await q.locator("#listaImprimir").waitFor({state:"attached"});await listo(q);assert.equal(await modo(q),"guiado");assert.equal(await paso(q),1);
+  await q.locator("#guiaTareas").click();await q.getByRole("link",{name:/^Práctica de ejemplo/}).click();await q.waitForURL(/practica-ut/);await q.locator(".volver-app").click();await q.locator("#listaImprimir").waitFor({state:"attached"});await listo(q);assert(await se(q,"#tareas"));
+  // Abierto en otra pestaña, el enlace también lleva a «Tareas».
+  {const o=await abrir(c,"#tareas");assert(await se(o,"#tareas"));assert.equal(new URL(o.url()).hash,"");await o.close()}
+  await boton(q,"Modo completo").click();await q.locator("#nav-Taller").click();await q.locator("#tabInicio").click();assert(!await se(q,"#enlacesGuia"),"en el completo ya están en el menú");await c.close();}
+
  // ---- El modo completo queda a un clic y se recuerda.
  await boton(p,"Modo completo").click();assert.equal(await modo(p),"completo");assert(await se(p,"nav"));assert(!await se(p,"#pasosGuia"));assert(await se(p,"#exports"));await cabe(p,"modo completo");await p.reload();await listo(p);assert(await se(p,"nav"));assert(!await se(p,"#modoCompleto"));
  // También en el completo: la cota se señala con la pieza a la vista, y el error trae su botón.

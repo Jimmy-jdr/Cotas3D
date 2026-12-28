@@ -1,0 +1,5 @@
+/* Botón de volver a la app, siempre a la vista: la app instalada en el iPhone no tiene botón de atrás. */
+html{scroll-padding-top:4.4rem}
+.volver-app{position:sticky;top:max(.5rem,env(safe-area-inset-top));z-index:9;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;margin:.5rem;padding:.5rem .95rem;border:1px solid #fff;border-radius:.6rem;background:#14514b;color:#fff;font:600 1rem/1.25 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 8px #0006}
+.volver-app:focus-visible{outline:3px solid #ffc66a;outline-offset:2px}
+@media print{.volver-app{display:none!important}}

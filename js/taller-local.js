@@ -66,7 +66,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   }
   function conectado(activo){cabecera.textContent=activo?"FreeCAD · Conectado":"FreeCAD · Sin conexión";cabecera.dataset.estado=activo?"activa":"inactiva";vistaMovil(!activo);}
   const llave = "cotas3d-freecad-sesion";
-  let pendiente, reloj, versionBanco, admiteSolidos=false, parametricas=[], cotasTermica=false, ventilacion=false, medidasGrandes=false, pestanas=false;
+  let pendiente, reloj, versionBanco, admiteSolidos=false, parametricas=[], cotasTermica=false, ventilacion=false, medidasGrandes=false, pestanas=false, avellanadoDoble=false;
   let requierenNode=[], nodeOK;
   const esperas=[2000,5000,10000,20000,30000];
   let fallos=0;
@@ -74,7 +74,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
     requierenNode=datos.requieren_node||[];nodeOK=datos.node_ok;
     const aviso=porId("actualizarBancoCAD");
     if(aviso)aviso.hidden=compararVersion(datos.version,"1.4.0")>=0&&datos.emparejamiento===true;
-    versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;cotasTermica=datos.cotas_termica===true;ventilacion=datos.ventilacion===true;medidasGrandes=datos.medidas_grandes===true;pestanas=datos.pestanas===true;}
+    versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;cotasTermica=datos.cotas_termica===true;ventilacion=datos.ventilacion===true;medidasGrandes=datos.medidas_grandes===true;pestanas=datos.pestanas===true;avellanadoDoble=datos.avellanado_doble===true;}
   const recuperar=document.getElementById("recuperarCAD");
   async function contrato(accion,id,extra,signal){
     const r=await fetch("http://127.0.0.1:49321/contrato",{
@@ -309,6 +309,8 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
           throw Error("El banco de FreeCAD es anterior a las ranuras giradas y al texto calado. Actualízalo para enviar esta pieza.");
         if(!pestanas&&parametricas.includes("libre")&&Object.entries(actual.values).some(([k,x])=>/^op\d+_type$/.test(k)&&x==="Pestaña"))
           throw Error("El banco de FreeCAD es anterior a las pestañas de «Pieza nueva». Actualízalo para enviar esta pieza.");
+        if(!avellanadoDoble&&parametricas.includes("libre")&&Object.entries(actual.values).some(([k,x])=>/^op\d+_seat$/.test(k)&&x==="Avellanado por las dos caras"))
+          throw Error("El banco de FreeCAD es anterior al avellanado por las dos caras de «Pieza nueva». Actualízalo para enviar esta pieza.");
         if(!medidasGrandes&&parametricas.includes(actual.id)&&taller?.pasaDeAntes?.(actual))
           throw Error("El banco de FreeCAD es anterior a las medidas ampliadas. Actualízalo para enviar una pieza de este tamaño.");
         const faltaNode=nodeOK===false && requierenNode.includes(actual.id);
@@ -363,7 +365,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
 }
 
 // Se enseña una vez a quien ya usaba la app. Al publicar novedades sin cambiar de versión, basta con cambiar la marca y el texto.
-export const NOVEDADES = {marca: "1.4.0 · aula", texto: "Novedades: «Descargar para imprimir» saca la pieza ya colocada en la cama; STL, STEP, JSON y ZIP están en «Más opciones». En Aula y descargas → Tareas puedes repartir trabajos y corregirlos. El actualizador de FreeCAD está en Descargas."};
+export const NOVEDADES = {marca: "1.4.0 · arreglos", texto: "Novedades: las tareas fijan con qué se calcula la masa, y «Corregir» ya no pierde nada con dos pestañas abiertas. En Pieza nueva, un taladro se puede avellanar por las dos caras. Las guías tienen un botón para volver a la app. Si usas FreeCAD, pasa el actualizador, que está en Descargas."};
 // «nuevo»: es la primera vez que entra, y no hay novedades que contarle.
 export function iniciarActualizacion(prepararRecarga, nuevo = false) {
   const sw = navigator.serviceWorker;

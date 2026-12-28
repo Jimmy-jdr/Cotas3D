@@ -65,7 +65,7 @@ for(const a of ["07","0","1000","Lobo","a","","<b>",7,null,"lobo gris"])assert(!
 
 // --- Lo que no vale se rechaza con un mensaje claro. ---
 const cota=E.criterios[0],mal=[
- [{format:"cotas3d-tarea-2"},/versión más nueva/],[{format:"otro"},/no es una tarea/],[{titulo:""},/Título/],[{titulo:7},/Título/],[{titulo:"x".repeat(101)},/máximo es 100/],[{enunciado:" \n "},/Enunciado/],[{pieza:"nada"},/Plantilla desconocida/],[{pieza:"__proto__"},/Plantilla desconocida/],
+ [{format:"cotas3d-tarea-3"},/versión más nueva/],[{format:"otro"},/no es una tarea/],[{titulo:""},/Título/],[{titulo:7},/Título/],[{titulo:"x".repeat(101)},/máximo es 100/],[{enunciado:" \n "},/Enunciado/],[{pieza:"nada"},/Plantilla desconocida/],[{pieza:"__proto__"},/Plantilla desconocida/],
  [{pieza:"libre",base:"constructor"},/base/],[{fecha:"2027-02-30"},/fecha/],[{fecha:"15/02/2027"},/fecha/],[{alumnos:0},/alumnos/],[{alumnos:2.5},/entero/],[{criterios:[],preguntas:[]},/al menos un/],[{criterios:"x"},/hasta 20/],[{criterios:[null]},/hasta 20/],[{criterios:Array(21).fill(cota)},/hasta 20/],
  ...[[{tipo:"x"},/tipo desconocido/],[{cota:"nada"},/no es de la pieza/],[{cota:"closure"},/no es de la pieza/],[{op:"<"},/condición/],[{puntos:-1},/puntos/],[{puntos:"2"},/puntos/],[{puntos:101},/puntos/],[{min:10},/mínimo/],[{max:60},/mayor que el mínimo/],[{paso:0},/paso/],[{paso:.001},/más de 200/],[{paso:41},/paso/],[{min:null},/mínimo/],[{max:1e9},/máximo/]].map(([c,m])=>[{criterios:[{...cota,...c}]},m]),
  ...[[{tipo:"opcion",cota:"closure",valor:"Pegamento",puntos:1},/opción/],[{tipo:"medida",que:"maciza",op:"<=",valor:3,puntos:1},/qué se mide/],[{tipo:"medida",que:"masa",op:"=",valor:3,puntos:1},/condición/],[{tipo:"cabe",impresora:"Otra",puntos:1},/impresora/],[{tipo:"operaciones",operacion:"Taladro",cuantas:4,puntos:1},/Pieza nueva/],[{tipo:"componente",componente:"nano",puntos:1},/componente/]].map(([c,m])=>[{criterios:[c]},m]),
@@ -130,8 +130,8 @@ const lineas=(t,a,d,m)=>T.comprobar(t,a,d,m).map(c=>c.ok);
  assert.equal(T.comprobar(t,"1",{...d,values:{...d.values,op1_d:6}},m)[3].ok,false);
  // Con otra base o con una plantilla no se cumple nada.
  for(const otra of [{...d,values:cambiarBase(d.values,"Cilindro")},sample(templates[0])])assert(T.comprobar(t,"1",otra,m).every(c=>c.ok===false&&c.ahora==="la pieza abierta es otra"));
- // El TPU no tiene densidad en la app: sin ella no se corrige sola, y con ella sí.
- const tpu={...d,material:"TPU"};assert(Number.isNaN((await construir(tpu)).masa));assert.equal(T.corregir(t,["1","1"],await construir(tpu))[1].ok,null);assert((await construir({...tpu,analysis:{...d.analysis,density:"1.21",designMaterial:"TPU"}})).masa>0);
+ // El TPU se corrige con la densidad de la tarjeta de impresión, 1,21 g/cm³; con la suya, si la ha puesto.
+ const tpu={...d,material:"TPU"};const m0=await construir(tpu),m1=await construir({...tpu,analysis:{...d.analysis,density:"1.21",designMaterial:"TPU"}});assert(m0.masa>0);assert.equal(m0.masa,m1.masa);assert.equal(m0.maciza,m1.maciza);assert.equal(T.corregir(t,["1","1"],m0)[1].ok,false);
 }
 // La tarea de ejemplo se puede cumplir entera en los extremos de sus datos. En el mayor hay que estrechar la caja para no pasarse de masa.
 for(const [L,p] of [[60,1.6],[60,2.8],[100,1.6],[100,2.8]]){const i=Array.from({length:36},(_,i)=>String(i+1)).find(a=>{const x=T.datos(E,a);return x[0]===L&&x[1]===p}),d=T.conDatos(E,T.datos(E,i)).diseno;let m=await construir(d);
