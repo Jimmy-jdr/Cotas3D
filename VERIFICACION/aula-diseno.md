@@ -717,6 +717,33 @@ Bastaba una nota imposible dentro de una tabla para que la app escondiera la tab
 - **Una sola tabla de densidades** para la tarjeta de impresión y las tareas. La del TPU, 1,21 g/cm³, sigue marcada como criterio de la app. Una entrega ya corregida con TPU, que salía con «falta un dato», se ofrece para volver a medir.
 - **«Tareas» y «Manual»** son dos enlaces debajo de «Mi primera pieza», solo en el inicio del modo guiado. Los cuatro pasos siguen igual. Del manual se vuelve al inicio y de la práctica de la UT a «Tareas»: antes se llegaba a «Descargas», que en modo guiado no tiene menú.
 
+## Bloque 3 · Medidas de cada pieza
+
+- **Con varios cuerpos**, la tarjeta dice «Medidas de cada pieza» y da la de cada uno con su nombre; los iguales van juntos («Plato 1, Plato 2, Plato 3, Plato 4 y Techo»). Al lado queda «Todo junto, como se ve», en pequeño, que es la que sirve para saber si cabe. Con uno solo, «Medidas de la pieza».
+- La medida de cada cuerpo sale de la malla que se ve, girada como en la vista, así que `js/engine.js` no cambia. En piezas redondas puede salir unas centésimas menor que la exacta, como ya pasaba.
+- El cambio al mover una cota se dice por pieza: «Base y Tapa: Largo 60 → 70 mm». La ficha en PDF dice lo mismo que la tarjeta.
+- **No cambia** lo que miden los criterios «Medida total en X, Y y Z». Una tarea que los pide sigue ocultando las medidas, ahora también las de cada cuerpo.
+- En el móvil la tarjeta va fija arriba: con varios cuerpos se queda en dos o tres renglones, sin título a la vista.
+
+## Bloque 3 · La tarea abierta, plegada
+
+- La barra empieza plegada con su resumen («Te falta: 5 de 9»). Si el alumno la abre, se recuerda para esa tarea en `Cotas3D-tarea/lista`; al plegarla se olvida.
+- En el ordenador, «Ver la tarea y entregar» queda en la propia barra, también plegada.
+- Plegarla no bastaba a 1280 × 900 en el modo completo: con una tarea abierta, el título y los pasos van en una fila y las medidas en una línea. Sin tarea, la página no cambia.
+
+## Bloque 3 · El trabajo del alumno y el borrador que no se entienden
+
+Si lo guardado no se podía leer, la app empezaba de nuevo y escribía encima.
+
+- **Se aparta antes de escribir**, tal cual, en `Cotas3D-tarea/x/<momento>/<llave>`. Si no cabe la copia, no se escribe y se dice que no se ha guardado.
+- **Se recupera lo demás:** con una respuesta dañada valen las otras, la justificación y la pieza. Con la pieza dañada valen las respuestas.
+- **Se avisa** en «Tareas» y en el editor, con «Descargar» (`cotas3d-sin-entender-1`) y «Borrar». «Borrar mi trabajo de este equipo» se lleva también lo apartado de esa tarea, y lo dice antes.
+- Una versión anterior no mira esas llaves ni las borra.
+
+## Bloque 3 · «Acerca de»
+
+Texto aprobado el 28/12/2026, en `js/acerca.js`. El número de plantillas sale del catálogo. El registro Safe Creative que se cita es el de la versión 1.3.0.
+
 ## Plan y pruebas
 
 Cada fallo empieza por una prueba que lo reproduce y falla.
@@ -726,7 +753,7 @@ Cada fallo empieza por una prueba que lo reproduce y falla.
 | 1 · masa | `masa-tarea.mjs`, `masa-web.mjs`, `tareas.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
 | 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
 | 2 | `tabla-danada.mjs`, `tabla-danada-web.mjs`, `masa-tarea.mjs`, `masa-web.mjs`, `guia-web.mjs`, `accesible-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `aula-cambios.js`, `tarea.js`, `guia.js`, `ui.js`, `index.html`, `styles.css` |
-| 3 | medidas por cuerpo, barra de la tarea y «Acerca de» | `ui.js`, `tareas-ui.js`, `styles.css` |
+| 3 | `cuerpos.mjs`, `primera-vista-web.mjs`, `trabajo-danado-web.mjs`, `accesible-web.mjs` | `cuerpos.js`, `acerca.js`, `aparte.js`, `ui.js`, `report.js`, `tareas-ui.js`, `tarea-editor.js`, `index.html`, `styles.css` |
 | 4 · avellanado | geometría en Taller y FreeCAD, y las piezas de siempre | `libre.js`, `libre-cad.js`, `js/engine.js`, `libre.py` |
 
 El bloque 4 cambia `js/engine.js` y su huella una vez, con permiso. «Avellanado por las dos caras» es una opción más de «Boca», en Pieza nueva y solo con taladro pasante; de partida sigue «Sin avellanar».

@@ -84,8 +84,11 @@ try{await Promise.all(Object.entries(equipos).flatMap(([equipo,o])=>temas.map(as
  await p.locator('#pasosGuia [data-paso="1"]').click();await p.locator("#guiaTareas").click();await mira("tareas guiado");await recorre("tareas guiado",10);await p.locator('#pasosGuia [data-paso="1"]').click();
  // Modo completo y tareas.
  await boton("Modo completo").click();await p.locator("#tabInicio").click();await mira("inicio completo");await p.locator("#tabDiseño").click();await mira("diseño completo");await recorre("diseño completo",26);
+ await p.evaluate(()=>document.getElementById("nav-Acerca de").click());await mira("acerca de");await recorre("acerca de",12);await p.evaluate(()=>document.getElementById("nav-Taller").click());
  if(equipo==="movil"){await p.locator("#verVista").click();await mira("vista 3D")}
  await p.goto("about:blank");await p.goto(origen+new URL(enlaceTarea(leerTarea(ejemplo),origen)).hash);await listo(p);await p.fill("#tarea-alias","7");await p.keyboard.press("Enter");await listo(p);await mira("tarea");await recorre("tarea",16);
+ // El diseño con la tarea plegada, y el aviso de lo que no se ha podido leer.
+ await p.evaluate(()=>{const k=localStorage.getItem("Cotas3D-tarea/activa");localStorage.setItem("Cotas3D-tarea/x/m1/"+k,"{")});await p.reload();await listo(p);await p.evaluate(()=>{document.getElementById("nav-Taller").click();document.getElementById("tabDiseño").click()});await mira("diseño con tarea");await p.evaluate(()=>{document.getElementById("nav-Aula y descargas").click();document.getElementById("tabTareas").click()});await p.locator("#tarea-apartado").waitFor();await mira("tarea con algo apartado");
  // 1.4.10: con 320 px de ancho, sin desplazar de lado.
  if(equipo==="movil"){await p.setViewportSize({width:320,height:640});await p.evaluate(()=>{document.getElementById("nav-Taller").click();document.getElementById("tabDiseño").click()});for(const m of ["completo","guiado"]){if(m==="guiado"){await p.evaluate(()=>document.getElementById("tabInicio").click());await p.locator("#modoGuiado").click();await mira("320 px elige")}for(const n of m==="guiado"?[2,3,4]:[0]){if(n)await p.locator('#pasosGuia [data-paso="'+n+'"]').click();await p.waitForTimeout(150);await mira("320 px "+m+" "+n)}}}
  assert.deepEqual([...new Set(errores)],[],donde);await ctx.close();

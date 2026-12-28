@@ -167,9 +167,10 @@ header{height:auto;min-height:60px;padding-block:.35rem}header img{width:clamp(8
 .medidas,#cuerpos{display:flex;flex-wrap:wrap;gap:0 2.2rem;align-items:end}#cuerpos{list-style:none;margin:0;padding:0}#cuerpos[hidden]{display:none}#cuerpos span,#conjunto span{color:var(--muted);font-size:.93rem}[data-varios] #conjunto strong{font-size:1.05rem;font-weight:400;color:var(--muted)}
 /* En el móvil la tarjeta va fija arriba: con varios cuerpos, los nombres hacen de título. */
 @media(max-width:800px){.medidas,#cuerpos{gap:0 .7rem;align-items:baseline}#dims[data-varios] strong{display:inline;font-size:.86rem;white-space:nowrap}#dims[data-varios] span{font-size:.84rem}#dims[data-varios] .medidas{line-height:1.4}body:not([data-oculta~=tamano]) #dims[data-varios] h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:800px){#tareaBarra details:not([open])+button{display:none}}
 /* Con una tarea abierta (el cuerpo lleva data-oculta), la pieza y las primeras cotas se ven sin desplazarse. */
 @media(min-width:801px){
- [data-oculta] #tareaBarra{padding-block:0}[data-oculta] #tareaBarra details[open]{padding-bottom:.6rem}
+ [data-oculta] #tareaBarra{padding-block:0;position:relative}[data-oculta] #tareaBarra details[open]{padding-bottom:.6rem}[data-oculta] #tareaBarra summary{padding-inline-end:15rem}[data-oculta] #tareaBarra>button{position:absolute;inset:.3rem .4rem auto auto;min-height:36px;padding-block:.2rem}
  [data-oculta] #diseño:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:0 1.2rem}[data-oculta] #diseño>*{flex:0 0 100%;min-width:0}[data-oculta] #diseño>:is(h1,.pasos,#conexionCad:not([open])){flex:none;margin-block:.3rem}
  [data-oculta] #dims{display:flex;flex-wrap:wrap;gap:0 1.4rem;align-items:baseline;padding-block:.35rem;margin-block:.4rem}[data-oculta] .medidas,[data-oculta] #cuerpos{align-items:baseline;gap:0 1.4rem}[data-oculta] #dims strong{display:inline;font-size:1.05rem}[data-oculta] #dims .aviso-cota{flex-basis:100%}
  [data-oculta] #viewport{height:40vh}

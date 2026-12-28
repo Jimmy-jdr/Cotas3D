@@ -1,6 +1,7 @@
 import {el,boton,preguntar} from "./dom.js";
 import {num} from "./error-cota.js";
 import {juntar} from "./juntar.js";
+import {apartados,avisoApartado,escribirEn} from "./aparte.js";
 import {beds} from "./interchange.js";
 import {CATALOGO} from "./libre.js";
 import {catalog} from "./catalog.js";
@@ -19,7 +20,7 @@ const PARTES=[["titulo"],["enunciado"],["fecha"],["solucion"],["alumnos"],["piez
 const blanca=()=>({format:FORMATO,titulo:"",enunciado:"",pieza:"caja",fecha:"",solucion:false,alumnos:30,criterios:[],preguntas:[],impresion:{...IMPRESION}});
 const PREGUNTA={calculo:"de cálculo",opcion:"de cuestionario",abierta:"abierta"};
 export function editorTareas({host,probar,repartida}){
- let b=blanca(),comun=null,reloj;
+ let b=blanca(),comun=null,reloj,danado=false;
  const campo=(texto,control,ayuda)=>{const l=el("label",{},texto,control);if(ayuda){const s=el("small",{texto:ayuda});l.append(s)}return l};
  // Un control escribe en el borrador. «rehacer» vuelve a dibujar la fila, porque cambian sus campos.
  const cambia=(o,k,leer,rehacer)=>function(){const v=leer(this);if(v===undefined)delete o[k];else o[k]=v;if(rehacer)rehacer();tocado()};
@@ -32,7 +33,7 @@ export function editorTareas({host,probar,repartida}){
  }
  host.append(
   el("p",{texto:"Prepara la tarea, repártela con un enlace o un QR y cada alumno recibirá sus propios datos. Se guarda sola en este navegador."}),
-  el("div",{clase:"pinputs",id:"tarea-cabecera"}),
+  el("div",{id:"editor-apartado-sitio"}),el("div",{clase:"pinputs",id:"tarea-cabecera"}),
   el("h3",{texto:"Criterios"}),el("p",{clase:"nota",texto:"La app los comprueba en la pieza. Un valor puede ser igual para todos o distinto por alumno."}),
   el("div",{id:"tarea-criterios"}),el("div",{clase:"actions"},boton("+ Criterio",()=>anadir("criterios",criterioNuevo(primero())),{id:"tarea-mas-criterio"})),
   el("h3",{texto:"Preguntas"}),el("div",{id:"tarea-preguntas"}),
@@ -145,9 +146,11 @@ export function editorTareas({host,probar,repartida}){
 
  // ---- Revisión
  function tocado(){
-  const trae=recibir();try{localStorage.setItem(LLAVE,JSON.stringify(b));comun=structuredClone(b)}catch{}
+  const trae=recibir();try{escribirEn(LLAVE,JSON.stringify(b),()=>{try{leerBorrador();return !danado}catch{return false}});danado=false;comun=structuredClone(b)}catch{}
   ensenar(trae);alDia();
  }
+ // Lo que no se ha podido leer del borrador, apartado al empezar por el ejemplo.
+ function sinEntender(){$("editor-apartado-sitio").replaceChildren(...[avisoApartado(apartados(k=>k===LLAVE),{id:"editor-apartado",archivo:"borrador",save,luego:sinEntender,texto:"El borrador que tenías no se ha podido leer. Está apartado, sin borrar."})].filter(Boolean))}
  const leerBorrador=()=>{const g=JSON.parse(localStorage.getItem(LLAVE));if(!g||g.format!==FORMATO||!Array.isArray(g.criterios)||!Array.isArray(g.preguntas))throw 0;return g};
  // Se queda con lo que haya cambiado otra pestaña y aquí no. «comun» es lo último que se sabía guardado.
  function recibir(){
@@ -224,6 +227,7 @@ export function editorTareas({host,probar,repartida}){
  }
  // El borrador guardado puede ser de otra edición o estar dañado: entonces se empieza por el ejemplo.
  try{const g=leerBorrador(),{impresion,...vacia}=blanca();cargar({...vacia,...g})}
- catch{for(const k of ["criterios","preguntas"])$("tarea-"+k).replaceChildren();cargar(ejemplo);decirlo("Este es un ejemplo: cámbialo a tu gusto o pulsa «Nueva».")}
+ catch{danado=true;for(const k of ["criterios","preguntas"])$("tarea-"+k).replaceChildren();cargar(ejemplo);decirlo("Este es un ejemplo: cámbialo a tu gusto o pulsa «Nueva».")}
+ danado=false;sinEntender();
  return {cargar};
 }

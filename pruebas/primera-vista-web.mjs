@@ -35,6 +35,7 @@ await enPantalla(async({equipo,ctx,abrir,listo,ir,texto,foto,bajar})=>{
   if(!movil){await p.evaluate(()=>scrollTo(0,0));const v=await p.evaluate(()=>{const r=s=>{const x=[...document.querySelectorAll(s)].filter(n=>n.offsetParent)[0].getBoundingClientRect();return [Math.round(x.top),Math.round(x.bottom)]},pie=Math.min(innerHeight,...["#exports","#pieGuia"].map(s=>document.querySelector(s)).filter(n=>n?.offsetParent!==null&&n.getBoundingClientRect().height).map(n=>n.getBoundingClientRect().top));
     return {pie,visor:r("#viewport"),cotas:[...document.querySelectorAll("#fields .field")].filter(n=>n.offsetParent).map(n=>Math.round(n.getBoundingClientRect().bottom)),ancho:document.documentElement.scrollWidth-innerWidth}});
    assert(v.visor[1]<=v.pie,m+": la pieza entera se ve sin desplazarse: "+JSON.stringify(v));assert(v.cotas[1]<=v.pie,m+": las dos primeras cotas también: "+JSON.stringify(v));assert(v.ancho<=0,m+": sobra ancho")}
+  assert.equal(await p.getByRole("button",{name:"Ver la tarea y entregar"}).isVisible(),!movil,"plegada, en el ordenador se sigue viendo por dónde se entrega");
   await foto(p,"3-tarea-"+m);
   // Si el alumno la abre, al volver sigue abierta; si la pliega, plegada. Otro alumno empieza con la suya plegada.
   await tocarLista(p,true);await p.reload();await listo(p);assert.equal(await abierta(p),true,m+": recuerda que la ha abierto");if(m==="completo")await foto(p,"4-tarea-abierta");
