@@ -19,7 +19,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/fase-b-enlaces.mjs` | 20 altas simuladas en el banco, con «Pieza nueva», abren en el Taller con UUID y revisión. |  |
 | `pruebas/llavero-web.mjs` | Llavero con todos los caracteres admitidos en el Taller, en Chromium. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/cabecera-movil.mjs` | Cabecera y menú del Taller en móvil: dos filas, sin desbordar, en siete anchos. | Necesita Playwright con Chromium; sin él se omite. |
-| `pruebas/libre-reglas.mjs` | «Pieza nueva»: reglas, avisos, operaciones y volumen exacto de las ranuras. |  |
+| `pruebas/libre-reglas.mjs` | «Pieza nueva»: reglas, avisos, operaciones, avellanado por las dos caras y volumen exacto. |  |
 | `pruebas/pieza-nueva-web.mjs` | «Pieza nueva» en el Taller, en ordenador y iPhone 13 emulado: crear, añadir, editar, quitar, compartir y exportar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/caja-pestanas.mjs` | Caja ESP32: altura proporcional, pestañas, avisos, diseños y enlaces anteriores, y seis cajas construidas. |  |
 | `pruebas/ventilacion.mjs` | Ventilación en el Taller: ranuras giradas, texto calado, límites de impresión, diseños anteriores y 22 piezas construidas. |  |
@@ -42,7 +42,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/reconexion-140.mjs` | Credencial recordada tras caducar el código y reintentos crecientes. |  |
 | `pruebas/fase-b-taller.mjs` | Conflicto de revisión, emparejar, reiniciar y olvidar el perfil. |  |
 | `pruebas/taller-contrato.mjs` | Envío identificado, recepción de revisiones y envío STEP. |  |
-| `pruebas/fase-a-envio.mjs` | Consentimiento antes de enviar STEP cuando falta Node o el banco es antiguo. |  |
+| `pruebas/fase-a-envio.mjs` | Consentimiento antes de enviar STEP cuando falta Node o el banco es antiguo, y aviso si es anterior al avellanado por las dos caras. |  |
 | `pruebas/fase-a-movil.mjs` | Detección de móvil y panel alternativo (enlace, QR, JSON). |  |
 | `pruebas/freecad.mjs` | Ejemplos y extremos del banco frente al motor del Taller y medidas-pwa.json. |  |
 | `pruebas/fase-a-motor.mjs` | El motor copiado en el banco coincide (SHA-256) con el del Taller. |  |
@@ -90,7 +90,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/masa-web.mjs` | Con qué se calcula la masa, en el editor, en la tarea del alumno y al corregir, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/aula.mjs` | Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad. |  |
 | `pruebas/aula-cambios.mjs` | Dos pestañas, sin pantalla: cambios por entrega, choques, borrados, versiones, fusión de lo guardado y trabajo del alumno. |  |
-| `pruebas/cuerpos.mjs` | Medida de cada cuerpo con su nombre, girado como en la vista, sin cambiar lo que miden las tareas. |  |
+| `pruebas/cuerpos.mjs` | Medida exacta de cada cuerpo con su nombre, girado como en la vista, sin cambiar lo que miden las tareas. |  |
 | `pruebas/tabla-danada.mjs` | Datos guardados que no se entienden, sin pantalla: se recuperan las demás entregas, se dice qué son y viajan en la copia de seguridad. |  |
 | `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/volver-web.mjs` | Volver a la app desde todas las páginas que abre, y descargas que no ocupan la ventana en el iPhone instalado, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
@@ -99,7 +99,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/tabla-danada-web.mjs` | Tabla, tarea o clase dañada: aviso, copia aparte antes de escribir, descarga, copia de seguridad, restaurar y borrar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/dos-pestanas-web.mjs` | «Corregir» en dos pestañas, en los dos sentidos: cargar, puntuar, comentar, elegir versión, borrar, clases, copia y lo escrito justo antes de cerrar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/dos-pestanas-alumno-web.mjs` | La tarea del alumno y el borrador del editor en dos pestañas: respuestas, pieza, entrega, borrado y tarea nueva. | Necesita Playwright con Chromium; sin él se omite. |
-| `pruebas/senalar.mjs` | Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza. |  |
+| `pruebas/senalar.mjs` | Cota señalada: en 51 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza. |  |
 | `pruebas/lista-imprimir.mjs` | Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada. |  |
 | `pruebas/practica.mjs` | Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía. |  |
 | `pruebas/practica-web.mjs` | Práctica de ejemplo en ordenador y iPhone 13 emulado, sin conexión: guía, archivos, tarea del alumno y tabla corregida. | Necesita Playwright con Chromium; sin él se omite. |
@@ -136,7 +136,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/letras-taller.py` | El texto del banco coincide con el del Taller: contornos, separación, volumen y envolvente. | Necesita Node.js 22 para la referencia. |
 | `pruebas/fase2-piloto.py` | Diez plantillas con árbol nativo frente al Taller, sin Node; 19 plantillas sin Node; FCStd del banco 1.4.0. | Necesita git y Node.js 22 para comparar con el Taller. Admite partes tras la carpeta de salida. |
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
-| `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
+| `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.320 diseños con las mismas reglas y avisos que el Taller, y 87 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
 | `pruebas/ventilacion.py` | Ranuras giradas y texto calado en cajas y «Pieza nueva»: igual que en el Taller, desde la hoja, Claude y documentos anteriores. | Necesita Node.js 22 y git. Admite partes. |
 | `pruebas/postura.py` | «Exportar para imprimir»: la misma postura y las mismas placas que el Taller en 60 diseños, postura a mano, añadidos del alumno y errores. | Necesita Node.js 22. Admite partes. |
 | `pruebas/medidas.py` | Las 19 plantillas y «Pieza nueva» del tamaño de la cama: igual que en el Taller, desde la hoja, Claude y un documento anterior. | Necesita Node.js 22 y git. Admite partes. |
