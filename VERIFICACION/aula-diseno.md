@@ -8,7 +8,7 @@
 | 2 · Tareas y entregas | Programada. Pendiente de tu visto bueno |
 | 3 a 5 | Sin empezar |
 
-Para seguir en otra conversación, lee «Cierre de la fase 2» y «Para empezar la fase 3», al final de la fase 2.
+Para seguir en otra conversación, lee «Cierre de la fase 3» y «Para empezar la fase 4», al final de la fase 3.
 
 Marcas de este documento: **[F]** sale de una fuente, citada al final · **[C]** es criterio de la app y se puede cambiar ·
 **[M]** lo he medido en un ensayo desechable, fuera del repositorio.
@@ -344,7 +344,10 @@ Lleva la tarea, el alias, las respuestas, la justificación y el diseño complet
 
 **Comprobado**
 
-@@PRUEBAS@@
+- Batería sin FreeCAD, en Linux: **84 correctas y 0 con fallo**. Se omite `esquema.cjs`, porque falta ajv.
+- FreeCAD 26.3 y 1.1.3: @@FC2@@
+- Windows: las 12 partes correctas. «Instalación desde cero» se repitió porque falló una descarga por la red.
+- Mac: @@MAC2@@
 
 **Corregido de paso.** Ya pasaba en la versión publicada:
 
@@ -446,6 +449,65 @@ Se guarda en `Cotas3D-tarea/t/<huella>/<alias>`, `Cotas3D-tarea/activa`, `Cotas3
 Se guarda en el dispositivo del profesor, con copia de seguridad en un archivo (`cotas3d-aula-1`), restaurar y borrar, los dos con confirmación. El manual dirá que sin servidor no hay seguimiento en directo y que un archivo
 local no garantiza la autoría.
 
+## Cierre de la fase 3
+
+**Hecho.** Todo lo de esta fase, en **Aula y descargas → Tareas → Para el profesorado: corregir entregas**, debajo del editor.
+
+**Añadido al diseño aprobado**
+
+- **Selector de clase.** Dos grupos tienen cada uno su alumno 7. Sin separar las clases, sus notas se mezclarían.
+- **Aviso «La pieza es la de partida, sin cambios».** Sin él, quien no toca nada podía salir como «datos de otro alumno» solo porque el valor de partida coincide con el de un compañero. La prueba de punta a punta lo encontró.
+- **La fecha del CSV va como año-mes-día.** Escrita como 10/02/2027, un programa en inglés la lee como 2 de octubre. Lo vi al abrirla en LibreOffice.
+
+**Comprobado**
+
+@@PRUEBAS3@@
+
+- **De punta a punta:** la app del alumno hace la entrega, el profesor la carga y las dos cuentas de criterios coinciden, con la caja y con la carcasa, en ordenador y en iPhone 13 emulado.
+- **Archivos dañados:** cortados, cambiados, de otro tipo, ZIP con contraseña, ZIP dentro de otro y copias de seguridad tocadas. Cada uno da su mensaje y no cambia nada de lo guardado.
+- **Lo que trae el archivo no cuenta:** entregas que dicen «cumple todo» con una pieza que no cumple sacan los puntos de la pieza.
+- **CSV:** abierto en LibreOffice con ajustes de España: números, fechas y saltos de línea correctos.
+
+**Corregido de paso**
+
+- Con una tarea empezada, abrir el enlace de otra podía dejar abierta la primera. Era un fallo de la fase 2.
+
+**Lo que conviene saber**
+
+- **La tarea que repartes desde este navegador queda lista en «Corregir»** al pulsar Compartir o Guardar copia del profesor. En otro dispositivo, abre tu copia.
+- Sin tu copia puedes usar la tarea que traen las entregas. La pantalla lo dice, porque esa tarea la podría haber cambiado un alumno y no lleva la respuesta correcta del cuestionario.
+- Cuenta la última entrega **cargada**, no la de fecha más reciente: la fecha sale del reloj del alumno.
+- Una pieza que el motor no puede construir no cumple los criterios que dependen de medirla. Si lo que falla es el motor, la app no pone nada y ofrece «Rehacer las que faltan».
+- Una pregunta abierta sin valorar suma 0 en la nota propuesta. La tabla avisa, y el CSV deja su celda vacía.
+- El PDF de comentarios no lleva los avisos. Las respuestas correctas solo salen si la tarea deja ver la solución.
+- Los nombres de carpeta del aula virtual solo se ven en la lista de archivos que no se han podido usar. No se guardan ni se exportan.
+- Safari puede borrar lo guardado tras siete días sin abrir la página **[F6]**. La pantalla y el manual piden descargar una copia al terminar.
+- Límites **[C]**: los del diseño, 2000 letras por comentario, 60 clases, 500 tareas y 60 MB por copia de seguridad.
+
+**No probado:** el ZIP de un aula virtual real, el CSV en Excel, un iPhone real ni una clase entera de entregas en un equipo lento.
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `js/aula.js` | Carga de archivos y ZIP, puntos, avisos, CSV, PDF de comentarios, seguimiento y copia `cotas3d-aula-1`. Sin DOM |
+| `js/aula-base.js` | Lo que se guarda, en la base IndexedDB `Cotas3D-aula`: un registro por clase (`c/`), por tarea (`t/`) y por tabla (`n/`) |
+| `js/reconstruir.js` | Rehace cada pieza con sus propios procesos de motor y postura, sin tocar la que está abierta en el Taller |
+| `js/aula-ui.js` | Pantalla «Corregir» |
+| `pruebas/aula.mjs`, `corregir-web.mjs` | Pruebas de la fase, ya en `INVENTARIO.md` |
+
+## Para empezar la fase 4
+
+- **Los errores ya dicen de qué cota son:** `errorCota` pone en `campos` las cotas que fallan y `validarEntrada` (`js/ui.js`) los muestra. Falta el arreglo: calcúlalo con `maximo` y `recorrido` (`js/medidas.js`), compruébalo con
+  `validateDesign` y ofrece el botón solo si pasa.
+- **Al tocar una cota** hoy solo señalan cuatro, `height`, `outer`, `bore` y `flat`, con `view.highlight`. En «Pieza nueva», `contornos` (`js/libre.js`) y `view.outline` ya dibujan el contorno de una operación: se puede usar lo mismo en las plantillas.
+- **La tarjeta «Lista para imprimir»** puede salir de `explicar` (`js/postura-textos.js`), que ya da `estado` (bien, aviso o mal) y las frases de cabe, apoyo y soportes. Faltan el borde de adherencia como línea propia, el tiempo y los gramos juntos.
+- **Quién es nuevo:** quien no tenga `Cotas3D-design` en `localStorage`. Míralo antes de que la app guarde el primer diseño. Un enlace `#d1` o `#t1` no convierte a nadie en usuario del modo completo.
+- **Las páginas** están en `groups` y `tab()` (`js/ui.js`). El modo guiado debería mostrar u ocultar lo que ya existe, no duplicarlo: las pruebas web buscan los campos por su `id`.
+- **«Tareas» tiene que funcionar igual en los dos modos:** el alumno que abre un enlace de tarea será casi siempre un usuario nuevo.
+- **Contraste y tamaños:** `corregir-web.mjs` mide que los botones tengan 44 px de alto, el ancho y los identificadores repetidos, y `tareas-web.mjs`, lo segundo y lo tercero. Falta medir el contraste.
+- **Sin tocar:** `js/engine.js` y los archivos que copia el banco de FreeCAD.
+
 ---
 
 # Fase 4 · Para quien empieza
@@ -507,12 +569,13 @@ te pediré permiso para publicar.
 - Fase 1 cambia a propósito las pruebas que fijan 256 mm como máximo y las que usan `#up`. Las demás no se tocan para que pasen.
 - `js/challenges.js`: `seed` y `assigned` se quedan igual, porque de ellos salen los datos de los retos ya repartidos.
 - `state.drawing` guarda autor y grupo: se quitan al entregar.
-- Claves del navegador en uso: `Cotas3D-design`, `Cotas3D-reto`, `Cotas3D-theme`, `Cotas3D-metrologia/…`, `Cotas3D-componentes-v1`. De la fase 2: `Cotas3D-tarea/…`. Para la fase 3: `Cotas3D-aula`.
+- Claves del navegador en uso: `Cotas3D-design`, `Cotas3D-reto`, `Cotas3D-theme`, `Cotas3D-metrologia/…`, `Cotas3D-componentes-v1`. De la fase 2: `Cotas3D-tarea/…`. De la fase 3: `Cotas3D-aula`, que también es el nombre de su base IndexedDB.
 
 # Lo que no he hecho
 
 - No he abierto ningún 3MF en Bambu Studio: he leído su código. Lo confirmarás tú con los tres archivos.
 - No he impreso nada. Los umbrales marcados [C] son de partida.
+- No he abierto el CSV en Excel ni he cargado el ZIP de un aula virtual real.
 - No he probado la app en un iPhone real: las pruebas usan un iPhone 13 emulado.
 - No he podido abrir las webs de Prusa ni de Bambu desde aquí. El dato de 45° es la cita que ya tenía la app. Los de Bambu salen de su código.
 - Falta tu resultado de la probeta de la pestaña. Si llega, ajusto los valores de partida.
