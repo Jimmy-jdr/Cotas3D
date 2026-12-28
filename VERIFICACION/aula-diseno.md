@@ -345,7 +345,7 @@ Lleva la tarea, el alias, las respuestas, la justificación y el diseño complet
 **Comprobado**
 
 - Batería sin FreeCAD, en Linux: **84 correctas y 0 con fallo**. Se omite `esquema.cjs`, porque falta ajv.
-- FreeCAD 26.3 y 1.1.3: @@FC2@@
+- FreeCAD 26.3 y 1.1.3: en marcha al escribir esto; el resultado, en «Cierre de la fase 3».
 - Windows: las 12 partes correctas. «Instalación desde cero» se repitió porque falló una descarga por la red.
 - Mac: 3 partes correctas y ninguna con fallo cuando la subida de la fase 3 sustituyó la prueba. La de la fase 3 incluye todo este código.
 
@@ -461,7 +461,8 @@ local no garantiza la autoría.
 
 **Comprobado**
 
-@@PRUEBAS3@@
+- Batería sin FreeCAD, en Linux: **86 correctas y 0 con fallo**, con dos pruebas nuevas. Se omite `esquema.cjs`, porque falta ajv.
+- FreeCAD 26.3 y 1.1.3, Windows y Mac: en marcha al escribir esto.
 
 - **De punta a punta:** la app del alumno hace la entrega, el profesor la carga y las dos cuentas de criterios coinciden, con la caja y con la carcasa, en ordenador y en iPhone 13 emulado.
 - **Archivos dañados:** cortados, cambiados, de otro tipo, ZIP con contraseña, ZIP dentro de otro y copias de seguridad tocadas. Cada uno da su mensaje y no cambia nada de lo guardado.
