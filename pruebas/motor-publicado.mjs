@@ -8,7 +8,7 @@ export async function cargarMotorPublicado() {
   const motor = new URL("../js/engine.js", import.meta.url);
   const codigo = await readFile(motor, "utf8");
   assert.equal(createHash("sha256").update(codigo).digest("hex"),
-    "e6bba96a82ca605067a6a24225f5ea6fa8d31035a1586d1e2ace4295e103d3ed",
+    "8e2a650121d04aa0e3c2ea3da809e74d0bc598a318b562a43dd4cc95c65ef7a6",
     "El motor publicado ha cambiado. Revisa las exportaciones del adaptador de ensayo.");
   globalThis.self = globalThis;
   self.location = motor;

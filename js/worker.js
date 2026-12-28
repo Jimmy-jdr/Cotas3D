@@ -44,11 +44,11 @@ self.onmessage=async({data})=>{
  const next=generate(id,values,data.placements);
  // La malla de un cilindro mide unas centésimas menos que el sólido. «caja» es lo que ocupa cada cuerpo de verdad, girado como en la vista.
  const caja=s=>{const b=s.boundingBox,r=b.bounds.flat();b.delete();return r},girada=s=>{const g=s.clone().rotate(data.giro,[0,0,0],[0,0,1]);try{return caja(g)}finally{g.delete()}};
- const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance}),caja:data.giro?girada(shape):caja(shape)}));
+ const meshes=next.map(({shape,name})=>({name,...shape.mesh({tolerance:.045,angularTolerance}),caja:data.giro?girada(shape):caja(shape)})),rectas=data.giro?next.map(p=>caja(p.shape)):meshes.map(m=>m.caja);
  parts.forEach(p=>p.shape.delete());parts=next;current=rev;
  const volume=parts.reduce((v,p)=>v+measureVolume(p.shape),0);
- // Lo que miden los criterios «Medida total» de las tareas no cambia: el sólido sin girar en «Pieza nueva» y la malla en las plantillas.
- const total=id==="libre"&&parts[0].shape.boundingBox;
- self.postMessage({type:"mesh",rev,meshes,volume,...(total?{medida:[total.width,total.height,total.depth]}:{})});
+ // «medida» es la de los criterios «Medida total» de las tareas: todos los cuerpos juntos, sin girar.
+ const medida=[0,1,2].map(k=>Math.max(...rectas.map(c=>c[k+3]))-Math.min(...rectas.map(c=>c[k])));
+ self.postMessage({type:"mesh",rev,meshes,volume,medida});
  }catch(e){self.postMessage({type:"error",rev:data.rev,message:e.message||"La operación no produce un sólido válido. Revisa las cotas."})}
 };

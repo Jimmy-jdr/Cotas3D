@@ -57,6 +57,14 @@ assert.deepEqual(ajustes(deUno(antigua,con({density:"0.9",designMaterial:"PETG"}
   const x=A.leerTabla(structuredClone(b),new Map([["c1",A.leerClase({id:"c1",nombre:"A",alumnos:5})]]),new Map([[T.huella(antigua),A.leerRegistro({tarea:antigua})]])).entregas[0];assert.equal(x.medidas===null,otra);assert.deepEqual([x.nota,x.comentario],[7,"sigue"]);}
  // La tabla es una: la tarjeta, el editor y las tareas leen la misma.
  for(const [material,x] of Object.entries(DENSIDAD)){const d=con({},{material});assert(Math.abs(medidas(antigua,d).masa-dela(d))<1e-9,material);assert(Math.abs(medidas(antigua,d).maciza-solido.volumen/1000*x)<1e-9,material)}}
+// Lo corregido con la medida de la malla se vuelve a medir, si la tarea pide una medida total. Lo que ya es exacto y lo que no la usa, no. La nota y el comentario siguen.
+{const conX=T.leerTarea({...copia(antigua),criterios:[...antigua.criterios,{tipo:"medida",que:"x",op:"<=",valor:200,puntos:1}]}),pregunta=T.leerTarea({...copia(antigua),preguntas:[{tipo:"calculo",texto:"Alto",que:"z",tolerancia:1,puntos:1}]});
+ const leida=(t,m,d=partida)=>{const b=A.tablaNueva("c1",T.huella(t));A.anadir(t,b,E.leerEntrega(E.montar({tarea:t,alias:"5",respuestas:t.preguntas.map(()=>null),justificacion:"",diseno:d,vista:false,resultado:t.criterios.map(()=>null)})),1);Object.assign(b.entregas[0],{medidas:m,nota:7,comentario:"sigue"});
+  const x=A.leerTabla(JSON.parse(JSON.stringify(b)),new Map([["c1",A.leerClase({id:"c1",nombre:"A",alumnos:5})]]),new Map([[T.huella(t),A.leerRegistro({tarea:t})]])).entregas[0];assert.deepEqual([x.nota,x.comentario],[7,"sigue"]);return x.medidas};
+ const ahora=medidas(antigua,partida),{exacta,...antes}=ahora;assert.equal(exacta,true);
+ assert.equal(leida(conX,antes),null);assert.equal(leida(pregunta,antes),null);assert.equal(leida(conX,ahora).x,ahora.x);assert.equal(leida(conX,ahora).exacta,true,"no se vuelve a medir cada vez que se abre");assert.equal(leida(antigua,antes).masa,ahora.masa,"sin medida total, no hace falta");
+ // «Pieza nueva» ya se medía en el sólido.
+ const libre=T.leerTarea({format:"cotas3d-tarea-1",titulo:"Placa",enunciado:"Mide la placa.",pieza:"libre",base:"Placa",criterios:[{tipo:"medida",que:"x",op:"=",valor:80,puntos:1}],preguntas:[]}),d=T.inicial(libre);assert.equal(leida(libre,{...antes,x:80},d).x,80)}
 // Una tarea antigua que no usa la masa no avisa de nada.
 {const t=T.leerTarea({...copia(antigua),criterios:antigua.criterios.filter(c=>c.que!=="masa")});assert.deepEqual(ajustes(deUno(t,TRUCOS[0][1])),[]);}
 // Si solo se pregunta la masa maciza, el relleno, los perímetros y la boquilla no la cambian: solo cuentan el material y la densidad.

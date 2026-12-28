@@ -3,7 +3,7 @@
 name: Prueba en macOS
 on:
   push:
-    branches: [pieza-nueva, cajas-pestanas, aula-entregas]
+    branches: [pieza-nueva, cajas-pestanas, aula-entregas, aula-arreglos]
     paths: [".github/workflows/prueba-mac.yml", "complementos/**", "descargas/**", "js/**", "vendor/**", "pruebas/**"]
   workflow_dispatch:
 permissions:

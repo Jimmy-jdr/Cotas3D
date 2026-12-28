@@ -20,7 +20,7 @@ export const MEDIDAS={
 };
 // «Masa si fuera maciza» solo se pregunta: como criterio confundiría, porque la pieza se imprime con relleno.
 export const MEDIBLES=["x","y","z","volumen","masa"];
-const MARGEN=.1; // mm que se admiten en «exactamente» con una medida total: una pieza redonda se mide sobre su malla.
+const MARGEN=.1; // mm que se admiten en «exactamente» con una medida total: 46,2 vale para un hexágono de 46,19.
 export const OPERACIONES={
  Taladro:{uno:"taladro",varios:"taladros",campo:"d",de:x=>"de "+x},Hueco:{uno:"hueco o ranura",varios:"huecos o ranuras",campo:"w",de:x=>"de "+x+" en X"},
  Rejilla:{uno:"rejilla",varios:"rejillas",campo:"opening",de:x=>"con aberturas de "+x},Saliente:{uno:"saliente",varios:"salientes",campo:"rise",de:x=>"de "+x+" de alto"},
@@ -38,8 +38,8 @@ export const inicial=t=>{
  // Se escriben para que la masa no dependa de lo que hubiera antes en Cálculos.
  return {...s,material:p.material,nozzle:p.boquilla,layer:Math.min(s.layer,redondo(p.boquilla*.7)),analysis:{fill:String(p.relleno),loops:String(p.paredes),density:String(p.densidad),designMaterial:p.material}};
 };
-const masas=t=>[...t.criterios.filter(c=>c.tipo==="medida"),...t.preguntas.filter(p=>p.tipo==="calculo")].map(c=>c.que).filter(k=>k==="masa"||k==="maciza");
-export const usaMasa=t=>masas(t).length>0;
+const medidasQueUsa=t=>[...t.criterios.filter(c=>c.tipo==="medida"),...t.preguntas.filter(p=>p.tipo==="calculo")].map(c=>c.que),masas=t=>medidasQueUsa(t).filter(k=>k==="masa"||k==="maciza");
+export const usaMasa=t=>masas(t).length>0,usaTamano=t=>medidasQueUsa(t).some(k=>k==="x"||k==="y"||k==="z");
 export const decirImpresion=p=>p.material+" de "+num(p.densidad)+" g/cm³, "+num(p.relleno)+" % de relleno, "+p.paredes+(p.paredes===1?" perímetro":" perímetros")+" y boquilla de "+num(p.boquilla)+" mm";
 export const cotas=t=>plantilla(t.pieza,t.pieza==="libre"?cambiarBase(nueva(),t.base):undefined).params.filter(p=>p.id!=="base"&&(typeof p.value==="number"||p.choices));
 export const nombrePieza=t=>t.pieza==="libre"?"Pieza nueva · "+t.base:plantilla(t.pieza).name;
@@ -240,7 +240,7 @@ export function esperado(t,c,dato){
 }
 const cumple=(x,op,y,margen=1e-6)=>op==="="?Math.abs(x-y)<=margen:op===">="?x>=y-margen:x<=y+margen;
 // Recorrer una malla grande cuesta: se hace una vez por pieza construida.
-const formas=new WeakMap(),forma=meshes=>{let r=formas.get(meshes);if(!r){const {size,area}=analyse(meshes,"Z");formas.set(meshes,r={size,area})}return r};
+const areas=new WeakMap(),areaDe=meshes=>{if(!areas.has(meshes))areas.set(meshes,analyse(meshes,"Z").area);return areas.get(meshes)};
 // Con qué calcula la masa el diseño, cuando la tarea no lo fija. Lo que falta o no vale queda en NaN.
 // La densidad de partida es la de la tarjeta de impresión. En TPU, una edición anterior dejaba el campo en blanco: vale lo mismo que no tocarlo.
 const densidadPropia=d=>{const a=d.analysis??{};return a.density!==undefined&&(a.designMaterial??d.material)===d.material&&!(d.material==="TPU"&&a.density==="")};
@@ -250,10 +250,11 @@ function suya(d){
   relleno:dato("fill",20,0,100),paredes:dato("loops",3,1,15),boquilla:d.nozzle};
 }
 export const masaCalculable=d=>Object.values(suya(d)).every(x=>typeof x==="string"||Number.isFinite(x));
-// Lo que se mide de la pieza ya construida: las mallas, el volumen en mm³ y, si se conoce, la medida exacta. «impresion» es lo que fija la tarea.
+// Lo que se mide de la pieza ya construida: las mallas, el volumen en mm³ y la medida del sólido, que se da con dos decimales, los que se ven. «impresion» es lo que fija la tarea.
+// «exacta» distingue estas medidas de las que se guardaron cuando se medía la malla.
 export function medir(d,{meshes,volumen,medida},impresion){
- const {size,area}=forma(meshes),[x,y,z]=(medida??size).map(v=>Math.round(v*1000)/1000),p=impresion??suya(d);
- return {x,y,z,volumen:volumen/1000,masa:estimate(volumen,area,p.boquilla,p.paredes,p.relleno,p.densidad,6,1,0).mass,maciza:volumen/1000*p.densidad};
+ const [x,y,z]=medida.map(v=>Math.round(v*100)/100),p=impresion??suya(d);
+ return {x,y,z,exacta:true,volumen:volumen/1000,masa:estimate(volumen,areaDe(meshes),p.boquilla,p.paredes,p.relleno,p.densidad,6,1,0).mass,maciza:volumen/1000*p.densidad};
 }
 // En una tarea que no la fija, lo que el alumno ha cambiado y mueve la masa: qué ha puesto y qué traía la pieza de partida.
 export function ajustesPropios(t,d){

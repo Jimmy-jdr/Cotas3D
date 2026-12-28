@@ -5,7 +5,7 @@ import {PROJECT} from "./config.js";
 import {escritor} from "./paginas.js";
 import {pagedPDF} from "./drawing-export.js";
 import {fechaLarga,leerArchivo,nombrePDF,suma,validar} from "./entrega.js";
-import {FORMATO as TAREA,MEDIDAS,TOPE,ajustesPropios,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,masaCalculable,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
+import {FORMATO as TAREA,MEDIDAS,TOPE,ajustesPropios,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,masaCalculable,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total,usaTamano} from "./tarea.js";
 // Corrección, sin pantalla: carga de archivos, puntos, avisos, notas y copia de seguridad del profesor.
 // Todo se calcula con la tarea del profesor y el diseño entregado. Lo que decía la app del alumno solo se compara.
 export const FORMATO="cotas3d-aula-1";
@@ -187,10 +187,10 @@ export function leerRegistro(r){if(!esObjeto(r))falla("Una tarea no es válida."
 function leerMedidas(m){
  if(m===null||m===undefined)return null;if(!esObjeto(m))falla("Las medidas de una entrega no son válidas.");
  const r={};for(const k of [...Object.keys(MEDIDAS),"soporte"])r[k]=m[k]===null||Number.isNaN(m[k])?null:Number.isFinite(m[k])&&m[k]>=0?m[k]:falla("Las medidas de una entrega no son válidas.");
- return {...r,cabe:m.cabe===true,seCae:m.seCae===true};
+ return {...r,cabe:m.cabe===true,seCae:m.seCae===true,...(m.exacta===true?{exacta:true}:{})};
 }
-// Se midió cuando a la app le faltaba la densidad del TPU: hay que medirla otra vez.
-const alDia=(m,d)=>d.material==="TPU"&&m?.masa===null&&masaCalculable(d)?null:m;
+// Hay que medirla otra vez si se midió cuando a la app le faltaba la densidad del TPU, o sobre la malla y la tarea pide una medida total. «Pieza nueva» siempre se midió en el sólido.
+const alDia=(m,d,t)=>d.material==="TPU"&&m?.masa===null&&masaCalculable(d)||m&&!m.exacta&&d.id!=="libre"&&usaTamano(t)?null:m;
 const maximos=t=>[...t.criterios,...t.preguntas].map(c=>c.puntos);
 // Con «malas», una entrega que no se entienda va ahí y no impide leer las demás.
 export function leerTabla(b,clases,tareas,malas){
@@ -199,7 +199,7 @@ export function leerTabla(b,clases,tareas,malas){
  const una=x=>{
   if(!esObjeto(x)||!Array.isArray(x.puntos)||x.puntos.length!==tope.length||!x.puntos.every((p,i)=>p===null||Number.isFinite(p)&&p>=0&&p<=tope[i])||!(x.nota===null||Number.isFinite(x.nota)&&x.nota>=0&&x.nota<=10))falla("Los puntos de una entrega no son válidos.");
   const e=sinTarea(validar(t,x.e)),id=idDe(e);if(vistos.has(id))return;
-  r.entregas.push({id,cargada:cuando(x.cargada),e,medidas:alDia(leerMedidas(x.medidas),e.diseno),fallo:texto(x.fallo??"",500,"Entrega",{vacio:true}),puntos:x.puntos.map(p=>p===null?null:cien(p)),nota:x.nota===null?null:cien(x.nota),comentario:texto(x.comentario??"",LIMITE.comentario,"Comentario",{vacio:true,lineas:true})});vistos.add(id);
+  r.entregas.push({id,cargada:cuando(x.cargada),e,medidas:alDia(leerMedidas(x.medidas),e.diseno,t),fallo:texto(x.fallo??"",500,"Entrega",{vacio:true}),puntos:x.puntos.map(p=>p===null?null:cien(p)),nota:x.nota===null?null:cien(x.nota),comentario:texto(x.comentario??"",LIMITE.comentario,"Comentario",{vacio:true,lineas:true})});vistos.add(id);
  };
  for(const x of b.entregas)try{una(x)}catch(e){if(!malas)throw e;malas.push(x)}
 

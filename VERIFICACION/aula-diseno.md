@@ -724,7 +724,7 @@ Bastaba una nota imposible dentro de una tabla para que la app escondiera la tab
 - **Con varios cuerpos**, la tarjeta dice «Medidas de cada pieza» y da la de cada uno con su nombre; los iguales van juntos («Plato 1, Plato 2, Plato 3, Plato 4 y Techo»). Al lado queda «Todo junto, como se ve», en pequeño, que es la que sirve para saber si cabe. Con uno solo, «Medidas de la pieza».
 - La medida de cada cuerpo se da girada como en la vista. En el bloque 3 salía de la malla, que en lo redondo se queda unas centésimas corta; desde el bloque 4 sale del sólido.
 - El cambio al mover una cota se dice por pieza: «Base y Tapa: Largo 60 → 70 mm». La ficha en PDF dice lo mismo que la tarjeta.
-- **No cambia** lo que miden los criterios «Medida total en X, Y y Z». Una tarea que los pide sigue ocultando las medidas, ahora también las de cada cuerpo.
+- Una tarea que pregunta una medida total sigue ocultando las medidas, ahora también las de cada cuerpo. Lo que miden esos criterios cambia en el cierre.
 - En el móvil la tarjeta va fija arriba: con varios cuerpos se queda en dos o tres renglones, sin título a la vista.
 
 ## Bloque 3 · La tarea abierta, plegada
@@ -761,7 +761,7 @@ Texto aprobado el 28/12/2026, en `js/acerca.js`. El número de plantillas sale d
 - `js/engine.js` cambia una vez, con permiso. Su huella nueva está en `pruebas/motor-publicado.mjs`.
 - **Las piezas de siempre salen iguales:** se han comparado el motor de 0e6b8c8 y el nuevo en 188 casos (19 plantillas, 19 ejemplos y 150 piezas nuevas al azar). Mismos vértices, triángulos, normales, volumen y sólidos.
 - El motor da también los extremos de cada cuerpo, medidos en el sólido y girados como en la vista. Un casquillo de 22 mm dice 22, no 21,98, también girado 30° o 45°. Vale para la tarjeta y la ficha.
-- **Los criterios «Medida total en X, Y y Z» miden lo mismo que antes:** en las plantillas, la malla. En una pieza redonda, un criterio puede decir 21,98 donde la tarjeta dice 22.
+- Los criterios «Medida total en X, Y y Z» se quedaron con la malla en este bloque. Cambian en el cierre.
 
 ## Bloque 4 · El diseño propio que no se entiende
 
@@ -777,6 +777,23 @@ La app instalada en el iPhone no tiene barra ni botón de atrás: al abrir el ma
 - `volver-web.mjs` recorre todos los enlaces de la app y de sus páginas y falla si alguno deja sin salida.
 - Lo que hace un iPhone con una descarga en la app instalada sale de avisos de otros programadores, no de Apple. **No se ha probado en un iPhone real.**
 
+## Cierre · La medida exacta en todas las tareas
+
+Decidido por el docente el 28/12/2026: «incluye la medida exacta en todas las tareas a 2 decimales». Sustituye al encargo inicial, que pedía no cambiar las ya repartidas.
+
+- **«Medida total en X, Y y Z»**, como criterio y como pregunta de cálculo, mide el sólido, con todos los cuerpos juntos y sin girar, y se redondea a dos decimales: lo mismo que dice la tarjeta. Un casquillo de 22 mm mide 22; antes, 21,98.
+- **La huella de una tarea no cambia:** la medida no va en ella. Tampoco los datos de cada alumno, ni lo que va en la entrega.
+- **Se nota en lo redondo y en lo inclinado:** «al menos 22» en un casquillo de 22 mm antes fallaba y ahora se cumple. Con las medidas de partida solo cambian cuatro plantillas (casquillo, arandela, abrazadera y garita), 0,02 mm como mucho. En una pieza redonda más grande puede llegar a 0,09, por la tolerancia de la malla.
+- «Exactamente» conserva su margen de 0,1 mm: así 46,2 vale para un hexágono de 46,19.
+- **Lo ya corregido** con la malla se vuelve a medir al abrir «Corregir», solo si la tarea pide una medida total. Los puntos, la nota puesta a mano y el comentario se quedan; la nota propuesta puede cambiar. Las medidas nuevas llevan `exacta`, que una versión anterior descarta al leer.
+- Si el alumno entregó con la versión anterior y su resultado era otro, sale el aviso que ya había: «Al alumno le salía otro resultado en algún criterio».
+- El motor da la medida en `medida`, para todas las plantillas. Se ha vuelto a comparar con el de 0e6b8c8 en los 188 casos: mismas piezas.
+
+## Cierre · La práctica de ejemplo
+
+- Su tarea pasa a `cotas3d-tarea-2` y fija la masa: PLA de 1,24 g/cm³, 20 % de relleno, 3 perímetros y boquilla de 0,4 mm. Es la que reproducía el fallo del bloque 1. Los datos de cada alumno, las notas y los avisos de la guía son los mismos.
+- **Es otra tarea:** su huella pasa de `ee67f68e5eec8051` a `e0f6fff9bdee4370`. El enlace anterior se abre igual. Quien la repartió corrige con la copia del profesor anterior, que sigue en la guía: sin ella se quedaría sin poder corregir, porque solo se bajaba de ahí.
+
 ## Plan y pruebas
 
 Cada fallo empieza por una prueba que lo reproduce y falla.
@@ -789,6 +806,8 @@ Cada fallo empieza por una prueba que lo reproduce y falla.
 | 3 | `cuerpos.mjs`, `primera-vista-web.mjs`, `trabajo-danado-web.mjs`, `accesible-web.mjs` | `cuerpos.js`, `acerca.js`, `aparte.js`, `ui.js`, `report.js`, `tareas-ui.js`, `tarea-editor.js`, `index.html`, `styles.css` |
 | 4 · avellanado | `libre-reglas.mjs`, `senalar.mjs`, `fase-a-envio.mjs`, `pieza-nueva-web.mjs`, `pieza-nueva.py`, `pieza-nueva-cotas.py`, `pieza-nueva-arbol.py`, `pieza-nueva-ordenes.py` | `libre.js`, `libre-cad.js`, `senalar.js`, `taller-local.js`, `libre.py`, `libre_ordenes.py`, `receta.py`, `servidor.py` |
 | 4 · medidas exactas | `cuerpos.mjs`, `primera-vista-web.mjs`, `motor-publicado.mjs` | `worker.js`, `js/engine.js`, `cuerpos.js`, `ui.js` |
+| Cierre · medida exacta | `cuerpos.mjs`, `masa-tarea.mjs` | `worker.js`, `js/engine.js`, `tarea.js`, `aula.js` |
+| Cierre · práctica | `practica.mjs`, `practica-web.mjs` | `docs/practica-ut.html`, `ejemplos/ut-caja-sensor/` |
 | 4 · diseño propio | `trabajo-danado-web.mjs` | `ui.js`, `index.html` |
 | 4 · volver | `volver-web.mjs`, `guia-web.mjs`, `practica-web.mjs` | `volver.js`, `guardar.js`, `volver.css`, `texto.html`, `exports.js`, `ui.js`, las guías de `docs/` e `intercambio/` |
 
