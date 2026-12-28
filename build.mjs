@@ -4,6 +4,7 @@ import {PROJECT} from './js/config.js';
 // taller-local.js se sirve aparte: el navegador ejecuta el mismo archivo que comprueban las pruebas.
 await build({entryPoints:['js/ui.js'],bundle:true,format:'esm',minify:true,outfile:'app.js',external:['./config.js','./taller-local.js']});
 await build({entryPoints:['js/worker.js'],bundle:true,format:'esm',minify:true,outfile:'js/engine.js',external:['node:module']});
+await build({entryPoints:['js/volver.js'],bundle:true,format:'iife',minify:true,outfile:'volver.js'});
 await build({entryPoints:['js/postura-worker.js'],bundle:true,format:'esm',minify:true,outfile:'js/posturas.js'});
 // The application bundle lives one directory above its editable sources.
 // Se carga sin empaquetar: un módulo que importara faltaría en la caché y la app no se abriría sin conexión.

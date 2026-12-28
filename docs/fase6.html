@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#122c32">
-  <title>Montaje y ensayo de las piezas de nivel 4</title>
+  <title>Montaje y ensayo de las piezas de nivel 4</title><link rel="stylesheet" href="../volver.css"><script src="../volver.js" defer></script>
   <link rel="stylesheet" href="../styles.css">
   <style>
     .guia { max-width: 78ch; margin-inline: auto; padding: 1rem clamp(.9rem, 4vw, 2.2rem) 2rem; overflow-wrap: break-word }
@@ -15,16 +15,14 @@
     .guia li { margin-block: .5em }
     @media print {
       body main.guia > :not(#cálculos) { display: block !important }
-      body main.guia > .volver { display: none !important }
       .guia { padding: 0; max-width: none }
       .guia h2,.guia h3 { break-after: avoid }
     }
   </style>
 </head>
 <body>
-<main class="guia">
-  <a class="volver" href="../">Volver al taller</a>
-  <h1>Montaje y ensayo de las piezas de nivel 4</h1>
+<a class="volver-app" href="../index.html#volver">← Volver a Cotas3D</a><main class="guia">
+    <h1>Montaje y ensayo de las piezas de nivel 4</h1>
   <p>Las tres plantillas plantean problemas distintos. En la caja interesa cuánto cambia la lectura del sensor al calentar la electrónica. En la garita interesa cómo influyen el sol y la ventilación. En el soporte interesa si el clip encaja en el carril real y retiene la carga después de varios montajes.</p>
   <ol>
     <li><a href="#caja">Caja de dos cámaras para ESP32 y DHT22</a></li>

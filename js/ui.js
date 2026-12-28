@@ -9,6 +9,7 @@ import {shareURL,sharedState,drawQR} from "./sharing.js";
 import {reportPages,fichaPDF} from "./report.js";
 import {medidasDeCuerpos,decirNombres} from "./cuerpos.js";
 import {acercaDe} from "./acerca.js";
+import {cuidarDescargas} from "./guardar.js";
 import {reportDrawings} from "./plano.js";
 import {classroom} from "./exercises.js";
 import {catalog,layout} from "./catalog.js";
@@ -448,6 +449,11 @@ function acceptShared(){
  try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
  tareas.salir();commit(shared);aDiseno();history.replaceState(null,"",location.pathname+location.search);return true;
  }catch{const x="Enlace de diseño no válido. Puedes cargar un diseño JSON. ";if(!valid)avisoEnlace=x;status(x);return false}}
+cuidarDescargas();
+// Al volver de una guía se vuelve a donde se estaba.
+const vueltaKey="Cotas3D-vuelta";
+addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(a&&!a.hasAttribute("download")&&!a.getAttribute("href").startsWith("#"))try{sessionStorage.setItem(vueltaKey,JSON.stringify({page:currentPage,paso:pasos.paso}))}catch{}},true);
+if(location.hash==="#volver"){history.replaceState(null,"",location.pathname+location.search);try{const v=JSON.parse(sessionStorage.getItem(vueltaKey));returnPage=v.page;returnPaso=v.paso}catch{}}
 installLabel();if(!tareas.recuperar())refresh();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage)){tab(returnPage);if(pasos.guiado()&&returnPage==="Diseño"&&returnPaso>=2)pasos.irPaso(returnPaso,false)}window.addEventListener("hashchange",acceptShared);
 $("moreExports").addEventListener("keydown",event=>{
  if(event.key==="Escape"){$("moreExports").open=false;$("moreExports").querySelector("summary").focus();}

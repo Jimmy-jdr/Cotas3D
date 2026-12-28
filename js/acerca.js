@@ -18,7 +18,7 @@ export function acercaDe(host,P,estadisticas){
   el("ul",{clase:"hace"},HACE.map(([a,b])=>el("li",{},el("strong",{texto:a}),b))),
   el("p",{texto:"Tras la primera carga funciona sin conexión, y no pide cuenta. Tus piezas se guardan en tu navegador, así que descarga en JSON las que no quieras perder."}),
   el("div",{clase:"legal"},el("p",{},el("strong",{texto:"Cotas3D "+P.version})," · Proyecto personal e independiente · "+P.author+" · "+P.email),
-   el("p",{},fila([enlace("./licenses/licencia.html","Licencia completa CC BY-NC-ND 4.0"),enlace("./licenses/index.txt","Librerías y licencias"),enlace("./CHANGELOG.md","Historial completo"),enlace("./intercambio/cierre-1.3.0.html","Guía de la versión registrada 1.3.0"),enlace("./docs/manual.html#crear","Ayuda del Taller")])),
+   el("p",{},fila([enlace("./licenses/licencia.html","Licencia completa CC BY-NC-ND 4.0"),enlace("./texto.html#licenses/index.txt","Librerías y licencias"),enlace("./texto.html#CHANGELOG.md","Historial completo"),enlace("./intercambio/cierre-1.3.0.html","Guía de la versión registrada 1.3.0"),enlace("./docs/manual.html#crear","Ayuda del Taller")])),
    el("p",{texto:"CAD con replicad y OpenCascade.js, visualización con three.js, RA con model-viewer, archivos con fflate y QR con QRCode for JavaScript."}),
    el("p",{texto:"Registro Safe Creative de Cotas3D 1.3.0: "+P.safeCreative+". "+(estadisticas?"Estadísticas anónimas con GoatCounter.":"Las estadísticas están desactivadas.")})));
 }

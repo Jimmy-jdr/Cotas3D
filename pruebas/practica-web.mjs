@@ -34,7 +34,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  const copia=await bajar("Tarea, copia del profesor"),zip=await bajar("Tres entregas ficticias (ZIP)");assert.equal(copia.name,"tarea-caja-para-un-sensor-profesor.json");assert(zip.buffer.equals(await readFile(C+"entregas-ficticias.zip")));
  const esperado=await p.locator("#esperado tr[data-alias]").evaluateAll(l=>l.map(r=>[...r.cells].map(c=>c.textContent)));
  // El profesor carga los dos archivos a la vez y sale la tabla de la guía.
- await p.getByRole("link",{name:/Volver a Aula/}).click();await p.locator("#tabTareas").click();await listo();
+ await p.locator(".volver-app").click();await p.locator("#nav-Aula\\ y\\ descargas").click();await p.locator("#tabTareas").click();await listo();
  const ejemplo=p.getByRole("link",{name:"Práctica de ejemplo para una Unidad de Trabajo (UT)"});assert(await ejemplo.isVisible());
  await p.locator("#aula>summary").click();await p.locator('#aula input[type=file][multiple]').first().setInputFiles([copia,zip]);
  for(const [alias,criterios,nota,avisos] of esperado){

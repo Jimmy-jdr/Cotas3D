@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cotas3D · Texto</title><link rel="stylesheet" href="./volver.css"><script src="./volver.js" defer></script>
+<style>:root{color-scheme:light dark}body{max-width:80ch;margin:auto;padding:0 .8rem 3rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.55 system-ui,sans-serif}</style></head>
+<body><a class="volver-app" href="./index.html#volver">← Volver a Cotas3D</a><main><pre>Cargando…</pre></main>
+<script>
+// Enseña un texto de la propia app: «texto.html#CHANGELOG.md». Suelto, en la app instalada en el iPhone no tendría salida.
+const ruta=decodeURIComponent(location.hash.slice(1)),pre=document.querySelector("pre");
+(async()=>{
+ if(!/^(?:[\w-]+\/)*[\w.-]+\.(?:md|txt)$/.test(ruta))throw Error();
+ const r=await fetch("./"+ruta);if(!r.ok)throw Error();pre.textContent=await r.text();document.title="Cotas3D · "+ruta.split("/").pop();
+})().catch(()=>{pre.textContent="No se puede abrir este texto. Si no tienes conexión, prueba más tarde."});
+addEventListener("hashchange",()=>location.reload());
+</script></body></html>
