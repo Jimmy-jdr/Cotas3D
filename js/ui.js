@@ -83,9 +83,11 @@ function guardar(){if(tareas?.guardarDiseno(state))return;try{localStorage.setIt
 function tCurrent(){return plantilla(state.id,state.values)}
 function commit(next, redraw=true){try{checked(next)}catch(e){status(e.message);return false}previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=next;refresh(redraw);return true}
 function change(fn){const next=structuredClone(state);fn(next);commit(next)}
+// Una pieza recién abierta empieza por sus medidas.
+function aDiseno(){if(pasos?.guiado())pasos.irPaso(2);else tab("Diseño")}
 function pick(t){panelMovil("cotas");ultimoCampo=null;const v=defaults(t);
  const {pieza_id,cad,revision_cad,cotas_cad,ultima_operacion,postura,...ajustes}=state;
- commit({...ajustes,placements:t.id==="carcasa"?[firstPlacement()]:undefined,id:t.id,values:v,rotation:0,drawing:{...state.drawing,index:0,scale:"auto"}});tab("Diseño");window.scrollTo(0,0)}
+ commit({...ajustes,placements:t.id==="carcasa"?[firstPlacement()]:undefined,id:t.id,values:v,rotation:0,drawing:{...state.drawing,index:0,scale:"auto"}});aDiseno();window.scrollTo(0,0)}
 const compRender=componentPanel(()=>state,commit,on=>{
  componentPending=on;
  if(on)$("draftState").textContent="La ficha tiene cambios pendientes. Aplica los cambios para actualizar la pieza.";
@@ -197,7 +199,7 @@ function field(host,p,value,write){
  if(p.help){const hint=el("small");hint.id="hint-"+p.id;hint.textContent=p.help;wrap.append(hint);input.setAttribute("aria-describedby",hint.id+" "+error.id);}
  const caja=el("div");caja.id="arreglo-"+p.id;caja.className="arreglos";wrap.append(error,caja);wrap.dataset.cota=p.id;
  // Safari no da el foco a una barra al tocarla.
- for(const suceso of ["focusin","pointerdown"])wrap.addEventListener(suceso,()=>mirar(p));
+ for(const suceso of ["focusin","pointerdown","input"])wrap.addEventListener(suceso,()=>mirar(p));
  host.append(wrap)
 }
 // Los avisos van junto a su cota, con el cambio que los quita. En «Pieza nueva» van juntos, porque su operación puede estar cerrada.
@@ -316,7 +318,7 @@ async function abrirArchivo(file){
  if(formato.startsWith("cotas3d-tarea-"))return tareas.abrirTarea(leerTextoTarea(texto));
  if(formato==="cotas3d-reto-1"){if(file.size>32000)throw Error("El límite del reto es 32 kB.");return school.reto(checkChallenge(JSON.parse(texto.replace(/^\uFEFF/,""))))}
  if(file.size>100000)throw Error("El archivo de diseño supera 100 kB.");
- commit(readDesign(texto));tab("Diseño");
+ commit(readDesign(texto));aDiseno();
 }
 $("import").onchange=async e=>{try{const file=e.target.files[0];if(file)await abrirArchivo(file)}catch(err){status(err.message)}e.target.value=""};
 function allSheets(convert=sheetsForArchive){
@@ -438,7 +440,7 @@ pasos.abierta(currentPage);
 function acceptShared(){if(location.hash==="#aula-descargas"){tab("Descargas");history.replaceState(null,"",location.pathname+location.search);return true;}
  if(location.hash.startsWith("#t1="))try{tareas.abrirTarea(tareaDeEnlace(location.hash));return true}catch(e){history.replaceState(null,"",location.pathname+location.search);tareas.avisar(e.message);return true}
  try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
- tareas.salir();commit(shared);tab("Diseño");history.replaceState(null,"",location.pathname+location.search);return true;
+ tareas.salir();commit(shared);aDiseno();history.replaceState(null,"",location.pathname+location.search);return true;
  }catch{const x="Enlace de diseño no válido. Puedes cargar un diseño JSON. ";if(!valid)avisoEnlace=x;status(x);return false}}
 installLabel();if(!tareas.recuperar())refresh();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage)){tab(returnPage);if(pasos.guiado()&&returnPage==="Diseño"&&returnPaso>=2)pasos.irPaso(returnPaso,false)}window.addEventListener("hashchange",acceptShared);
 $("moreExports").addEventListener("keydown",event=>{
