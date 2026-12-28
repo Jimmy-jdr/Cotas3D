@@ -8,7 +8,7 @@
 | 2 · Tareas y entregas | Terminada |
 | 3 · Corrección y seguimiento | Terminada |
 | 4 · Para quien empieza | Terminada |
-| 5 · Cierre | Programada. Pendiente de tu permiso para publicar |
+| 5 · Cierre | Terminada. Publicación autorizada por el docente el 28 de diciembre de 2026 |
 
 Para seguir en otra conversación, lee «Cierre de la fase 5» y «Para publicar».
 
@@ -621,7 +621,13 @@ Batería completa, `INVENTARIO.md`, manual, CHANGELOG y una práctica para una U
 
 **Comprobado**
 
-- Batería completa en Linux, con FreeCAD 26.3 y 1.1.3, Windows y Mac: en marcha al escribir esto.
+- **Linux sin FreeCAD** (commit 1762684, el código que se publica): 93 correctas y 0 con fallo. Se omite `esquema.cjs`, porque falta ajv.
+- **FreeCAD 26.3 y 1.1.3, en Linux:** 26 correctas en cada versión y 0 con fallo.
+- **Windows, con FreeCAD 26.3** (commit d77eb7b): 12 de 12 partes correctas.
+- **Mac, con FreeCAD 26.3, chip de Apple e Intel** (commit d77eb7b): 13 de 13 partes correctas. De d77eb7b a lo publicado solo cambian el registro de cambios, este documento y la lista del modo sin conexión.
+- **Una prueba falló en la primera vuelta y se corrigió:** `descargas.py` vigila que Descargas tenga tres accesos principales, y la práctica era el cuarto. Se movió el enlace y la prueba se quedó como estaba.
+- **Paso de la versión publicada (3ecc54a) a esta, en un iPhone 13 emulado:** conserva el diseño guardado, sigue en el modo completo y abre sin conexión. Un enlace hecho con la publicada abre la misma pieza en la nueva, y un diseño de la nueva con la postura a mano se abre igual en la publicada.
+- La guía de la práctica, medida a 320, 390 y 1100 px, en claro y en oscuro: sin textos por debajo de 4,5:1 y sin desplazamiento lateral.
 
 **No probado:** Excel, el ZIP de un aula virtual real, un iPhone real, un lector de pantalla, Bambu Studio, ninguna impresión, ni la app con una persona que empiece.
 
