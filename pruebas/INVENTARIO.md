@@ -84,13 +84,13 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 |---|---|---|
 | `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las plantillas ampliadas frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
 | `pruebas/tareas.mjs` | Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores. |  |
-| `pruebas/masa-tarea.mjs` | La masa de una tarea sale de los valores que fija ella: densidad, relleno, paredes, material y boquilla del alumno no la cambian; una tarea anterior se corrige como antes, con aviso, y conserva su huella. |  |
+| `pruebas/masa-tarea.mjs` | La masa de una tarea sale de los valores que fija ella: densidad, relleno, paredes, material y boquilla del alumno no la cambian; una tarea anterior se corrige como antes, con aviso, y conserva su huella. Lo corregido con la medida de la malla se vuelve a medir. |  |
 | `pruebas/entregas.mjs` | Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar. |  |
 | `pruebas/tareas-web.mjs` | Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/masa-web.mjs` | Con qué se calcula la masa, en el editor, en la tarea del alumno y al corregir, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/aula.mjs` | Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad. |  |
 | `pruebas/aula-cambios.mjs` | Dos pestañas, sin pantalla: cambios por entrega, choques, borrados, versiones, fusión de lo guardado y trabajo del alumno. |  |
-| `pruebas/cuerpos.mjs` | Medida exacta de cada cuerpo con su nombre, girado como en la vista, sin cambiar lo que miden las tareas. |  |
+| `pruebas/cuerpos.mjs` | Medida exacta de cada cuerpo con su nombre, girado como en la vista, y la misma, con dos decimales, en los criterios «Medida total» de las tareas. |  |
 | `pruebas/tabla-danada.mjs` | Datos guardados que no se entienden, sin pantalla: se recuperan las demás entregas, se dice qué son y viajan en la copia de seguridad. |  |
 | `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/volver-web.mjs` | Volver a la app desde todas las páginas que abre, y descargas que no ocupan la ventana en el iPhone instalado, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
@@ -102,7 +102,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/dos-pestanas-alumno-web.mjs` | La tarea del alumno y el borrador del editor en dos pestañas: respuestas, pieza, entrega, borrado y tarea nueva. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/senalar.mjs` | Cota señalada: en 51 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza. |  |
 | `pruebas/lista-imprimir.mjs` | Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada. |  |
-| `pruebas/practica.mjs` | Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía. |  |
+| `pruebas/practica.mjs` | Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía. Quien repartió la anterior corrige con su copia. |  |
 | `pruebas/practica-web.mjs` | Práctica de ejemplo en ordenador y iPhone 13 emulado, sin conexión: guía, archivos, tarea del alumno y tabla corregida. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/guia-web.mjs` | Modo guiado en ordenador y iPhone 13 emulado: primera vez, cota señalada, errores, tarjeta, descarga, práctica, cambio de modo, enlaces y tareas. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/accesible-web.mjs` | WCAG 2.2 AA medida en ordenador y iPhone 13 emulado, claro y oscuro: contraste, tamaño, nombres, foco y ancho; y el recorrido completo solo con teclado. | Necesita Playwright con Chromium; sin él se omite. |

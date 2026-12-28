@@ -365,7 +365,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
 }
 
 // Se enseña una vez a quien ya usaba la app. Al publicar novedades sin cambiar de versión, basta con cambiar la marca y el texto.
-export const NOVEDADES = {marca: "1.4.0 · aula", texto: "Novedades: «Descargar para imprimir» saca la pieza ya colocada en la cama; STL, STEP, JSON y ZIP están en «Más opciones». En Aula y descargas → Tareas puedes repartir trabajos y corregirlos. El actualizador de FreeCAD está en Descargas."};
+export const NOVEDADES = {marca: "1.4.0 · arreglos", texto: "Novedades: las tareas fijan con qué se calcula la masa, y «Corregir» ya no pierde nada con dos pestañas abiertas. En Pieza nueva, un taladro se puede avellanar por las dos caras. Las guías tienen un botón para volver a la app. Si usas FreeCAD, pasa el actualizador, que está en Descargas."};
 // «nuevo»: es la primera vez que entra, y no hay novedades que contarle.
 export function iniciarActualizacion(prepararRecarga, nuevo = false) {
   const sw = navigator.serviceWorker;
