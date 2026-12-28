@@ -14,7 +14,7 @@ import {FORMATO,MEDIBLES,MEDIDAS,OPERACIONES,TOPE,combinaciones,cotas,datos,deci
 const LLAVE="Cotas3D-tarea/borrador",$=id=>document.getElementById(id),numero=x=>Number.isFinite(x)?x:null;
 const blanca=()=>({format:FORMATO,titulo:"",enunciado:"",pieza:"caja",fecha:"",solucion:false,alumnos:30,criterios:[],preguntas:[]});
 const PREGUNTA={calculo:"de cálculo",opcion:"de cuestionario",abierta:"abierta"};
-export function editorTareas({host,probar}){
+export function editorTareas({host,probar,repartida}){
  let b=blanca(),reloj;
  const campo=(texto,control,ayuda)=>{const l=el("label",{},texto,control);if(ayuda){const s=el("small",{texto:ayuda});l.append(s)}return l};
  // Un control escribe en el borrador. «rehacer» vuelve a dibujar la fila, porque cambian sus campos.
@@ -163,9 +163,9 @@ export function editorTareas({host,probar}){
  }
  const json=x=>new Blob([x],{type:"application/json"});
  function copia(){let t;try{t=escribirTarea(b)}catch(e){decirlo(e.message);marcar(e.message);return}
-  save(json(t),nombreTarea(b)+"-profesor.json");decirlo("Copia del profesor guardada. Lleva las respuestas: no la repartas.")}
+  save(json(t),nombreTarea(b)+"-profesor.json");repartida(leerTarea(b));decirlo("Copia del profesor guardada. Lleva las respuestas: no la repartas.")}
  function compartir(){
-  const t=valida();if(!t)return;const caja=$("tarea-reparto"),nota=el("p",{role:"status",id:"tarea-reparto-nota"}),l=[el("h3",{texto:"Repartir la tarea"})];let url="";
+  const t=valida();if(!t)return;repartida(t);const caja=$("tarea-reparto"),nota=el("p",{role:"status",id:"tarea-reparto-nota"}),l=[el("h3",{texto:"Repartir la tarea"})];let url="";
   try{url=enlaceTarea(t,document.baseURI)}catch(e){l.push(el("p",{texto:e.message}))}
   if(url){const enlace=el("input",{id:"tarea-enlace",readOnly:true,value:url}),qr=el("canvas",{id:"tarea-qr","aria-label":"QR para abrir la tarea"});
    l.push(campo("Enlace para el alumnado",enlace),el("div",{clase:"actions"},boton("Copiar enlace",async()=>{try{await navigator.clipboard.writeText(url);nota.textContent="Enlace copiado."}catch{enlace.focus();enlace.select();nota.textContent="Enlace seleccionado. Usa Copiar en el menú del dispositivo."}},{id:"tarea-copiar"})));
@@ -173,7 +173,7 @@ export function editorTareas({host,probar}){
   }
   l.push(el("div",{clase:"actions"},boton("Descargar archivo para el alumnado",()=>{save(json(JSON.stringify(paraAlumno(t))),nombreTarea(t)+".json");nota.textContent="El alumno lo abre en Aula y descargas, «Tareas»."},{id:"tarea-archivo"})),nota);
   const quiz=t.preguntas.some(p=>p.tipo==="opcion");
-  l.push(el("p",{clase:"nota",texto:(quiz&&!t.solucion?"El enlace no lleva las respuestas del cuestionario. Guarda la copia del profesor: las necesitarás para corregir. ":"Guarda también la copia del profesor. ")+"Sin servidor no hay secretos: quien sepa programar puede calcular lo que se pide."}));
+  l.push(el("p",{clase:"nota",texto:"La tarea queda en «Corregir entregas» de este navegador. Guarda también la copia del profesor: la necesitarás para corregir en otro."+(quiz&&!t.solucion?" El enlace no lleva las respuestas del cuestionario. ":" ")+"Sin servidor no hay secretos: quien sepa programar puede calcular lo que se pide."}));
   caja.replaceChildren(...l);caja.hidden=false;decirlo("Tarea lista para repartir.");caja.scrollIntoView({block:"nearest"});
  }
  async function abrir(e){

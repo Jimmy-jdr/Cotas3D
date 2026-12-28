@@ -24,7 +24,7 @@ export function soloPieza(d){
  if(esObjeto(d.analysis))r.analysis=studySettings(d.analysis);
  return structuredClone(validateDesign(r));
 }
-const suma=x=>["a","b"].map(k=>seed(k+x).toString(16).padStart(8,"0")).join("");
+export const suma=x=>["a","b"].map(k=>seed(k+x).toString(16).padStart(8,"0")).join("");
 // «resultado» es lo que vio el alumno. La corrección no lo usa para puntuar: vuelve a calcularlo.
 export function montar({tarea,alias,respuestas,justificacion,diseno,vista,resultado},fecha=new Date()){
  const r={format:FORMATO,app:PROJECT.version,fecha:fecha.toISOString().slice(0,19)+"Z",tarea:paraAlumno(leerTarea(tarea)),alias,respuestas:leerRespuestas(tarea,respuestas),
@@ -37,7 +37,11 @@ export function leerEntrega(e){
  if(e.format!==FORMATO)falla("Esta entrega se hizo con una versión más nueva de Cotas3D. Actualiza la página.");
  const {suma:traida,...resto}=e;
  if(traida!==suma(JSON.stringify(resto)))falla("La entrega está dañada o se ha cambiado después de descargarla. Hay que volver a entregarla.");
- const tarea=leerTarea(e.tarea);if(!aliasValido(e.alias))falla("El número de lista o el alias no es válido.");
+ return validar(leerTarea(e.tarea),e);
+}
+// Los datos de una entrega para una tarea ya leída. También los usa la corrección con lo que tiene guardado.
+export function validar(tarea,e){
+ if(!esObjeto(e)||!aliasValido(e.alias))falla("El número de lista o el alias no es válido.");
  return {tarea,alias:e.alias,respuestas:leerRespuestas(tarea,e.respuestas),justificacion:texto(e.justificacion,TOPE.respuesta,"Justificación",{vacio:true,lineas:true}),diseno:soloPieza(e.diseno),
   fecha:typeof e.fecha==="string"&&!Number.isNaN(Date.parse(e.fecha))?e.fecha:"",vista:e.vista===true,
   resultado:Array.isArray(e.resultado)&&e.resultado.length===tarea.criterios.length?e.resultado.map(x=>typeof x==="boolean"?x:null):null};
@@ -79,9 +83,9 @@ export function leerArchivo(b){
 
 // ---- PDF de resumen
 export const fechaLarga=f=>{const [a,m,d]=f.split("-");return d+"/"+m+"/"+a};
-const nombreCorto=t=>t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-|-$/g,"")||"tarea";
+export const nombreCorto=t=>t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-|-$/g,"")||"tarea";
 export const nombreTarea=t=>"tarea-"+nombreCorto(t.titulo);
-export const nombreEntrega=(t,alias)=>"entrega-"+nombreCorto(t.titulo)+"-"+(/^\d$/.test(alias)?"0"+alias:nombreCorto(alias))+".pdf";
+export const nombrePDF=(que,t,alias)=>que+"-"+nombreCorto(t.titulo)+"-"+(/^\d$/.test(alias)?"0"+alias:nombreCorto(alias))+".pdf",nombreEntrega=(t,alias)=>nombrePDF("entrega",t,alias);
 // «criterios» viene de comprobar(). «foto» es {jpeg,px} o nada.
 export function pdfEntrega(e,criterios,foto){
  const t=e.tarea,d=e.diseno,p=plantilla(d.id,d.values),{pages,start,line,heading,imagen,bajar}=escritor("Entrega  /  "+quien(e.alias),n=>"El diseño va dentro de este archivo: no lo cambies ni lo vuelvas a guardar   |   "+PROJECT.name+" "+PROJECT.version+"   |   "+n);

@@ -1,6 +1,7 @@
 import {el,boton,preguntar} from "./dom.js";
 import {seed} from "./challenges.js";
 import {editorTareas} from "./tarea-editor.js";
+import {panelAula} from "./aula-ui.js";
 import {MEDIDAS,TOPE,aliasValido,comprobar,corregir,esSuPieza,huella,inicial,leerAlias,leerRespuestas,leerTarea,nombrePieza,paraAlumno,quien,respondida} from "./tarea.js";
 import {fechaLarga,montar,nombreEntrega,pdfEntrega,soloPieza} from "./entrega.js";
 // Página «Tareas»: el alumno abre su tarea, ve qué le falta y entrega; el profesor la crea.
@@ -28,7 +29,8 @@ function trabajos(){
 export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,ponerDiseno,volver,abrirArchivo,irA,foto,save}){
  let activa=null,pendiente=null,guardada=true,pintada="",reloj;
  const zona=el("article",{id:"tarea-alumno"}),editor=el("details",{id:"tarea-editor"},el("summary",{texto:"Para el profesorado: crear una tarea"}));
- const docente=el("article",{},editor);host.append(zona,docente);editorTareas({host:editor,probar});
+ const corregirlas=el("details",{id:"aula"}),docente=el("article",{},editor,corregirlas);host.append(zona,docente);
+ const aula=panelAula({host:corregirlas,save});editorTareas({host:editor,probar,repartida:t=>{aula.repartida(t).catch(()=>{})}});
  const enPrueba=()=>activa?.llave===PRUEBA;
 
  // ---- Guardar
@@ -179,5 +181,5 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  // La cuenta de la barra ya se ve en la página: allí la barra se esconde.
  const avisar=x=>{navegar("Tareas");document.getElementById("tarea-aviso").textContent=x};
  return {avisar,recuperar,abrirTarea,abrirEntrega,cambiado,abierta(nombre){barra.hidden=!activa||nombre==="Tareas";if(nombre==="Tareas"&&!activa&&!pendiente)pintar()},
-  guardarDiseno(s){if(!activa)return false;activa.diseno=s;escribir();cambiado();return true},salir(){if(activa)salir(false)},get activa(){return !!activa},get ocupada(){return !!pendiente||editor.open}};
+  guardarDiseno(s){if(!activa)return false;activa.diseno=s;escribir();cambiado();return true},salir(){if(activa)salir(false)},get activa(){return !!activa},get ocupada(){return !!pendiente||editor.open||aula.ocupada}};
 }

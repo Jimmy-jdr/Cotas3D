@@ -208,6 +208,20 @@ export function decir(t,c,dato){
   case "componente":return "Lleva la ficha «"+catalog.find(x=>x.id===c.componente).name+"»";
  }
 }
+// El mismo criterio en dos partes, para ponerlo en una tabla: qué se mira y qué se espera.
+export function nombrar(t,c){
+ switch(c.tipo){
+  case "cota":case "opcion":return cotas(t).find(p=>p.id===c.cota).label;
+  case "medida":return MEDIDAS[c.que].nombre;
+  case "soportes":return "Sin soportes";case "cabe":return "Cabe en la impresora";case "componente":return "Componente";
+  case "operaciones":{const n=OPERACIONES[c.operacion].varios;return n[0].toUpperCase()+n.slice(1)}
+ }
+}
+export function esperado(t,c,dato){
+ if(c.tipo==="soportes")return "sí";if(c.tipo==="cabe")return c.impresora||"la elegida";if(c.tipo==="componente")return catalog.find(x=>x.id===c.componente).name;
+ const x=decir(t,c,dato);if(c.tipo!=="operaciones")return x.slice(nombrar(t,c).length+2);
+ return "al menos "+c.cuantas+(dato===undefined?"":" "+OPERACIONES[c.operacion].de(unir(dato,"mm")));
+}
 const cumple=(x,op,y,margen=1e-6)=>op==="="?Math.abs(x-y)<=margen:op===">="?x>=y-margen:x<=y+margen;
 // Recorrer una malla grande cuesta: se hace una vez por pieza construida.
 const formas=new WeakMap(),forma=meshes=>{let r=formas.get(meshes);if(!r){const {size,area}=analyse(meshes,"Z");formas.set(meshes,r={size,area})}return r};
