@@ -36,7 +36,10 @@ assert len(todos) == len(set(todos))
 for ruta in todos:
     archivo, _, ancla = ruta.partition('#')
     assert (root/archivo).is_file(), ruta
-    if ancla:
+    # «texto.html#CHANGELOG.md» abre ese texto con el botón de volver: lo que va detrás es un archivo.
+    if archivo.endswith('texto.html'):
+        assert (root/ancla).is_file(), ruta
+    elif ancla:
         assert ('id="'+ancla+'"') in (root/archivo).read_text(encoding='utf-8')
 assert {'guiaIAEquipo','movilIAEquipo','manualPDF','ficha','reportStatus'} <= set(panel.ids)
 assert json.loads((root/'manifest.json').read_text())['id'] == '/Cotas3D/'
