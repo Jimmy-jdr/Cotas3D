@@ -1,5 +1,6 @@
 import {el,boton,preguntar} from "./dom.js";
 import {num} from "./error-cota.js";
+import {juntar} from "./juntar.js";
 import {beds} from "./interchange.js";
 import {CATALOGO} from "./libre.js";
 import {catalog} from "./catalog.js";
@@ -13,10 +14,12 @@ import {DENSIDAD} from "./lista-imprimir.js";
 import {BOQUILLAS,FORMATO,IMPRESION,MEDIBLES,MEDIDAS,OPERACIONES,TOPE,combinaciones,cotas,datos,decir,deReto,ejemplo,enlaceTarea,escribirTarea,faltaEn,leerTarea,leerTextoTarea,nombrePieza,paraAlumno,paraRepartir,revisar,usaMasa} from "./tarea.js";
 // Editor de tareas del profesor. Trabaja sobre un borrador que se guarda solo; paraRepartir() decide si vale y en qué formato sale.
 const LLAVE="Cotas3D-tarea/borrador",$=id=>document.getElementById(id),numero=x=>Number.isFinite(x)?x:null;
+// Lo que se junta si el editor está abierto en dos pestañas. La pieza va con sus criterios.
+const PARTES=[["titulo"],["enunciado"],["fecha"],["solucion"],["alumnos"],["pieza","base","criterios"],["preguntas"],["impresion"]];
 const blanca=()=>({format:FORMATO,titulo:"",enunciado:"",pieza:"caja",fecha:"",solucion:false,alumnos:30,criterios:[],preguntas:[],impresion:{...IMPRESION}});
 const PREGUNTA={calculo:"de cálculo",opcion:"de cuestionario",abierta:"abierta"};
 export function editorTareas({host,probar,repartida}){
- let b=blanca(),reloj;
+ let b=blanca(),comun=null,reloj;
  const campo=(texto,control,ayuda)=>{const l=el("label",{},texto,control);if(ayuda){const s=el("small",{texto:ayuda});l.append(s)}return l};
  // Un control escribe en el borrador. «rehacer» vuelve a dibujar la fila, porque cambian sus campos.
  const cambia=(o,k,leer,rehacer)=>function(){const v=leer(this);if(v===undefined)delete o[k];else o[k]=v;if(rehacer)rehacer();tocado()};
@@ -138,11 +141,29 @@ export function editorTareas({host,probar,repartida}){
   const q=quizBank[b.pieza];$("tarea-banco").replaceChildren(...(q?[campo("Añadir una pregunta del banco",lista("",[["","Elige una…"],...q.map((x,i)=>[i,x.q])],e=>{const x=q[e.target.value];e.target.value="";if(x)anadir("preguntas",{tipo:"opcion",texto:x.q,opciones:[...x.options],correcta:x.answer,porque:x.why,puntos:1})}),"También salen en Ejercicios, con su respuesta.")]:[]));
  }
  // El borrador guarda siempre el mismo formato, y el de la tarea se decide al repartirla.
- function cargar(t){b={...structuredClone(t),format:FORMATO};if(!b.impresion&&!usaMasa(b))b.impresion={...IMPRESION};cabecera();filas("criterios");filas("preguntas");masa();banco();tocado()}
+ function cargar(t){b={...structuredClone(t),format:FORMATO};if(!b.impresion&&!usaMasa(b))b.impresion={...IMPRESION};comun=null;cabecera();filas("criterios");filas("preguntas");masa();banco();tocado()}
 
  // ---- Revisión
  function tocado(){
-  try{localStorage.setItem(LLAVE,JSON.stringify(b))}catch{}
+  const trae=recibir();try{localStorage.setItem(LLAVE,JSON.stringify(b));comun=structuredClone(b)}catch{}
+  ensenar(trae);alDia();
+ }
+ const leerBorrador=()=>{const g=JSON.parse(localStorage.getItem(LLAVE));if(!g||g.format!==FORMATO||!Array.isArray(g.criterios)||!Array.isArray(g.preguntas))throw 0;return g};
+ // Se queda con lo que haya cambiado otra pestaña y aquí no. «comun» es lo último que se sabía guardado.
+ function recibir(){
+  if(!comun)return [];let g;try{g=leerBorrador()}catch{return []}
+  const {valor,trae}=juntar(comun,b,g,PARTES);for(const p of PARTES)if(trae.includes(p[0]))for(const o of [b,comun])for(const k of p)if(Object.hasOwn(valor,k))o[k]=structuredClone(valor[k]);else delete o[k];
+  return trae;
+ }
+ // Redibuja solo lo que ha llegado, sin quitar el cursor de donde se escribe.
+ function ensenar(trae){
+  if(!trae.length)return;const n=document.activeElement,de=n?.closest("#tarea-cabecera,#tarea-masa"),lugar=de&&[...de.querySelectorAll("input,select,textarea")].indexOf(n),sel=[n?.selectionStart,n?.selectionEnd];
+  if(trae.some(k=>!["preguntas","impresion"].includes(k)))cabecera();if(trae.includes("pieza")){filas("criterios");banco()}if(trae.includes("preguntas"))filas("preguntas");if(trae.includes("impresion"))masa();
+  const nuevo=de?.querySelectorAll("input,select,textarea")[lugar];if(nuevo&&nuevo!==document.activeElement){nuevo.focus({preventScroll:true});try{nuevo.setSelectionRange(...sel)}catch{}}
+ }
+ function sincronizar(){if(document.hidden)return;const trae=recibir();if(trae.length){ensenar(trae);alDia()}}
+ window.addEventListener("storage",e=>{if(e.key===null||e.key===LLAVE)sincronizar()});document.addEventListener("visibilitychange",sincronizar);
+ function alDia(){
   $("tarea-reparto").hidden=true;$("tarea-tabla").open=false;$("tarea-masa").hidden=!usaMasa(b);const suma=[...b.criterios,...b.preguntas].reduce((n,c)=>n+(numero(c.puntos)??0),0);$("tarea-total").textContent="Total: "+num(Math.round(suma*100)/100)+(suma===1?" punto":" puntos");
   clearTimeout(reloj);reloj=setTimeout(repasar,300);
  }
@@ -202,7 +223,7 @@ export function editorTareas({host,probar,repartida}){
   }catch(err){decirlo(err.message)}
  }
  // El borrador guardado puede ser de otra edición o estar dañado: entonces se empieza por el ejemplo.
- try{const g=JSON.parse(localStorage.getItem(LLAVE));if(!g||g.format!==FORMATO||!Array.isArray(g.criterios)||!Array.isArray(g.preguntas))throw 0;const {impresion,...vacia}=blanca();cargar({...vacia,...g})}
+ try{const g=leerBorrador(),{impresion,...vacia}=blanca();cargar({...vacia,...g})}
  catch{for(const k of ["criterios","preguntas"])$("tarea-"+k).replaceChildren();cargar(ejemplo);decirlo("Este es un ejemplo: cámbialo a tu gusto o pulsa «Nueva».")}
  return {cargar};
 }

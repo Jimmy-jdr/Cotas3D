@@ -3,6 +3,7 @@ import {seed} from "./challenges.js";
 import {editorTareas} from "./tarea-editor.js";
 import {panelAula} from "./aula-ui.js";
 import {num} from "./error-cota.js";
+import {juntar} from "./juntar.js";
 import {MEDIDAS,TOPE,aliasValido,comprobar,corregir,decirImpresion,esSuPieza,huella,inicial,leerAlias,leerRespuestas,leerTarea,nombrePieza,paraAlumno,quien,respondida} from "./tarea.js";
 import {fechaLarga,montar,nombreEntrega,pdfEntrega,soloPieza} from "./entrega.js";
 // Página «Tareas»: el alumno abre su tarea, ve qué le falta y entrega; el profesor la crea.
@@ -16,6 +17,9 @@ function hace(t){
  const s=Math.max(0,Math.round((Date.now()-t)/1000));
  return s<5?"ahora mismo":s<60?"hace "+Math.floor(s/5)*5+" s":s<3600?"hace "+Math.floor(s/60)+" min":s<86400?"hace "+Math.floor(s/3600)+" h":"el "+new Date(t).toLocaleDateString("es-ES");
 }
+// Lo que se junta si la tarea está abierta en dos pestañas: cada respuesta por su lado y la pieza entera, porque cotas de dos piezas pueden no casar.
+const CLAVES=["justificacion","diseno","vista","entregada"],partesDe=w=>[...w.respuestas.map((_,i)=>["r"+i]),...CLAVES.map(k=>[k])];
+const enClaves=w=>JSON.parse(JSON.stringify({...Object.fromEntries(CLAVES.map(k=>[k,w[k]])),...Object.fromEntries(w.respuestas.map((r,i)=>["r"+i,r]))}));
 // Un trabajo guardado que no se entienda se deja donde está y no se muestra.
 function leerTrabajo(llave){
  try{
@@ -28,7 +32,7 @@ function trabajos(){
  return l.sort((a,b)=>b.guardado-a.guardado);
 }
 export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,ponerDiseno,volver,abrirArchivo,irA,foto,save}){
- let activa=null,pendiente=null,guardada=true,pintada="",reloj;
+ let activa=null,comun=null,trayendo=false,pendiente=null,guardada=true,pintada="",reloj;
  const zona=el("article",{id:"tarea-alumno"}),editor=el("details",{id:"tarea-editor"},el("summary",{texto:"Para el profesorado: crear una tarea"}));
  const corregirlas=el("details",{id:"aula"}),docente=el("article",{},el("p",{},el("a",{href:"./docs/practica-ut.html",texto:"Práctica de ejemplo para una Unidad de Trabajo (UT)"}),": tarea, tres entregas ficticias y solución."),editor,corregirlas);host.append(zona,docente);
  const aula=panelAula({host:corregirlas,save});editorTareas({host:editor,probar,repartida:t=>{aula.repartida(t).catch(()=>{})}});
@@ -36,10 +40,33 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
 
  // ---- Guardar
  function escribir(){
-  if(!activa)return;activa.guardado=Date.now();const {llave,...w}=activa;
-  try{localStorage.setItem(llave,JSON.stringify(w));localStorage.setItem(ACTIVA,llave);guardada=true}catch{guardada=false}
-  cuando();
+  if(!activa)return;const trae=recibir();if(!trae)return;activa.guardado=Date.now();const {llave,...w}=activa;
+  try{localStorage.setItem(llave,JSON.stringify(w));localStorage.setItem(ACTIVA,llave);guardada=true;comun=enClaves(activa)}catch{guardada=false}
+  cuando();ensenar(trae);
  }
+ // Mira lo guardado y se queda con lo que haya cambiado otra pestaña y aquí no. «comun» es lo último que se sabía guardado.
+ // Devuelve lo que ha llegado, o nada si la otra pestaña ha borrado el trabajo: entonces aquí también se cierra, y no se vuelve a escribir.
+ function recibir(){
+  if(!comun||!guardada||enPrueba())return [];
+  let hay=null;try{hay=localStorage.getItem(activa.llave)}catch{return []}
+  if(hay===null){activa=comun=null;delete document.body.dataset.oculta;volver();avisar("El trabajo que tenías abierto aquí se ha borrado en otra pestaña.");return null}
+  const g=leerTrabajo(activa.llave);if(!g)return [];
+  const suyo=enClaves(g),{valor,trae}=juntar(comun,enClaves(activa),suyo,partesDe(activa));
+  for(const k of trae)if(/^r\d/.test(k))activa.respuestas[+k.slice(1)]=valor[k];else activa[k]=valor[k];
+  for(const k of trae)comun[k]=suyo[k];activa.guardado=Math.max(activa.guardado,g.guardado);return trae;
+ }
+ // Pone en pantalla lo que ha llegado. La pieza se puede deshacer.
+ function ensenar(trae){
+  if(!trae?.length||!activa)return;
+  for(const k of trae){
+   if(k==="diseno"){trayendo=true;try{ponerDiseno(activa.diseno,true)}finally{trayendo=false}continue}
+   const caja=k==="justificacion"?document.getElementById("tarea-justificacion"):document.querySelector('[data-pregunta="'+k.slice(1)+'"]'),v=activa.respuestas[+k.slice(1)];if(!caja)continue;
+   if(k==="justificacion")caja.value=activa.justificacion;else if(caja.tagName==="FIELDSET")caja.querySelectorAll("input").forEach((n,i)=>{n.checked=v===i});else caja.querySelector("input,textarea").value=v??"";
+  }
+  cambiado();cuando();
+ }
+ function sincronizar(){if(activa&&!document.hidden)ensenar(recibir())}
+ window.addEventListener("storage",e=>{if(e.key===null||e.key===activa?.llave)sincronizar()});document.addEventListener("visibilitychange",sincronizar);
  function cuando(){
   const n=document.getElementById("tarea-guardado");if(!n||!activa)return;
   n.textContent=guardada?"Guardado "+hace(activa.guardado):"Este navegador no deja guardar. Descarga la entrega antes de cerrar la página.";n.classList.toggle("aviso-cota",!guardada);
@@ -52,7 +79,7 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  // ---- Abrir, seguir y salir
  // Al recuperar la última tarea se respeta el enlace con el que se ha entrado: puede ser de otra.
  function activar(w,entrada){
-  activa=w;pendiente=null;if(!entrada&&location.hash.startsWith("#t1="))history.replaceState(null,"",location.pathname+location.search);
+  activa=w;comun=null;pendiente=null;if(!entrada&&location.hash.startsWith("#t1="))history.replaceState(null,"",location.pathname+location.search);
   document.body.dataset.oculta=[...ocultas()].map(k=>["x","y","z"].includes(k)?"tamano":"masa").join(" ");
   // Un diseño guardado que ya no valga no borra las respuestas: la pieza empieza de nuevo.
   const mal=w.diseno&&!ponerDiseno(w.diseno);if(!w.diseno||mal)ponerDiseno(inicial(w.tarea));escribir();pintar();
@@ -64,7 +91,7 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  function probar(tarea,alias){try{localStorage.removeItem(PRUEBA)}catch{}activar(nuevo(tarea,alias,PRUEBA));navegar("Tareas");titulo()}
  function salir(borrar){
   const prueba=enPrueba();try{localStorage.removeItem(ACTIVA);if(borrar||prueba)localStorage.removeItem(activa.llave)}catch{}
-  activa=null;delete document.body.dataset.oculta;volver();pintar();if(prueba){editor.open=true;document.getElementById("tarea-probar").focus()}else titulo();
+  activa=comun=null;delete document.body.dataset.oculta;volver();pintar();if(prueba){editor.open=true;document.getElementById("tarea-probar").focus()}else titulo();
  }
  const titulo=()=>{const h=zona.querySelector("h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}window.scrollTo(0,0)};
  function abrirTarea(t){pendiente=paraAlumno(t);pintar();navegar("Tareas");document.getElementById("tarea-alias")?.focus()}
@@ -127,9 +154,11 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  const archivo=texto=>el("label",{clase:"button"},texto,el("input",{type:"file",id:"tarea-archivo-alumno",accept:".json,.pdf,application/json,application/pdf",hidden:true,onchange:async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const m=document.getElementById("tarea-aviso");try{if(m)m.textContent="";await abrirArchivo(f)}catch(err){const n=document.getElementById("tarea-aviso");if(n)n.textContent=err.message}}}));
  function guardados(filtro,texto){
   const l=trabajos().filter(filtro);if(!l.length)return [];
-  return [el("h3",{texto}),el("ul",{clase:"guardados"},l.map(w=>{const li=el("li",{},el("span",{},el("strong",{texto:w.tarea.titulo}),el("small",{texto:quien(w.alias)+" · guardado "+hace(w.guardado)})),boton("Seguir",()=>{activar(w);titulo()},{clase:"primary","aria-label":"Seguir «"+w.tarea.titulo+"» como "+quien(w.alias)}),
+  return [el("h3",{texto}),el("ul",{clase:"guardados"},l.map(w=>{const li=el("li",{},el("span",{},el("strong",{texto:w.tarea.titulo}),el("small",{texto:quien(w.alias)+" · guardado "+hace(w.guardado)})),boton("Seguir",()=>seguir(w),{clase:"primary","aria-label":"Seguir «"+w.tarea.titulo+"» como "+quien(w.alias)}),
    boton("Borrar",()=>preguntar(li,"Se borra de este equipo el trabajo de "+quien(w.alias)+". No se puede deshacer.","Sí, borrar",()=>{try{localStorage.removeItem(w.llave)}catch{}pintar();titulo()}),{"aria-label":"Borrar «"+w.tarea.titulo+"» de "+quien(w.alias)}));return li}))];
  }
+ // La lista puede ser de antes de lo último que se ha escrito en otra pestaña.
+ function seguir(w){const x=leerTrabajo(w.llave);if(x)activar(x);else{pintar();document.getElementById("tarea-aviso").textContent="Ese trabajo ya no está: se ha borrado en otra pestaña."}titulo()}
  function pantallaInicio(){
   return [el("h2",{texto:"Hacer una tarea"}),el("p",{texto:"Abre el enlace o escanea el QR que te dé tu profesor. Si te ha dado un archivo, o quieres seguir desde una entrega tuya, ábrelo aquí."}),el("div",{clase:"actions"},archivo("Abrir archivo")),el("p",{id:"tarea-aviso",role:"status"}),...guardados(()=>true,"Guardadas en este equipo")];
  }
@@ -190,5 +219,5 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  // La cuenta de la barra ya se ve en la página: allí la barra se esconde.
  const avisar=x=>{navegar("Tareas");document.getElementById("tarea-aviso").textContent=x};
  return {avisar,recuperar,abrirTarea,abrirEntrega,cambiado,abierta(nombre){barra.hidden=!activa||nombre==="Tareas";if(nombre==="Tareas"&&!activa&&!pendiente)pintar()},
-  guardarDiseno(s){if(!activa)return false;activa.diseno=s;escribir();cambiado();return true},salir(){if(activa)salir(false)},get activa(){return !!activa},get ocupada(){return !!pendiente||editor.open||aula.ocupada}};
+  guardarDiseno(s){if(!activa)return false;activa.diseno=s;if(!trayendo)escribir();cambiado();return true},salir(){if(activa)salir(false)},get activa(){return !!activa},get ocupada(){return !!pendiente||editor.open||aula.ocupada}};
 }
