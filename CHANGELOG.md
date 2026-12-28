@@ -1,10 +1,10 @@
-# Sin publicar · Práctica de ejemplo y cierre
+# 1.4.0 · 28 de diciembre de 2026 · Práctica de ejemplo y cierre
 
 - **Práctica de ejemplo para una Unidad de Trabajo (UT):** «Caja para un sensor», con su tarea, tres entregas ficticias (una bien, una sin terminar y una con los datos de otro alumno), propuesta de sesiones y solución. Está en Aula y descargas → Tareas y funciona sin conexión.
 - Quien ya usaba la app ve una vez un aviso con lo nuevo y dónde están ahora STL, STEP, JSON y ZIP.
 - **Corregido:** «Corregir entregas» avisaba de «datos de otro alumno» a quien había puesto bien una de sus cotas y dejaba la otra con su valor de partida.
 
-# Sin publicar · Fácil para quien empieza
+# 1.4.0 · 28 de diciembre de 2026 · Fácil para quien empieza
 
 - **Modo guiado** para quien entra por primera vez: 1 Elige, 2 Pon tus medidas, 3 Comprueba, 4 Imprime. El modo completo está a un clic y se recuerda. Quien ya tenía un diseño guardado sigue en el completo.
 - **Al tocar una cota**, la vista 3D marca en la pieza qué mide. En el móvil, la pieza queda a la vista mientras se cambian las cotas.
@@ -16,7 +16,7 @@
 - **Accesibilidad:** contraste, tamaño de los botones, foco y recorrido con teclado medidos con WCAG 2.2 AA, en claro y en oscuro.
 - Quien entra por primera vez ya no ve el aviso de novedades.
 
-# Sin publicar · Corregir entregas
+# 1.4.0 · 28 de diciembre de 2026 · Corregir entregas
 
 - **Aula y descargas → Tareas → Corregir entregas.** El profesor carga muchos archivos, una carpeta o el ZIP del aula virtual. Un archivo dañado se señala y no detiene a los demás.
 - La app rehace cada pieza y comprueba los criterios con la tarea del profesor. Lo que dice el archivo solo se compara.
@@ -26,7 +26,7 @@
 - Varias clases, para que el alumno 7 de un grupo no se mezcle con el 7 de otro. Seguimiento por alias y lo que más falla.
 - Todo se guarda en el navegador del profesor, con copia de seguridad (`cotas3d-aula-1`), restauración y borrado con confirmación.
 
-# Sin publicar · Tareas y entregas
+# 1.4.0 · 28 de diciembre de 2026 · Tareas y entregas
 
 - **Aula y descargas → Tareas.** El profesor crea la tarea con plantilla o pieza nueva, criterios con puntos y preguntas de cálculo, de cuestionario o abiertas. La reparte con enlace, QR o archivo (`cotas3d-tarea-1`).
 - Cada criterio puede tener un valor distinto por alumno, con mínimo, máximo y paso. Por número de lista no se repite ninguna combinación hasta agotarlas. La app dice cuántas hay y avisa si alguna pieza no se puede construir.
@@ -36,7 +36,9 @@
 - La ficha técnica ya no cambia por «?» el euro, las comillas inglesas ni los signos ≤ y ≥, que escribe como «<=» y «>=».
 - **Corregido:** volver a escribir el mismo valor en una cota la dejaba pendiente y bloqueaba la exportación. El aviso de un enlace de diseño dañado desaparecía al terminar el sólido.
 
-# Sin publicar · Postura de impresión
+# 1.4.0 · 28 de diciembre de 2026 · Postura de impresión
+
+Actualiza FreeCAD en los ordenadores del aula: «Exportar para imprimir» cambia. Los diseños guardados dan la misma pieza.
 
 - **Para imprimir**, debajo de la vista 3D: la app elige sobre qué cara va cada cuerpo, lo explica y dice cuánto soporte pide. Si ninguna postura lo evita, señala la zona y la cota que lo reduce.
 - El 3MF, el STL, el ZIP y la realidad aumentada salen ya colocados: cada cuerpo sobre la cama, separado y centrado. Si no caben juntos, un archivo por placa.

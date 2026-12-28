@@ -636,9 +636,9 @@ Batería completa, `INVENTARIO.md`, manual, CHANGELOG y una práctica para una U
 
 ## Para publicar
 
-Hace falta tu permiso: lo que llega a `main` queda publicado en pocos minutos.
+El docente dio permiso el 28 de diciembre de 2026, con la condición de que Mac y FreeCAD terminen en verde. Lo que llega a `main` queda publicado en pocos minutos.
 
-1. En `CHANGELOG.md`, cambiar los cinco «Sin publicar» por la versión y la fecha. La versión sigue siendo la 1.4.0, como en las últimas publicaciones.
+1. `CHANGELOG.md` ya lleva la versión y la fecha en sus cinco bloques. La versión sigue siendo la 1.4.0, como en las últimas publicaciones.
 2. `npm run build` y comprobar que no cambia nada más.
 3. Pull request de `aula-entregas` a `main` y fusión, como en la PR 7.
 4. Comprobar el despliegue y abrir la web publicada: un enlace de diseño anterior, una tarea y una descarga.
