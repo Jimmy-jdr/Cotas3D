@@ -21,6 +21,8 @@ for(const [que,f] of [["nota imposible",x=>{x.nota=15}],["puntos de más",x=>{x.
  assert.match(A.decirDanados(b),que==="alias perdido"?/^una entrega de «Caja para un sensor»$/:/^la entrega del alumno 7 en «Caja para un sensor»$/,que);
 }
 {const b=base(rota(b=>{b.entregas[1]=null;b.elegida={"3":b.entregas[0].id}}));assert.deepEqual(alias(b),[BUENAS[0],BUENAS[2]]);assert.equal(b.tablas.get("c1/"+h).elegida["3"],tabla.entregas[0].id);assert.equal(A.decirDanados(b),"una entrega de «Caja para un sensor»")}
+// La versión elegida era justo la dañada: las demás se leen y esa elección desaparece.
+{const b=base(rota(b=>{b.entregas[1].nota=15;b.elegida={"7":b.entregas[1].id,"8":b.entregas[2].id}}));assert.deepEqual(alias(b),[BUENAS[0],BUENAS[2]]);assert.deepEqual({...b.tablas.get("c1/"+h).elegida},{"8":tabla.entregas[2].id})}
 {const b=base(rota(b=>{b.entregas[0].nota=b.entregas[2].nota="x"}));assert.equal(A.decirDanados(b),"2 entregas de «Caja para un sensor»")}
 // La tabla entera, la tarea o la clase: nada se pierde y se dice qué es.
 {const b=base(rota(b=>{b.entregas="roto"}));assert.equal(alias(b),null);assert.equal(A.decirDanados(b),"las notas de «Caja para un sensor» en «1.º A»")}
