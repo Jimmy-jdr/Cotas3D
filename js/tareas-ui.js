@@ -8,7 +8,7 @@ import {MEDIDAS,TOPE,aliasValido,comprobar,corregir,decirImpresion,esSuPieza,hue
 import {fechaLarga,montar,nombreEntrega,pdfEntrega,soloPieza} from "./entrega.js";
 // Página «Tareas»: el alumno abre su tarea, ve qué le falta y entrega; el profesor la crea.
 // Cada tarea se guarda aparte del diseño propio, con una clave por tarea y alias.
-const RAIZ="Cotas3D-tarea/",ACTIVA=RAIZ+"activa",PRUEBA=RAIZ+"prueba";
+const RAIZ="Cotas3D-tarea/",ACTIVA=RAIZ+"activa",LISTA=RAIZ+"lista",PRUEBA=RAIZ+"prueba";
 // Una cifra no se separa de su unidad al final de la línea.
 const junto=x=>x.replace(/(\d) (?=(?:mm|g|cm³)(?!\w))/g,"$1\u00a0");
 const esObjeto=v=>v!==null&&typeof v==="object";
@@ -146,8 +146,9 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  function pintar(){
   pintada="";zona.replaceChildren(...(pendiente?pantallaAlias():activa?pantallaTarea():pantallaInicio()));
   docente.hidden=!!(activa||pendiente);barra.hidden=!activa;cuenta.hidden=!activa;if(activa){
-   const abierta=barra.querySelector("details")?.open??matchMedia("(min-width:801px)").matches;
-   barra.replaceChildren(el("details",{open:abierta},el("summary",{},el("strong",{texto:(enPrueba()?"Prueba · ":"")+activa.tarea.titulo})," · "+quien(activa.alias)+" · ",el("span",{clase:"cuenta",role:"status"})),el("div",{clase:"lista"}),boton("Ver la tarea y entregar",()=>{navegar("Tareas");titulo()})));
+   // La lista empieza plegada, para que se vea la pieza. Si el alumno la abre, se recuerda en su tarea.
+   let abierta=false;try{abierta=localStorage.getItem(LISTA)===activa.llave}catch{}
+   barra.replaceChildren(el("details",{open:abierta,ontoggle(){try{if(this.open&&activa)localStorage.setItem(LISTA,activa.llave);else localStorage.removeItem(LISTA)}catch{}}},el("summary",{},el("strong",{texto:(enPrueba()?"Prueba · ":"")+activa.tarea.titulo})," · "+quien(activa.alias)+" · ",el("span",{clase:"cuenta",role:"status"})),el("div",{clase:"lista"}),boton("Ver la tarea y entregar",()=>{navegar("Tareas");titulo()})));
    cambiado();cuando();
   }else gramos();
  }

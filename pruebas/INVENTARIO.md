@@ -78,7 +78,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
 | `pruebas/arreglos.mjs` | Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (22)
+## Necesita las bibliotecas de desarrollo (npm ci) (24)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -90,8 +90,10 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/masa-web.mjs` | Con qué se calcula la masa, en el editor, en la tarea del alumno y al corregir, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/aula.mjs` | Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad. |  |
 | `pruebas/aula-cambios.mjs` | Dos pestañas, sin pantalla: cambios por entrega, choques, borrados, versiones, fusión de lo guardado y trabajo del alumno. |  |
+| `pruebas/cuerpos.mjs` | Medida de cada cuerpo con su nombre, girado como en la vista, sin cambiar lo que miden las tareas. |  |
 | `pruebas/tabla-danada.mjs` | Datos guardados que no se entienden, sin pantalla: se recuperan las demás entregas, se dice qué son y viajan en la copia de seguridad. |  |
 | `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/primera-vista-web.mjs` | Medida de cada cuerpo, lista de la tarea plegada con la pieza a la vista y «Acerca de», en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/tabla-danada-web.mjs` | Tabla, tarea o clase dañada: aviso, copia aparte antes de escribir, descarga, copia de seguridad, restaurar y borrar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/dos-pestanas-web.mjs` | «Corregir» en dos pestañas, en los dos sentidos: cargar, puntuar, comentar, elegir versión, borrar, clases, copia y lo escrito justo antes de cerrar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/dos-pestanas-alumno-web.mjs` | La tarea del alumno y el borrador del editor en dos pestañas: respuestas, pieza, entrega, borrado y tarea nueva. | Necesita Playwright con Chromium; sin él se omite. |
