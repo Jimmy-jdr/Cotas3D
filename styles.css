@@ -60,7 +60,7 @@ header{height:auto;min-height:60px;padding-block:.35rem}header img{width:clamp(8
 .field-error,#draftState{color:#982626;font-weight:600}.dark :is(.field-error,#draftState){color:#ffb5b2}.field .field-error{grid-column:1/-1;color:#982626}.dark .field .field-error{color:#ffb5b2}.field-error:empty{display:none}
 [aria-invalid=true]{outline:2px solid #aa3030;outline-offset:1px}.dark [aria-invalid=true]{outline-color:#ffa6a1}
 #diseño{padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
-#diseño :is(input,summary,button){scroll-margin-bottom:7rem}
+#diseño :is(input,select,summary,button,a){scroll-margin-bottom:7rem}[id^=guide]>a{display:inline-block;padding:.35rem 0}
 .export-bar{position:fixed;inset:auto 0 0;z-index:5;display:flex;justify-content:center;align-items:center;gap:.55rem;background:var(--panel);color:var(--text);border-top:1px solid var(--line);padding:.5rem .4rem calc(.5rem + env(safe-area-inset-bottom))}
 #avisoFreeCAD{position:absolute;bottom:100%;left:0;right:0;margin:0;padding:.5rem .8rem;background:var(--panel);color:var(--text);border-top:3px solid #ae7418;font-size:.9rem;text-align:center}#avisoFreeCAD[hidden]{display:none}.export-bar>strong{margin-right:.45rem}.export-bar details{margin:0;padding:0;border:0;position:relative}
 .export-bar summary{cursor:pointer;display:flex;align-items:center;padding:.5rem .7rem;border:1px solid var(--borde);border-radius:.5rem;font-weight:600}

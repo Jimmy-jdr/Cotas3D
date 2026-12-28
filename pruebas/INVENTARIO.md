@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (68)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (69)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -76,8 +76,9 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/manifiesto-escritorio.mjs` | El manifiesto y los ZIP publicados coinciden con el repositorio. |  |
 | `complementos/freecad/Cotas3D/pruebas/comprobar.py` | Diseños del banco, formatos antiguos, volúmenes y rechazos. |  |
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
+| `pruebas/arreglos.mjs` | Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (9)
+## Necesita las bibliotecas de desarrollo (npm ci) (13)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -87,6 +88,10 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/tareas-web.mjs` | Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/aula.mjs` | Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad. |  |
 | `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/senalar.mjs` | Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza. |  |
+| `pruebas/lista-imprimir.mjs` | Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada. |  |
+| `pruebas/guia-web.mjs` | Modo guiado en ordenador y iPhone 13 emulado: primera vez, cota señalada, errores, tarjeta, descarga, práctica, cambio de modo, enlaces y tareas. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/accesible-web.mjs` | WCAG 2.2 AA medida en ordenador y iPhone 13 emulado, claro y oscuro: contraste, tamaño, nombres, foco y ancho; y el recorrido completo solo con teclado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/postura-archivos.mjs` | 3MF y STL exportados de las 19 plantillas (nominal, mínimo y máximo) y 80 piezas nuevas: tocan la cama, caben, no se solapan y son cerrados. |  |
 | `pruebas/esquema.cjs` | Validación independiente con el esquema JSON (Draft 2020-12). | Necesita ajv 8, que no figura en package.json. |
 | `pruebas/build-reproducible.mjs` | npm run build regenera exactamente los archivos del repositorio. |  |

@@ -1,3 +1,15 @@
+# Sin publicar · Fácil para quien empieza
+
+- **Modo guiado** para quien entra por primera vez: 1 Elige, 2 Pon tus medidas, 3 Comprueba, 4 Imprime. El modo completo está a un clic y se recuerda. Quien ya tenía un diseño guardado sigue en el completo.
+- **Al tocar una cota**, la vista 3D marca en la pieza qué mide. En el móvil, la pieza queda a la vista mientras se cambian las cotas.
+- **Cada error trae un botón que lo corrige**, comprobado antes de ofrecerlo. También los avisos y las piezas que no caben. Se puede deshacer.
+- **Tarjeta «Lista para imprimir»:** cabe, apoyo, soportes, borde de adherencia, material, tiempo y gramos aproximados, con ✓, ▲ o ✗ y texto además del color.
+- **Un solo botón principal, «Descargar para imprimir».** STL, STEP, JSON, ZIP y FreeCAD están en «Más opciones».
+- **Mi primera pieza:** práctica guiada con un llavero con tus iniciales.
+- **¿Cómo ha salido?:** se despega, no encaja, hilos y esquinas levantadas, con la causa probable, qué cambiar y un botón que lleva a la cota o a la galga.
+- **Accesibilidad:** contraste, tamaño de los botones, foco y recorrido con teclado medidos con WCAG 2.2 AA, en claro y en oscuro.
+- Quien entra por primera vez ya no ve el aviso de novedades.
+
 # Sin publicar · Corregir entregas
 
 - **Aula y descargas → Tareas → Corregir entregas.** El profesor carga muchos archivos, una carpeta o el ZIP del aula virtual. Un archivo dañado se señala y no detiene a los demás.
