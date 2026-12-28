@@ -1,6 +1,6 @@
 import {PROJECT} from "./config.js";
 import {el,boton,preguntar} from "./dom.js";
-// Lo guardado en localStorage que no se entiende (el trabajo del alumno y el borrador del editor) no se pisa:
+// Lo guardado en localStorage que no se entiende (el diseño propio, el trabajo del alumno y el borrador del editor) no se pisa:
 // antes de escribir en su llave se aparta como estaba, en «Cotas3D-tarea/x/<momento>/<llave>».
 const AQUI="Cotas3D-tarea/x/",escrito=new Map();
 // Escribe en su llave. Lo que haya se mira solo si no lo ha escrito esta pestaña. Si no cabe la copia aparte, falla sin haber tocado nada.

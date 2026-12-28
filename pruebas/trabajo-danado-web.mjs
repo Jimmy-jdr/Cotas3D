@@ -1,11 +1,11 @@
-// El trabajo del alumno y el borrador del editor que la app no entiende: se apartan antes de escribir encima y se pueden descargar.
+// El trabajo del alumno, el borrador del editor y el diseño propio que la app no entiende: se apartan antes de escribir encima y se pueden descargar.
 // Uso: node pruebas/trabajo-danado-web.mjs [CARPETA_DE_CAPTURAS]   (sin Playwright termina con código 77, «omitida»)
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {enPantalla} from "./web-comun.mjs";
 
 const C="ejemplos/ut-caja-sensor/",tarea=readFileSync(C+"tarea-caja-para-un-sensor.json"),BORRADOR="Cotas3D-tarea/borrador";
-await enPantalla(async({equipo,abrir,ir,texto,dar,foto,bajar})=>{
+await enPantalla(async({equipo,ctx,origen,listo,abrir,ir,texto,dar,foto,bajar})=>{
  const todo=p=>p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("Cotas3D-tarea/")).map(k=>[k,localStorage.getItem(k)]))),poner=(p,k,v)=>p.evaluate(([k,v])=>localStorage.setItem(k,v),[k,v]);
  const clave=async p=>Object.keys(await todo(p)).find(k=>k.startsWith("Cotas3D-tarea/t/")),aparte=async p=>Object.entries(await todo(p)).filter(([k])=>k.startsWith("Cotas3D-tarea/x/")).map(([k,v])=>[k.split("/").slice(3).join("/"),v]);
  const tareas=async()=>{const p=await abrir();await ir(p,"Tareas");return p},empezar=async p=>{if(await p.locator("#tarea-justificacion").count())return;await dar(p,"#tarea-archivo-alumno",["tarea.json",tarea]);await p.fill("#tarea-alias","5");await p.getByRole("button",{name:"Empezar"}).click();await p.locator("#tarea-justificacion").waitFor()};
@@ -46,5 +46,19 @@ await enPantalla(async({equipo,abrir,ir,texto,dar,foto,bajar})=>{
   const {datos}=await bajar(p,()=>p.locator("#editor-apartado").getByRole("button",{name:"Descargar"}).click());assert(datos.toString().includes("Mi tarea de la segunda evaluación"));if(que[0]==="a")await foto(p,"borrador-apartado","#editor-apartado");
   await p.fill("#tarea-titulo","Otra");await p.reload();await ir(p,"Tareas");await p.locator("#tarea-editor").evaluate(n=>{n.open=true});await p.locator("#editor-apartado button").first().waitFor();assert.equal(await p.inputValue("#tarea-titulo"),"Otra");assert.equal((await aparte(p)).length,1);
   await p.locator("#editor-apartado").getByRole("button",{name:"Borrar"}).click();await p.getByRole("button",{name:"Sí, borrar"}).click();assert.deepEqual(await aparte(p),[]);await limpiar(p);await p.close();}
+
+ // ---- El diseño propio: se empieza con la pieza de partida, y el que había no se pierde.
+ const DISENO="Cotas3D-design",suyo=p=>p.evaluate(k=>localStorage.getItem(k),DISENO);
+ for(const [que,f] of [["a medio escribir",x=>x.slice(0,-25)],["con una cota imposible",x=>{const d=JSON.parse(x);d.values.length="largo";return JSON.stringify(d)}]]){
+  p=await abrir();await ir(p,"Inicio","Taller");await p.getByRole("button",{name:/^Caja con tapa configurable/}).click();await listo(p);await p.locator("#f-length").fill("77");await p.locator("#f-length").blur();await listo(p);const bueno=await suyo(p);assert.match(bueno,/"length":77/);
+  await p.close();{const q=await ctx.newPage();await q.goto(origen+"licenses/licencia.html");await poner(q,DISENO,f(bueno));await q.close()}
+  p=await abrir();assert.deepEqual(await aparte(p),[[DISENO,f(bueno)]],equipo+": el diseño "+que+" se aparta antes de escribir");JSON.parse(await suyo(p));
+  assert.match(await texto(p,"#diseno-apartado"),/▲ El diseño que tenías guardado no se ha podido leer\. Está apartado, sin borrar\./);assert(await p.locator("#diseno-apartado").isVisible());if(que[0]==="a")await foto(p,"diseno-apartado","#diseno-apartado");
+  const {nombre,datos}=await bajar(p,()=>p.locator("#diseno-apartado").getByRole("button",{name:"Descargar"}).click());assert.match(nombre,/^cotas3d-diseno-sin-entender-[\d-]+\.json$/);assert.match(datos.toString(),que[0]==="a"?/77/:/"length": "largo"/);
+  await p.reload();await listo(p);assert.equal((await aparte(p)).length,1,"no se aparta dos veces");await p.locator("#diseno-apartado").getByRole("button",{name:"Borrar"}).click();await p.getByRole("button",{name:"Sí, borrar"}).click();assert.deepEqual(await aparte(p),[]);assert.equal(await p.locator("#diseno-apartado").count(),0);await p.close();
+ }
+ // Con una tarea abierta no se toca; al salir de ella, se aparta y se dice.
+ p=await tareas();await empezar(p);await p.close();{const q=await ctx.newPage();await q.goto(origen+"licenses/licencia.html");await poner(q,DISENO,"{roto");await q.close()}
+ p=await tareas();assert.equal(await suyo(p),"{roto");await p.locator("#tarea-salir").click();await listo(p);assert.deepEqual(await aparte(p),[[DISENO,"{roto"]]);await ir(p,"Inicio","Taller");assert(await p.locator("#diseno-apartado").isVisible());
 });
-console.log("Trabajo del alumno y borrador del editor que no se entienden, en ordenador y iPhone 13 emulado: se recupera lo que vale, lo demás se aparta y se descarga. Correcto.");
+console.log("Trabajo del alumno, borrador del editor y diseño propio que no se entienden, en ordenador y iPhone 13 emulado: se recupera lo que vale, lo demás se aparta y se descarga. Correcto.");

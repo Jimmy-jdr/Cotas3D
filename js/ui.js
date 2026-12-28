@@ -32,6 +32,7 @@ import {panelListo,ponerArreglos} from "./listo-ui.js";
 import {panelLibre} from "./libre-ui.js";
 import {createView} from "./view.js";
 import {save,stl,threeMF,glb,archive} from "./exports.js";
+import {apartados,avisoApartado,escribirEn} from "./aparte.js";
 import {checkChallenge} from "./challenges.js";
 import {leerArchivo} from "./entrega.js";
 import {leerTextoTarea,medir,medirImpresion,tareaDeEnlace} from "./tarea.js";
@@ -49,7 +50,7 @@ function tab(name){currentPage=name;
  if(active){remembered[area]=name;sections.replaceChildren();sections.hidden=pages.length===1;
  for(const page of pages){const b=el("button");b.textContent=page;b.id="tab"+page;if(page===name)b.setAttribute("aria-current","page");b.onclick=()=>tab(page);sections.append(b)}}
  }
- if(name==="Plano")openSheet();school?.opened(name);tareas?.abierta(name);pasos?.abierta(name);
+ if(name==="Plano")openSheet();if(name==="Inicio"&&pasos)pintarApartado();school?.opened(name);tareas?.abierta(name);pasos?.abierta(name);
 }
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
@@ -78,7 +79,9 @@ const view=createView($("viewport")),worker=new Worker("./js/engine.js",{type:"m
 const medidor=new Worker("./js/posturas.js",{type:"module"});let impresion=null,placa=0,medidorRoto=false,medidosAqui=null;
 function status(s){$("status").textContent=s}
 // En una tarea, la pieza se guarda con ella y el diseño propio no se toca.
-function guardar(){if(tareas?.guardarDiseno(state))return;try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function guardar(){if(tareas?.guardarDiseno(state))return;try{escribirEn(key,JSON.stringify(state),x=>{try{checked(JSON.parse(x));return true}catch{return false}})}catch{}}
+// Si el que había no se entiende, se aparta al escribir el nuevo y se dice en Inicio.
+function pintarApartado(){$("disenoApartado").replaceChildren(...[avisoApartado(apartados(k=>k===key),{id:"diseno-apartado",archivo:"diseno",save,luego:pintarApartado,texto:"El diseño que tenías guardado no se ha podido leer. Está apartado, sin borrar."})].filter(Boolean))}
 function tCurrent(){return plantilla(state.id,state.values)}
 function commit(next, redraw=true){try{checked(next)}catch(e){status(e.message);return false}previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=next;refresh(redraw);return true}
 function change(fn){const next=structuredClone(state);fn(next);commit(next)}
@@ -454,7 +457,7 @@ cuidarDescargas();
 const vueltaKey="Cotas3D-vuelta";
 addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(a&&!a.hasAttribute("download")&&!a.getAttribute("href").startsWith("#"))try{sessionStorage.setItem(vueltaKey,JSON.stringify({page:currentPage,paso:pasos.paso}))}catch{}},true);
 if(location.hash==="#volver"){history.replaceState(null,"",location.pathname+location.search);try{const v=JSON.parse(sessionStorage.getItem(vueltaKey));returnPage=v.page;returnPaso=v.paso}catch{}}
-installLabel();if(!tareas.recuperar())refresh();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage)){tab(returnPage);if(pasos.guiado()&&returnPage==="Diseño"&&returnPaso>=2)pasos.irPaso(returnPaso,false)}window.addEventListener("hashchange",acceptShared);
+installLabel();if(!tareas.recuperar())refresh();pintarApartado();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage)){tab(returnPage);if(pasos.guiado()&&returnPage==="Diseño"&&returnPaso>=2)pasos.irPaso(returnPaso,false)}window.addEventListener("hashchange",acceptShared);
 $("moreExports").addEventListener("keydown",event=>{
  if(event.key==="Escape"){$("moreExports").open=false;$("moreExports").querySelector("summary").focus();}
 });
