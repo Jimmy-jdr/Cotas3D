@@ -32,7 +32,7 @@ export function fundir(base,leida){
   for(const k of [...base[que].keys()])if(!leida[que].has(k)){if(que==="tablas")base.tablas.get(k).entregas=[];base[que].delete(k)}
   for(const [k,v] of leida[que])if(!base[que].has(k))base[que].set(k,v);else if(que==="tablas")fundirTabla(base.tablas.get(k),v);else Object.assign(base[que].get(k),v);
  }
- base.raras=leida.raras;
+ base.danados=leida.danados;
 }
 // Lo que se pregunta cuando las dos pestañas han cambiado lo mismo: qué ha pasado y cómo se llama cada salida. «num» escribe los números.
 export function pregunta(campo,guardado,aqui,num){

@@ -3,8 +3,8 @@ import {num} from "./error-cota.js";
 import {createView} from "./view.js";
 import {fechaLarga,nombreCorto,nombrePDF} from "./entrega.js";
 import {decir,huella,nombrar,nombrePieza,quien,valores} from "./tarea.js";
-import {LIMITE,anadir,cantidad,csvNotas,cuentaDe,escribirCopia,evaluar,filasDe,leerCarga,leerClase,leerCopia,llaveTabla,pdfComentarios,seguimiento,tablaNueva,tareaDeEntregas,versiones,vigente,zipComentarios} from "./aula.js";
-import {PARTE,abrirBase,loVisto} from "./aula-base.js";
+import {LIMITE,anadir,cantidad,csvNotas,cuentaDe,decirDanados,escribirCopia,escribirDanados,evaluar,filasDe,leerCarga,leerClase,leerCopia,llaveTabla,marcaDanados,pdfComentarios,seguimiento,tablaNueva,tareaDeEntregas,versiones,vigente,zipComentarios} from "./aula.js";
+import {PARTE,abrirBase,danadosDe,loVisto} from "./aula-base.js";
 import {aplicar,fundir,ponerValor,pregunta,valorDe} from "./aula-cambios.js";
 import {SinMotor,reconstructor} from "./reconstruir.js";
 // Pantalla «Corregir» del profesor. Las cuentas están en aula.js; aquí solo se enseñan, se piden y se guardan.
@@ -29,7 +29,7 @@ export function panelAula({host,save}){
  async function guardar(hacer){envios++;try{return await hacer(bd)}catch{$("aula-guardado").textContent="No se ha podido guardar en este navegador. Descarga una copia de seguridad antes de cerrar la página.";$("aula-guardado").classList.add("aviso-cota")}}
  const id=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  async function leerBase(){
-  base=await bd.leer();if(!base.clases.size){const c={id:id(),nombre:"Mi clase",alumnos:30};if(bd.guarda&&!base.raras.length){await guardar(b=>b.estrenar(c));base=await bd.leer()}if(!base.clases.size)base.clases.set(c.id,c)}
+  base=await bd.leer();if(!base.clases.size){const c={id:id(),nombre:"Mi clase",alumnos:30};if(bd.guarda){await guardar(b=>b.estrenar(c));base=await bd.leer()}if(!base.clases.size)base.clases.set(c.id,c)}
   situar();
  }
  // La clase y la tarea a la vista, si siguen existiendo.
@@ -103,6 +103,8 @@ export function panelAula({host,save}){
  async function registrar(tarea,propia=true){
   await abrir();const k=huella(tarea),antes=base.tareas.get(k),r={huella:k,tarea,propia:propia||!!antes?.propia,creada:antes?.creada??Date.now()};
   if(antes?.propia&&!propia)return k;base.tareas.set(k,r);await guardar(b=>b.tarea(r));
+  // Si lo que no se entendía era la tarea, sus notas ya se pueden leer.
+  if(base.danados.some(d=>!d.en&&d.llave.endsWith("/"+k)))await traer();
   // La clase recién creada toma el número de alumnos de la primera tarea.
   const c=laClase();if(tarea.alumnos&&base.tareas.size===1&&!base.tablas.size&&c.alumnos!==tarea.alumnos)await cambiarClase(c,{alumnos:tarea.alumnos});
   if(!tablaDe(clase,h)?.entregas.length)h=k;return k;
@@ -193,20 +195,26 @@ export function panelAula({host,save}){
    raton&&"webkitdirectory" in document.createElement("input")&&archivos("Elegir una carpeta",l=>cargar(l.map(f=>({nombre:f.webkitRelativePath||f.name,archivo:f}))),{id:"aula-carpeta",webkitdirectory:true})));
   zona.ondragover=e=>{e.preventDefault();zona.dataset.encima="si"};zona.ondragleave=()=>delete zona.dataset.encima;zona.ondrop=async e=>{e.preventDefault();delete zona.dataset.encima;try{cargar(await soltado(e.dataTransfer))}catch{decirlo("No se ha podido leer lo que has soltado. Usa «Elegir archivos».")}};
   cuerpo.replaceChildren(el("p",{texto:"Carga las entregas de la clase: la app rehace cada pieza, comprueba los criterios de tu tarea y propone una nota. Todo se queda en este navegador."}),
-   el("div",{clase:"pinputs",id:"aula-cabecera"}),el("div",{id:"aula-nombre"}),zona,el("p",{id:"aula-mensaje",role:"status"}),el("p",{id:"aula-guardado",role:"status"}),el("div",{id:"aula-progreso",clase:"actions",hidden:true}),el("div",{id:"aula-choques"}),el("div",{id:"aula-dudas"}),el("div",{id:"aula-malos"}),
+   el("div",{clase:"pinputs",id:"aula-cabecera"}),el("div",{id:"aula-nombre"}),zona,el("p",{id:"aula-mensaje",role:"status"}),el("p",{id:"aula-guardado",role:"status"}),el("div",{id:"aula-progreso",clase:"actions",hidden:true}),el("div",{id:"aula-danados"}),el("div",{id:"aula-choques"}),el("div",{id:"aula-dudas"}),el("div",{id:"aula-malos"}),
    el("div",{id:"aula-tabla"}),el("div",{id:"aula-detalle",hidden:true}),
    el("details",{id:"aula-seguimiento",ontoggle(){if(this.open)pintarSeguimiento()}},el("summary",{texto:"Seguimiento de la clase"}),el("div")),
    el("details",{id:"aula-copias",ontoggle(){if(this.open)pintarCopias()}},el("summary",{texto:"Copia de seguridad y borrado"}),el("div")));
   if(!bd.guarda){$("aula-guardado").textContent="Este navegador no deja guardar. Puedes corregir, pero descarga las notas y una copia antes de cerrar la página.";$("aula-guardado").classList.add("aviso-cota")}
-  else if(base.raras.length)$("aula-guardado").textContent="Hay "+cantidad(base.raras.length,"dato guardado que esta versión no entiende. No se ha borrado.","datos guardados que esta versión no entiende. No se han borrado.");
  }
  const cuerpo=el("div");host.append(el("summary",{texto:"Para el profesorado: corregir entregas"}),cuerpo);
  host.addEventListener("toggle",async e=>{if(e.target!==host||!host.open)return;await abrir();if(!$("aula-zona"))esqueleto();pintar();refrescar()});
  function mostrar(){host.open=true;if(!$("aula-zona"))esqueleto()}
  function pintar(){
-  if(!$("aula-zona"))return;recordar({clase,tarea:h});if(!escribiendo($("aula-alumnos")))cabecera();dudas();if(abierta)abierta.alDia();else tabla();if($("aula-seguimiento").open)pintarSeguimiento();
+  if(!$("aula-zona"))return;recordar({clase,tarea:h});if(!escribiendo($("aula-alumnos")))cabecera();pintarDanados();dudas();if(abierta)abierta.alDia();else tabla();if($("aula-seguimiento").open)pintarSeguimiento();
   // Una pregunta a medio contestar no se quita de delante: antes de borrar se vuelve a mirar lo guardado.
   if($("aula-copias").open&&!$("aula-copias").querySelector(".pregunta"))pintarCopias();
+ }
+ // Lo guardado que no se entiende. El aviso insiste hasta que se descarga; después queda en «Copia de seguridad y borrado».
+ const datos=n=>cantidad(n,"dato","datos"),bajarDanados=()=>boton("Descargar lo que no se entiende",()=>{
+  save(new Blob([escribirDanados(base)],{type:"application/json"}),"cotas3d-aula-sin-entender-"+new Date().toLocaleDateString("sv-SE")+".json");recordar({danados:marcaDanados(base)});pintarDanados();if($("aula-copias").open)pintarCopias();decirlo("Descargado. Sigue también aquí, en «Copia de seguridad y borrado».")});
+ function pintarDanados(){
+  const caja=$("aula-danados"),n=base.danados.length,marca=marcaDanados(base),ver=n&&recordado().danados!==marca?marca:"";if(caja.dataset.lleva===ver)return;caja.dataset.lleva=ver;
+  caja.replaceChildren(...(ver?[el("div",{clase:"aviso-cota"},el("p",{role:"status",texto:"▲ Hay "+cantidad(n,"dato guardado","datos guardados")+" que esta versión no entiende: "+decirDanados(base)+". Lo demás está bien. Esto no se ha borrado."}),el("div",{clase:"actions"},bajarDanados()))]:[]));
  }
  // Lo que se está escribiendo no se cambia desde fuera.
  const escribiendo=n=>!!n&&document.hasFocus()&&document.activeElement===n;
@@ -344,30 +352,32 @@ export function panelAula({host,save}){
  function pintarCopias(){
   const caja=$("aula-copias").querySelector("div"),v=recordado().copia,c=laClase(),t=laTarea(),b=tablaDe(clase,h),n=b?.entregas.length??0,deTarea=[...base.tablas.values()].some(x=>x.huella===h&&x.entregas.length);
   // Se borra lo que decía la pregunta. Si entretanto ha llegado algo desde otra pestaña, no se toca nada y se pregunta con la cuenta nueva.
-  const borrar=(texto,aviso,si,parte,luego,p,nueva)=>boton(texto,()=>{const vista=loVisto(base);preguntar(caja,aviso(),si,async()=>{
-   await escribirYa();const con=nueva?.(),ok=await guardar(q=>q.sustituir(parte(),vista,con));
+  const borrar=(texto,aviso,si,parte,luego,p,nueva)=>boton(texto,()=>{const vista=loVisto(base);preguntar(caja,aviso()+perdidos(danadosDe(base,parte())),si,async()=>{
+   await escribirYa();const con=nueva?.(),ok=await guardar(q=>q.borrar(parte(),vista,con));
    if(ok===undefined)return;if(!ok){await llegado();$(p.id)?.click();return}
    callar();for(const m of [cola,choques])for(const [k,q] of m)if(parte()("n/"+llaveTabla(q.b.clase,q.b.huella)))m.delete(k);
-   cerrarDetalle();for(const x of [...base.tablas.values()])if(parte()("n/"+llaveTabla(x.clase,x.huella)))base.tablas.delete(llaveTabla(x.clase,x.huella));luego(con);pintar();pintarChoques();decirlo("Borrado.");$("aula-copias").querySelector("summary").focus()})},p);
+   cerrarDetalle();for(const x of [...base.tablas.values()])if(parte()("n/"+llaveTabla(x.clase,x.huella)))base.tablas.delete(llaveTabla(x.clase,x.huella));base.danados=base.danados.filter(d=>!parte()(d.llave));luego(con);pintar();pintarChoques();decirlo("Borrado.");$("aula-copias").querySelector("summary").focus()})},p);
+  const perdidos=n=>n?" También se "+(n===1?"borra ":"borran ")+datos(n)+" de aquí que no se "+(n===1?"entiende: descárgalo antes si lo quieres.":"entienden: descárgalos antes si los quieres."):"";
   const aqui=()=>tablaDe(clase,h)?.entregas.length??0,deClase=()=>[...base.tablas.values()].filter(x=>x.clase===clase).reduce((s,x)=>s+x.entregas.length,0);
   caja.replaceChildren(...[el("p",{texto:"Las notas están solo en este navegador. Safari puede borrarlas si pasas siete días sin abrir esta página: guarda una copia al terminar de corregir."}),el("p",{id:"aula-ultima",texto:"Última copia en este navegador: "+(Number.isFinite(v)?fechaHora(v):"ninguna")+"."}),
-   el("div",{clase:"actions"},boton("Descargar copia de seguridad",()=>{escribirYa();save(new Blob([escribirCopia(base)],{type:"application/json"}),"cotas3d-aula-"+new Date().toLocaleDateString("sv-SE")+".json");recordar({copia:Date.now()});$("aula-ultima").textContent="Última copia en este navegador: "+fechaHora(Date.now())+"."+porDecidir()},{id:"aula-copiar",clase:"primary"}),archivos("Restaurar una copia",l=>restaurar(l[0]),{id:"aula-restaurar",accept:".json,application/json"})),el("p",{id:"aula-copia-aviso",role:"status"}),
+   el("div",{clase:"actions"},boton("Descargar copia de seguridad",()=>{escribirYa();save(new Blob([escribirCopia(base)],{type:"application/json"}),"cotas3d-aula-"+new Date().toLocaleDateString("sv-SE")+".json");recordar({copia:Date.now()});$("aula-ultima").textContent="Última copia en este navegador: "+fechaHora(Date.now())+".";$("aula-copia-aviso").textContent=(porDecidir()+(base.danados.length?" La copia lleva también "+datos(base.danados.length)+" que no se "+(base.danados.length===1?"entiende.":"entienden."):"")).trim()},{id:"aula-copiar",clase:"primary"}),archivos("Restaurar una copia",l=>restaurar(l[0]),{id:"aula-restaurar",accept:".json,application/json"})),el("p",{id:"aula-copia-aviso",role:"status"}),
+   ...(base.danados.length?[el("h4",{texto:"Datos que no se entienden"}),el("p",{texto:mayuscula(decirDanados(base))+". Se conserva en este navegador y va en la copia de seguridad."}),el("div",{clase:"actions"},bajarDanados())]:[]),
    el("h4",{texto:"Borrar"}),el("div",{clase:"actions"},n>0&&borrar("Borrar las entregas de esta tabla",()=>"Se "+(aqui()===1?"borra 1 entrega":"borran "+aqui()+" entregas")+" de «"+t.titulo+"» en «"+c.nombre+"», con sus notas y comentarios. No se puede deshacer.","Sí, borrar",()=>PARTE.tabla(clase,h),()=>{},{id:"aula-borrar-tabla"}),
     t&&!deTarea&&borrar("Quitar esta tarea de la lista",()=>"Se quita «"+t.titulo+"». Para volver a corregirla hará falta tu copia del profesor.","Sí, quitar",()=>PARTE.tarea(h),()=>{base.tareas.delete(h);h=tareaEn(clase,"")},{id:"aula-borrar-tarea"}),
     base.clases.size>1&&borrar("Borrar esta clase",()=>"Se borra «"+c.nombre+"» con "+cantidad(deClase(),"entrega","entregas")+". No se puede deshacer.","Sí, borrar la clase",()=>PARTE.clase(clase),()=>{base.clases.delete(clase);clase=base.clases.keys().next().value;h=tareaEn(clase,h)},{id:"aula-borrar-clase"}),
-    borrar("Borrar todo",()=>"Se borra todo lo de «Corregir»: "+cuentaDe(base)+". Las tareas del alumnado y tus diseños no se tocan. No se puede deshacer.","Sí, borrar todo",PARTE.todo,r=>{base=r;clase=base.clases.keys().next().value;h="";pendientes=new Map();malos=[]},{id:"aula-borrar-todo"},()=>{const r={id:id(),nombre:"Mi clase",alumnos:30};return {clases:new Map([[r.id,r]]),tareas:new Map(),tablas:new Map(),raras:[]}}))].filter(Boolean));
+    borrar("Borrar todo",()=>"Se borra todo lo de «Corregir»: "+cuentaDe(base)+". Las tareas del alumnado y tus diseños no se tocan. No se puede deshacer.","Sí, borrar todo",PARTE.todo,r=>{base=r;clase=base.clases.keys().next().value;h="";pendientes=new Map();malos=[]},{id:"aula-borrar-todo"},()=>{const r={id:id(),nombre:"Mi clase",alumnos:30};return {clases:new Map([[r.id,r]]),tareas:new Map(),tablas:new Map(),danados:[]}}))].filter(Boolean));
  }
  async function llegado(){await traer();pintar();$("aula-copia-aviso").textContent="Ha llegado algo desde otra pestaña y no se ha borrado nada. Mira la cuenta nueva."}
  async function restaurar(f){
   const aviso=$("aula-copia-aviso");aviso.textContent="";
   try{
    if(f.size>LIMITE.copia)throw Error("La copia supera "+LIMITE.copia/1e6+" MB.");const r=leerCopia(await f.text());if(!r.clases.size)throw Error("La copia no tiene ninguna clase.");
-   const preguntarla=()=>{const vista=loVisto(base);preguntar($("aula-copias").querySelector("div"),"Esto sustituye lo que hay ahora ("+cuentaDe(base)+") por la copia del "+fechaHora(r.fecha)+" ("+cuentaDe(r)+").","Sí, restaurar",async()=>{
+   const preguntarla=()=>{const vista=loVisto(base);preguntar($("aula-copias").querySelector("div"),"Esto sustituye lo que hay ahora ("+cuentaDe(base)+") por la copia del "+fechaHora(r.fecha)+" ("+cuentaDe(r)+")."+(base.danados.length?" Lo que no se entiende ("+datos(base.danados.length)+") se guarda aparte.":""),"Sí, restaurar",async()=>{
     // Primero se guarda. Si falla, en pantalla y en el navegador sigue lo de antes.
-    await escribirYa();let ok;envios++;try{ok=await bd.sustituir(PARTE.todo(),vista,r)}catch{$("aula-copia-aviso").textContent="No se ha podido guardar la copia. No ha cambiado nada.";return}
+    await escribirYa();let ok;envios++;try{ok=await bd.restaurar(r,vista)}catch{$("aula-copia-aviso").textContent="No se ha podido guardar la copia. No ha cambiado nada.";return}
     if(!ok){await llegado();preguntarla();return}
     callar();cola=new Map();choques=new Map();cerrarDetalle();
-    base={clases:r.clases,tareas:r.tareas,tablas:r.tablas,raras:[]};const [c]=base.clases.keys();clase=c;h=tareaEn(c,"");pintar();pintarChoques();$("aula-copia-aviso").textContent="Copia restaurada: "+cuentaDe(base)+"."})};
+    base={clases:r.clases,tareas:r.tareas,tablas:r.tablas,danados:r.danados};const [c]=base.clases.keys();clase=c;h=tareaEn(c,"");if(bd.guarda)await traer().catch(()=>{});pintar();pintarChoques();$("aula-copia-aviso").textContent="Copia restaurada: "+cuentaDe(base)+"."})};
    preguntarla();
   }catch(e){aviso.textContent=e.message}
  }

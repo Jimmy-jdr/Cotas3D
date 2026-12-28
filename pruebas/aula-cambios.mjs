@@ -31,10 +31,10 @@ const guardada=tabla(entrega("3"),entrega("7"),entrega("8")),[tres,siete,ocho]=[
  const llena={...copia(guardada),entregas:Array(A.LIMITE.versiones).fill(guardada.entregas[0])};assert.deepEqual(aplicar(llena,{tipo:"cargar",x:otra}),{estado:"llena"});}
 
 // --- Lo leído se funde en lo que hay en pantalla, conservando los mismos objetos. ---
-{const mapa=(k,...l)=>new Map(l.map(x=>[k(x),x])),clase=n=>({id:n,nombre:n,alumnos:9}),base=(cl,...tb)=>({clases:mapa(c=>c.id,...cl),tareas:mapa(r=>r.huella,{huella:h,tarea:t,propia:true,creada:1}),tablas:mapa(b=>A.llaveTabla(b.clase,b.huella),...tb),raras:[]});
+{const mapa=(k,...l)=>new Map(l.map(x=>[k(x),x])),clase=n=>({id:n,nombre:n,alumnos:9}),base=(cl,...tb)=>({clases:mapa(c=>c.id,...cl),tareas:mapa(r=>r.huella,{huella:h,tarea:t,propia:true,creada:1}),tablas:mapa(b=>A.llaveTabla(b.clase,b.huella),...tb),danados:[]});
  const viva=base([clase("c1"),clase("c2")],copia(guardada),{...copia(guardada),clase:"c2"}),b=viva.tablas.get(A.llaveTabla("c1",h)),x=de(b,tres),c=viva.clases.get("c1"),nueva=copia(guardada);
- aplicar(nueva,{tipo:"valor",id:tres,campo:"nota",de:null,a:6});aplicar(nueva,{tipo:"borrar",id:ocho});aplicar(nueva,{tipo:"cargar",x:suelta(entrega("9"))});const leida=base([{...clase("c1"),nombre:"1.º A"}],nueva);leida.raras=["n/x"];fundir(viva,leida);
- assert.equal(viva.tablas.get(A.llaveTabla("c1",h)),b);assert.equal(de(b,tres),x);assert.equal(x.nota,6);assert.equal(c.nombre,"1.º A");assert.deepEqual(b.entregas.map(y=>y.e.alias),["3","7","9"]);assert.deepEqual([viva.clases.size,viva.tablas.size,viva.raras.length],[1,1,1]);}
+ aplicar(nueva,{tipo:"valor",id:tres,campo:"nota",de:null,a:6});aplicar(nueva,{tipo:"borrar",id:ocho});aplicar(nueva,{tipo:"cargar",x:suelta(entrega("9"))});const leida=base([{...clase("c1"),nombre:"1.º A"}],nueva);leida.danados=[{llave:"n/x"}];fundir(viva,leida);
+ assert.equal(viva.tablas.get(A.llaveTabla("c1",h)),b);assert.equal(de(b,tres),x);assert.equal(x.nota,6);assert.equal(c.nombre,"1.º A");assert.deepEqual(b.entregas.map(y=>y.e.alias),["3","7","9"]);assert.deepEqual([viva.clases.size,viva.tablas.size,viva.danados.length],[1,1,1]);}
 
 // --- Lo que se pregunta si las dos cambian lo mismo. ---
 {const n=x=>String(x).replace(".",","),q=(...x)=>pregunta(...x,n);
