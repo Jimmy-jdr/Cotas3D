@@ -425,7 +425,7 @@ function irA(c){
  n.scrollIntoView({block:vista?"start":"center"});if(!vista)n.focus({preventScroll:true});
 }
 tareas=paginaTareas({host:$("tareas"),barra:$("tareaBarra"),cuenta:$("tareaCuenta"),navegar:tab,estado:()=>state,listo:()=>valid&&!candidate&&!componentPending&&!!impresion,ponerDiseno,volver:()=>ponerDiseno(propio()),abrirArchivo,irA,save,
- medidas:()=>valid&&solido?{...medir(state,solido),...(impresion?medirImpresion(impresion):{})}:null,foto:()=>{view.explode(false);$("explode").checked=false;return view.foto(960,720)}});
+ medidas:p=>valid&&solido?{...medir(state,solido,p),...(impresion?medirImpresion(impresion):{})}:null,foto:()=>{view.explode(false);$("explode").checked=false;return view.foto(960,720)}});
 // La tarjeta va donde se mira en cada paso; en el modo completo, junto a la vista.
 function colocarTarjeta(paso){if(paso>2)mirar(null);const t=$("listaImprimir");if(paso===3)$("ajustes").after(t);else if(paso===4)$("pasoImprimir").prepend(t);else $("paraImprimir").before(t)}
 pasos=guia({inicial:modoPrimero,colocar:colocarTarjeta,ir:tab,avisar:status,estado:()=>({valido:valid&&!candidate,d:state,mira:mirada?.id,estado:valid&&impresion?listoAhora?.estado:undefined}),

@@ -2,7 +2,8 @@ import {el,boton,preguntar} from "./dom.js";
 import {seed} from "./challenges.js";
 import {editorTareas} from "./tarea-editor.js";
 import {panelAula} from "./aula-ui.js";
-import {MEDIDAS,TOPE,aliasValido,comprobar,corregir,esSuPieza,huella,inicial,leerAlias,leerRespuestas,leerTarea,nombrePieza,paraAlumno,quien,respondida} from "./tarea.js";
+import {num} from "./error-cota.js";
+import {MEDIDAS,TOPE,aliasValido,comprobar,corregir,decirImpresion,esSuPieza,huella,inicial,leerAlias,leerRespuestas,leerTarea,nombrePieza,paraAlumno,quien,respondida} from "./tarea.js";
 import {fechaLarga,montar,nombreEntrega,pdfEntrega,soloPieza} from "./entrega.js";
 // Página «Tareas»: el alumno abre su tarea, ve qué le falta y entrega; el profesor la crea.
 // Cada tarea se guarda aparte del diseño propio, con una clave por tarea y alias.
@@ -81,10 +82,11 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
 
  // ---- Lo que falta
  // Lo que pregunta la tarea no se enseña resuelto en la app.
+ const tapado=k=>(document.body.dataset.oculta||"").split(" ").includes(k);
  const ocultas=()=>new Set((activa?.tarea.preguntas??[]).filter(p=>p.tipo==="calculo").map(p=>p.que));
  function puntos(){
   const {tarea:t,alias,respuestas}=activa,tapadas=ocultas(),suya=esSuPieza(t,estado());
-  return {suya,lista:[...comprobar(t,alias,estado(),medidas()).map((c,i)=>({clave:"c"+i,criterio:c,texto:c.texto,ok:c.ok,ahora:!suya||c.ok===true&&["cota","opcion"].includes(c.tipo)||c.tipo==="medida"&&tapadas.has(c.que)?"":c.ahora,ir:c.tipo==="cota"||c.tipo==="opcion"?"Ir a la cota":c.tipo==="cabe"?"Ir a la impresora":"Ir al diseño"})),
+  return {suya,lista:[...comprobar(t,alias,estado(),medidas(t.impresion)).map((c,i)=>({clave:"c"+i,criterio:c,texto:c.texto,ok:c.ok,ahora:!suya||c.ok===true&&["cota","opcion"].includes(c.tipo)||c.tipo==="medida"&&tapadas.has(c.que)?"":c.ahora,ir:c.tipo==="cota"||c.tipo==="opcion"?"Ir a la cota":c.tipo==="cabe"?"Ir a la impresora":"Ir al diseño"})),
    ...t.preguntas.map((p,i)=>({clave:"p"+i,pregunta:i,texto:p.texto,ok:respondida(p,respuestas[i])?true:undefined,ahora:respondida(p,respuestas[i])?"":"sin responder",ir:"Responder"}))]};
  }
  const MARCA=new Map([[true,["✓","Hecho"]],[false,["✗","Falta"]],[null,["…","Calculando"]],[undefined,["○","Falta"]]]);
@@ -92,12 +94,18 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
   const ul=el("ul",{clase:"faltas"},lista.map(x=>{const [signo,leido]=MARCA.get(x.ok);
    return el("li",{"data-ok":String(x.ok)},el("span",{clase:"marca",role:"img","aria-label":leido,texto:signo}),el("span",{},junto(x.texto),x.ahora&&el("small",{texto:(x.criterio&&x.ok!==null&&/^[\d-]/.test(x.ahora)?"ahora ":"")+junto(x.ahora)})),
     (x.criterio?x.ok===false&&suya:x.ok!==true)?boton(x.ir,()=>x.criterio?irA(x.criterio):responder(x.pregunta),{"data-foco":x.clave,"aria-label":x.ir+": "+x.texto}):null)}));
-  return [...(suya?[]:[el("div",{clase:"aviso-cota"},el("p",{texto:"La pieza abierta no es la de la tarea, que es «"+nombrePieza(activa.tarea)+"»."}),boton("Volver a la pieza de la tarea",()=>ponerDiseno(inicial(activa.tarea),true),{"data-foco":"pieza"}))]),ul];
+  return [...(suya?[]:[el("div",{clase:"aviso-cota"},el("p",{texto:"La pieza abierta no es la de la tarea, que es «"+nombrePieza(activa.tarea)+"»."}),boton("Volver a la pieza de la tarea",()=>ponerDiseno(inicial(activa.tarea),true),{"data-foco":"pieza"}))]),ul,...(activa.tarea.impresion?[el("p",{clase:"nota",texto:junto("La masa se calcula con "+decirImpresion(activa.tarea.impresion)+", aunque tú pongas otros ajustes.")})]:[])];
+ }
+ // Si con sus ajustes salen otros gramos, se dice al lado cuántos cuentan. Donde la tarea esconde los gramos, no se dice nada.
+ function gramos(){
+  const t=activa?.tarea,p=t?.impresion,sirve=p&&t.criterios.some(c=>c.que==="masa")&&!tapado("masa")&&esSuPieza(t,estado()),x=sirve?medidas(p)?.masa:undefined;
+  const dice=x!==undefined&&!(Math.abs(medidas().masa-x)<.05)?junto("Para la tarea cuentan "+num(Math.round(x*100)/100)+" g: la masa se calcula con lo que fija ella."):"";
+  for(const n of document.querySelectorAll("[data-masa-tarea]")){n.hidden=!dice;if(n.textContent!==dice)n.textContent=dice}
  }
  const resumen=lista=>{const f=lista.filter(x=>x.ok!==true).length;return f?"Te falta: "+f+" de "+lista.length:"Todo hecho: "+lista.length+" de "+lista.length};
  // Se llama con cada cambio de la pieza. Solo se redibuja si cambia lo que se ve, para no perder el foco.
  function cambiado(){
-  if(!activa){barra.hidden=true;return}
+  gramos();if(!activa){barra.hidden=true;return}
   // Un cambio en un texto no altera la lista, pero sí deja vieja la entrega descargada.
   if(document.getElementById("tarea-entrega")?.childElementCount)prepararEntrega();
   const p=puntos(),x=JSON.stringify([activa.llave,p]);if(x===pintada)return;pintada=x;
@@ -114,7 +122,7 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
    const abierta=barra.querySelector("details")?.open??matchMedia("(min-width:801px)").matches;
    barra.replaceChildren(el("details",{open:abierta},el("summary",{},el("strong",{texto:(enPrueba()?"Prueba · ":"")+activa.tarea.titulo})," · "+quien(activa.alias)+" · ",el("span",{clase:"cuenta",role:"status"})),el("div",{clase:"lista"}),boton("Ver la tarea y entregar",()=>{navegar("Tareas");titulo()})));
    cambiado();cuando();
-  }
+  }else gramos();
  }
  const archivo=texto=>el("label",{clase:"button"},texto,el("input",{type:"file",id:"tarea-archivo-alumno",accept:".json,.pdf,application/json,application/pdf",hidden:true,onchange:async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const m=document.getElementById("tarea-aviso");try{if(m)m.textContent="";await abrirArchivo(f)}catch(err){const n=document.getElementById("tarea-aviso");if(n)n.textContent=err.message}}}));
  function guardados(filtro,texto){
@@ -166,14 +174,14 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  async function descargar(){
   const aviso=document.getElementById("tarea-aviso");
   try{
-   const {tarea,alias,respuestas,justificacion,vista}=activa,diseno=estado(),criterios=comprobar(tarea,alias,diseno,medidas());
+   const {tarea,alias,respuestas,justificacion,vista}=activa,diseno=estado(),criterios=comprobar(tarea,alias,diseno,medidas(tarea.impresion));
    const e=montar({tarea,alias,respuestas,justificacion,diseno,vista,resultado:criterios.map(c=>c.ok)});
    save(pdfEntrega(e,criterios,foto()),nombreEntrega(tarea,alias));
    activa.entregada={fecha:Date.now(),firma:firma()};escribir();prepararEntrega();aviso.textContent="Entrega descargada.";
   }catch(err){aviso.textContent=err.message}
  }
  function solucion(){
-  activa.vista=true;escribir();prepararEntrega();const {tarea:t,alias,respuestas}=activa,m=medidas();
+  activa.vista=true;escribir();prepararEntrega();const {tarea:t,alias,respuestas}=activa,m=medidas(t.impresion);
   const h=el("h3",{texto:"Solución",tabIndex:-1});
   document.getElementById("tarea-resuelta").replaceChildren(h,el("ul",{clase:"faltas"},comprobar(t,alias,estado(),m).map(c=>el("li",{"data-ok":String(c.ok)},el("span",{clase:"marca",role:"img","aria-label":c.ok?"Bien":"Mal",texto:c.ok?"✓":"✗"}),el("span",{},junto(c.texto),c.ahora&&el("small",{texto:"tu pieza: "+junto(c.ahora)})))),
    corregir(t,respuestas,m).map((c,i)=>{const p=t.preguntas[i];return el("li",{"data-ok":String(c.ok)},el("span",{clase:"marca",role:"img","aria-label":c.ok===null?"La revisa tu profesor":c.ok?"Bien":"Mal",texto:c.ok===null?"○":c.ok?"✓":"✗"}),el("span",{},p.texto,el("small",{texto:p.tipo==="abierta"?"La puntúa tu profesor.":c.esperado?"Respuesta: "+c.esperado+"."+(p.porque?" "+p.porque:""):"La corrige tu profesor."})))})));

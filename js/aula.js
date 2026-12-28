@@ -5,7 +5,7 @@ import {PROJECT} from "./config.js";
 import {escritor} from "./paginas.js";
 import {pagedPDF} from "./drawing-export.js";
 import {fechaLarga,leerArchivo,nombrePDF,suma,validar} from "./entrega.js";
-import {FORMATO as TAREA,MEDIDAS,TOPE,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
+import {FORMATO as TAREA,MEDIDAS,TOPE,ajustesPropios,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
 // Corrección, sin pantalla: carga de archivos, puntos, avisos, notas y copia de seguridad del profesor.
 // Todo se calcula con la tarea del profesor y el diseño entregado. Lo que decía la app del alumno solo se compara.
 export const FORMATO="cotas3d-aula-1";
@@ -124,6 +124,7 @@ export function filasDe(t,clase,tabla){
   if(iguales.length){const normal=iguales.every(g=>mismos(a,g.alias));di(normal?"igual":"idéntico","Diseño idéntico al "+de(iguales.map(g=>g.alias))+(normal?". Es normal: la tarea les pide lo mismo":""))}
   if(veces>1)di("repetida","Ha entregado "+veces+" veces");
   if(esNumero(a)&&+a>clase.alumnos)di("fuera de lista","La clase llega al "+clase.alumnos);
+  const cambiados=ajustesPropios(t,e.diseno);if(cambiados.length)di("ajustes propios","La masa sale de sus ajustes: "+[cambiados.slice(0,-1).join(", "),cambiados.at(-1)].filter(Boolean).join(" y "));
   if(e.vista)di("solución vista","Entregada después de ver la solución");
   if(t.fecha&&e.fecha&&dia(e.fecha)>t.fecha)di("tarde","Entregada el "+fechaLarga(dia(e.fecha))+", después de la fecha, según el reloj del alumno");
   if(e.resultado&&ev.medida&&!x.fallo&&t.criterios.some((_,i)=>e.resultado[i]!==null&&ev.filas[i].ok!==null&&e.resultado[i]!==ev.filas[i].ok))di("resultado distinto","Al alumno le salía otro resultado en algún criterio");

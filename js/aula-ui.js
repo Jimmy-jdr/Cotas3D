@@ -107,11 +107,11 @@ export function panelAula({host,save}){
  const sinMedir=b=>b?b.entregas.filter(x=>!x.medidas&&!x.fallo):[];
  function ocupar(texto,parar){const c=$("aula-progreso");c.replaceChildren(...(texto?[el("span",{role:"status",texto}),parar&&boton("Parar",parar,{id:"aula-parar"})].filter(Boolean):[]));c.hidden=!texto}
  async function rehacer(){
-  const b=tablaDe(clase,h),l=sinMedir(b);if(trabajando||!l.length)return;trabajando=true;parado=callado=false;let n=0,mensaje="",ultimo=0;
+  const b=tablaDe(clase,h),impresion=laTarea()?.impresion,l=sinMedir(b);if(trabajando||!l.length)return;trabajando=true;parado=callado=false;let n=0,mensaje="",ultimo=0;
   const parar=()=>{parado=true;taller.parar()};
   for(const x of l){
    if(parado)break;const texto="Rehaciendo piezas… "+(n+1)+" de "+l.length,s=$("aula-progreso").querySelector("span");if(s&&n)s.textContent=texto;else ocupar(texto,parar);
-   try{x.medidas=(await taller.construir(x.e.diseno)).medidas}catch(e){if(e instanceof SinMotor){mensaje=parado?"":e.message;break}x.fallo=e.message.slice(0,500)}
+   try{x.medidas=(await taller.construir(x.e.diseno,{impresion})).medidas}catch(e){if(e instanceof SinMotor){mensaje=parado?"":e.message;break}x.fallo=e.message.slice(0,500)}
    n++;anotar(b);if(performance.now()-ultimo>700&&!abierta){tabla();ultimo=performance.now()}
   }
   escribirYa();trabajando=false;ocupar("");if(callado)return;pintarTabla();if(mensaje)decirlo(mensaje);else if(parado)decirlo("Parado. Lo que ya estaba hecho se conserva.");
@@ -214,10 +214,10 @@ export function panelAula({host,save}){
   const antes=sumar(true);titulo.focus({preventScroll:true});caja.scrollIntoView({block:"start"});
   // La pieza se rehace siempre al abrirla, aunque ya se hubiera medido.
   vista??={host:lienzo,...createView(lienzo)};lienzo.dataset.vacia="si";
-  taller.construir(x.e.diseno,{antes:true,sigue:()=>turno===mio}).then(r=>{
+  taller.construir(x.e.diseno,{impresion:t.impresion,antes:true,sigue:()=>turno===mio}).then(r=>{
    x.medidas=r.medidas;x.fallo="";anotar(b);if(turno!==mio)return;
    delete lienzo.dataset.vacia;vista.update(r.meshes,x.e.diseno);let p=0;const total=r.impresion.placas.length,poner=n=>{p=n;vista.colocar(r.impresion,p);placas.hidden=total<2;placas.replaceChildren(boton("Ver la placa "+((p+1)%total+1)+" de "+total,()=>poner((p+1)%total)))};poner(0);
-   const m=r.medidas,d=x.e.diseno;pie.textContent=junto([m.x,m.y,m.z].map(num).join(" × ")+" mm · "+num(Math.round(m.volumen*100)/100)+" cm³"+(Number.isFinite(m.masa)?" · "+num(Math.round(m.masa*10)/10)+" g":"")+" · "+d.material+" · "+d.plate+"."+(m.soporte?" En naranja, lo que pide soporte.":""));
+   const m=r.medidas,d=x.e.diseno;pie.textContent=junto([m.x,m.y,m.z].map(num).join(" × ")+" mm · "+num(Math.round(m.volumen*100)/100)+" cm³"+(Number.isFinite(m.masa)?" · "+num(Math.round(m.masa*10)/10)+" g"+(t.impresion?" con lo que fija la tarea":""):"")+" · "+d.material+" · "+d.plate+"."+(m.soporte?" En naranja, lo que pide soporte.":""));
    const ahora=sumar();if(antes.medida&&ahora.propuesta!==antes.propuesta)pie.append(" Al rehacerla, la nota propuesta pasa de "+num(antes.propuesta)+" a "+num(ahora.propuesta)+".");
   }).catch(e=>{if(e instanceof SinMotor){if(turno===mio)pie.textContent=e.message;return}x.medidas=null;x.fallo=e.message.slice(0,500);anotar(b);if(turno!==mio)return;pie.textContent="La pieza no se ha podido rehacer: "+e.message;sumar()});
  }

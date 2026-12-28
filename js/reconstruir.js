@@ -17,24 +17,25 @@ export function reconstructor(){
    w.postMessage({...mensaje,rev},transferir);
   });
  }
- async function hacer(d){
+ async function hacer(d,fija){
   motor??=abrir("./js/engine.js");
   const {meshes,volume:volumen,medida}=await pedir(motor,{type:"build",id:d.id,values:d.values,placements:d.placements});
   medidor??=abrir("./js/posturas.js");
   const mallas=meshes.map(m=>({name:m.name,vertices:Float64Array.from(m.vertices),normals:Float32Array.from(m.normals),triangles:Uint32Array.from(m.triangles)}));
   const {id,values,bed,rotation,postura,plate}=d,impresion=await pedir(medidor,{mallas,diseno:{id,values,bed,rotation,postura,plate}},mallas.flatMap(m=>[m.vertices.buffer,m.normals.buffer,m.triangles.buffer]));
-  return {meshes,impresion,medidas:{...medir(d,{meshes,volumen,medida}),...medirImpresion(impresion)}};
+  return {meshes,impresion,medidas:{...medir(d,{meshes,volumen,medida},fija),...medirImpresion(impresion)}};
  }
  let andando=false,reposo;
  async function seguir(){
   if(andando)return;andando=true;clearTimeout(reposo);
-  while(cola.length){const x=cola.shift();if(x.sigue&&!x.sigue()){x.mal(new SinMotor("Ya no hace falta."));continue}try{x.ok(await hacer(x.d))}catch(e){x.mal(e)}}
+  while(cola.length){const x=cola.shift();if(x.sigue&&!x.sigue()){x.mal(new SinMotor("Ya no hace falta."));continue}try{x.ok(await hacer(x.d,x.impresion))}catch(e){x.mal(e)}}
   // Tras un minuto sin usarlo se libera la memoria.
   andando=false;reposo=setTimeout(cerrar,60000);
  }
  return {
-  // «antes» pasa por delante de las que esperan: es la que el profesor quiere ver. «sigue» dice, al llegarle el turno, si aún hace falta.
-  construir:(d,{antes=false,sigue}={})=>new Promise((ok,mal)=>{cola[antes?"unshift":"push"]({d,ok,mal,sigue});seguir()}),
+  // «impresion» es con lo que la tarea calcula la masa. «antes» pasa por delante de las que esperan: es la que el profesor quiere ver.
+  // «sigue» dice, al llegarle el turno, si aún hace falta.
+  construir:(d,{impresion,antes=false,sigue}={})=>new Promise((ok,mal)=>{cola[antes?"unshift":"push"]({d,impresion,ok,mal,sigue});seguir()}),
   // Deja de trabajar y libera la memoria. Lo que esperaba termina con el error «Parado».
   parar(){const resto=cola;cola=[];for(const x of resto)x.mal(new SinMotor("Parado."));soltar(new SinMotor("Parado."))}
  };

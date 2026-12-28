@@ -10,7 +10,7 @@ export function ponerArreglos(caja,lista,aplicar){
  caja.replaceChildren(...lista.map(a=>boton(a.texto,e=>aplicar(a,e.detail===0))));
 }
 export function panelListo({antes,imprimir,salido,aplicar,volver,verZona,verMedidas,hacer,conGalga=()=>true}){
- const titulo=el("h3",{id:"tituloLista",tabIndex:-1}),lista=el("ul"),gasto=el("p",{clase:"gasto"}),panel=el("section",{id:"listaImprimir",clase:"lista-imprimir","aria-labelledby":"tituloLista","aria-busy":"true"},titulo,lista,gasto);
+ const titulo=el("h3",{id:"tituloLista",tabIndex:-1}),lista=el("ul"),gasto=el("p",{clase:"gasto"}),panel=el("section",{id:"listaImprimir",clase:"lista-imprimir","aria-labelledby":"tituloLista","aria-busy":"true"},titulo,lista,gasto,el("p",{clase:"nota","data-masa-tarea":"",hidden:true}));
  const dicho=el("span",{role:"status"});titulo.append(dicho);antes.before(panel);
  let salida="",abierto=null;
  const ACCIONES={volver:()=>boton("Volver a la recomendada",volver),zona:()=>boton("Ver la zona",verZona),medidas:()=>boton("Ver las medidas",verMedidas)};
