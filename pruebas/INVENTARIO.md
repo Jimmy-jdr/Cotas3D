@@ -78,16 +78,21 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
 | `pruebas/arreglos.mjs` | Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (15)
+## Necesita las bibliotecas de desarrollo (npm ci) (20)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las plantillas ampliadas frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
 | `pruebas/tareas.mjs` | Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores. |  |
+| `pruebas/masa-tarea.mjs` | La masa de una tarea sale de los valores que fija ella: densidad, relleno, paredes, material y boquilla del alumno no la cambian; una tarea anterior se corrige como antes, con aviso, y conserva su huella. |  |
 | `pruebas/entregas.mjs` | Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar. |  |
 | `pruebas/tareas-web.mjs` | Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/masa-web.mjs` | Con qué se calcula la masa, en el editor, en la tarea del alumno y al corregir, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/aula.mjs` | Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad. |  |
+| `pruebas/aula-cambios.mjs` | Dos pestañas, sin pantalla: cambios por entrega, choques, borrados, versiones, fusión de lo guardado y trabajo del alumno. |  |
 | `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/dos-pestanas-web.mjs` | «Corregir» en dos pestañas, en los dos sentidos: cargar, puntuar, comentar, elegir versión, borrar, clases, copia y lo escrito justo antes de cerrar. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/dos-pestanas-alumno-web.mjs` | La tarea del alumno y el borrador del editor en dos pestañas: respuestas, pieza, entrega, borrado y tarea nueva. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/senalar.mjs` | Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza. |  |
 | `pruebas/lista-imprimir.mjs` | Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada. |  |
 | `pruebas/practica.mjs` | Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía. |  |
@@ -154,11 +159,12 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/instalacion-windows.py` | Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml). |
 | `pruebas/instalacion-mac.py` | Instalación desde cero en un Mac limpio, con el lanzador de macOS y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama pieza-nueva (.github/workflows/prueba-mac.yml). |
 
-## No es una prueba: la usa otra prueba de la lista (13)
+## No es una prueba: la usa otra prueba de la lista (14)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/motor-publicado.mjs` | Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs. | Fija la huella SHA-256 de js/engine.js. |
+| `pruebas/web-comun.mjs` | Servidor local, equipos y comprobaciones comunes de las pruebas de pantalla. |  |
 | `pruebas/pieza-nueva-casos.mjs` | Diseños al azar de «Pieza nueva» que consume pieza-nueva.py. |  |
 | `pruebas/ventilacion-casos.mjs` | Cajas al azar que consume ventilacion.py. |  |
 | `pruebas/postura-casos.mjs` | Postura que elige el Taller, para postura.py. |  |

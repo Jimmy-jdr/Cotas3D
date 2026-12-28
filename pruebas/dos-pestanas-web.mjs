@@ -9,7 +9,7 @@ import {enPantalla} from "./web-comun.mjs";
 
 const C="ejemplos/ut-caja-sensor/",zip=readFileSync(C+"entregas-ficticias.zip"),profesor=readFileSync(C+"tarea-caja-para-un-sensor-profesor.json"),t=T.leerTextoTarea(profesor.toString()),h=T.huella(t);
 const otra=(alias,dia="10",just="")=>JSON.stringify(E.montar({tarea:t,alias,respuestas:t.preguntas.map(()=>null),justificacion:just,diseno:T.conDatos(t,T.datos(t,alias)).diseno,vista:false,resultado:t.criterios.map(()=>null)},new Date("2027-01-"+dia+"T09:00:00Z")));
-await enPantalla(async({equipo,ctx,abrir,ir,texto,espera,dar,foto})=>{
+await enPantalla(async({abrir,bajar,dar,equipo,foto,ir,texto})=>{
  // Lo guardado, leído de la base por fuera de la app.
  const base=p=>p.evaluate(async()=>{const g=r=>new Promise((ok,mal)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>mal(r.error)}),db=await g(indexedDB.open("Cotas3D-aula",1)),s=db.transaction("datos").objectStore("datos"),[k,v]=await Promise.all([g(s.getAllKeys()),g(s.getAll())]);db.close();return Object.fromEntries(k.map((x,i)=>[x,v[i]]))});
  const entregas=async(p,clase)=>{const b=await base(p);return Object.entries(b).filter(([k])=>k.startsWith("n/")&&(!clase||k.startsWith("n/"+clase+"/"))).flatMap(([,x])=>x.entregas.map(y=>({...y,alias:y.e.alias,elegida:x.elegida[y.e.alias]===y.id})))},alias=async p=>(await entregas(p)).map(x=>x.alias).sort().join(),una=async(p,a)=>(await entregas(p)).filter(x=>x.alias===a);
@@ -39,7 +39,7 @@ await enPantalla(async({equipo,ctx,abrir,ir,texto,espera,dar,foto})=>{
  await a.locator("#aula-nota").focus();await nota(b,"9");await hasta(b,"la nota de la otra",async()=>(await una(b,"3"))[0].nota===9);await a.waitForTimeout(250);assert.equal(await a.inputValue("#aula-nota"),"7.5","no se toca el campo que se está escribiendo");
  await nota(a,"8");const choque=p=>p.locator("[data-choque]");await choque(a).waitFor();assert.match(await texto(a,"[data-choque]"),/En otra pestaña has puesto un 9\. Aquí, un 8\./);assert.match(await texto(a,"#aula-guardado-uno"),/Sin guardar/);assert.equal((await una(a,"3"))[0].nota,9);await foto(a,"choque-nota","[data-choque]");
  // Si se sale de la entrega, la pregunta sigue a la vista y dice de quién es.
- await volver(a);assert.match(await texto(a,"#aula-choques"),/Alumno 3.*has puesto un 9\. Aquí, un 8\./s);await foto(a,"choque-tabla","#aula-choques");await ver(a,"3");assert.equal(await a.inputValue("#aula-nota"),"8");
+ await volver(a);assert.match(await texto(a,"#aula-choques"),/Alumno 3.*has puesto un 9\. Aquí, un 8\./s);await foto(a,"choque-tabla","#aula-choques");await bajar(a,()=>a.locator("#aula-csv").click());assert.match(await texto(a,"#aula-mensaje"),/Hay 1 cambio sin decidir: sale lo que hay guardado\./);await ver(a,"3");assert.equal(await a.inputValue("#aula-nota"),"8");
  await choque(a).getByRole("button",{name:"Dejar el 8"}).click();await hasta(a,"la nota elegida",async()=>(await una(a,"3"))[0].nota===8);assert.equal(await choque(a).count(),0);await b.waitForFunction(()=>document.querySelector("#aula-nota").value==="8");
  // Al revés, quedándose con la de la otra.
  await b.locator("#aula-nota").focus();await nota(a,"5");await hasta(a,"la nota",async()=>(await una(a,"3"))[0].nota===5);await b.waitForTimeout(250);await nota(b,"4");await choque(b).getByRole("button",{name:"Usar el 5"}).click();assert.equal(await b.inputValue("#aula-nota"),"5");await b.waitForTimeout(600);assert.equal((await una(b,"3"))[0].nota,5);

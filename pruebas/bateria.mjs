@@ -110,10 +110,15 @@ const PRUEBAS = [
   // --- Necesitan bibliotecas de desarrollo ---
   ["pruebas/ejecutar-recetas.mjs", "dependencias", "Recetas Part Design de las plantillas ampliadas frente al Taller.", "Usa node_modules/replicad y el plan de pruebas/plan-cad.py."],
   ["pruebas/tareas.mjs", "dependencias", "Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores."],
+  ["pruebas/masa-tarea.mjs", "dependencias", "La masa de una tarea sale de los valores que fija ella: densidad, relleno, paredes, material y boquilla del alumno no la cambian; una tarea anterior se corrige como antes, con aviso, y conserva su huella."],
   ["pruebas/entregas.mjs", "dependencias", "Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar."],
   ["pruebas/tareas-web.mjs", "dependencias", "Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/masa-web.mjs", "dependencias", "Con qué se calcula la masa, en el editor, en la tarea del alumno y al corregir, en ordenador y iPhone 13 emulado.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/aula.mjs", "dependencias", "Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad."],
+  ["pruebas/aula-cambios.mjs", "dependencias", "Dos pestañas, sin pantalla: cambios por entrega, choques, borrados, versiones, fusión de lo guardado y trabajo del alumno."],
   ["pruebas/corregir-web.mjs", "dependencias", "Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/dos-pestanas-web.mjs", "dependencias", "«Corregir» en dos pestañas, en los dos sentidos: cargar, puntuar, comentar, elegir versión, borrar, clases, copia y lo escrito justo antes de cerrar.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/dos-pestanas-alumno-web.mjs", "dependencias", "La tarea del alumno y el borrador del editor en dos pestañas: respuestas, pieza, entrega, borrado y tarea nueva.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/senalar.mjs", "dependencias", "Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza."],
   ["pruebas/arreglos.mjs", "base", "Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben."],
   ["pruebas/lista-imprimir.mjs", "dependencias", "Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada."],
@@ -166,6 +171,7 @@ const PRUEBAS = [
   ["pruebas/instalacion-mac.py", "manual", "Instalación desde cero en un Mac limpio, con el lanzador de macOS y el FreeCAD oficial.", "La ejecuta GitHub Actions en cada cambio de la rama pieza-nueva (.github/workflows/prueba-mac.yml)."],
   // --- Auxiliares ---
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
+  ["pruebas/web-comun.mjs", "auxiliar", "Servidor local, equipos y comprobaciones comunes de las pruebas de pantalla."],
   ["pruebas/pieza-nueva-casos.mjs", "auxiliar", "Diseños al azar de «Pieza nueva» que consume pieza-nueva.py."],
   ["pruebas/ventilacion-casos.mjs", "auxiliar", "Cajas al azar que consume ventilacion.py."],
   ["pruebas/postura-casos.mjs", "auxiliar", "Postura que elige el Taller, para postura.py."],

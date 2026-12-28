@@ -692,7 +692,8 @@ Cada pestaña escribía la tabla entera con lo que tenía en memoria. Bastaba co
 - **Se guardan cambios sueltos**, no tablas: cargar, medir, puntuar, poner nota, comentar, elegir versión y borrar, cada uno con el identificador de su entrega. En una sola transacción se lee lo guardado, se aplica el cambio y se escribe. El formato guardado y el de la copia no cambian.
 - Un cambio sobre una entrega borrada no la recupera. Se dice y el texto se queda en pantalla.
 - Cada cambio de nota, puntos o comentario lleva el valor del que partía. Si lo guardado ya es otro, se conserva lo guardado y se pregunta: dejar el de aquí, usar el de la otra o, en un comentario, juntar los dos.
-- Borrar una tabla, una clase o todo, y restaurar, se niegan si lo guardado no es lo que esta pestaña había leído. Entonces lee otra vez y vuelve a preguntar.
+- Borrar una tabla, una clase o todo, y restaurar, se niegan si hay algo que no estaba a la vista al hacer la pregunta. Entonces lee otra vez y vuelve a preguntar.
+- Lo escrito en el último instante antes de cerrar la pestaña no da tiempo a guardarlo en la base: se apunta en `localStorage` y lo recoge la otra pestaña o la próxima vez que se abra «Corregir».
 - La clase cambia por campos: nombre y número de alumnos.
 - **Trabajo del alumno** (`localStorage`): antes de escribir se lee lo guardado y se junta por respuesta, justificación y pieza entera. El evento `storage` trae los cambios de la otra pestaña. Lo borrado no reaparece.
 - **Borrador del editor:** igual, por campos de cabecera, criterios y preguntas.
@@ -705,8 +706,8 @@ Cada fallo empieza por una prueba que lo reproduce y falla.
 
 | Bloque | Prueba nueva o ampliada | Archivos |
 |---|---|---|
-| 1 · masa | `masa-tarea.mjs`, `tareas.mjs`, `aula.mjs`, `tareas-web.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
-| 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
+| 1 · masa | `masa-tarea.mjs`, `masa-web.mjs`, `tareas.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
+| 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
 | 2 | tabla dañada, TPU y accesos del modo guiado | `aula-base.js`, `aula.js`, `lista-imprimir.js`, `guia.js` |
 | 3 | medidas por cuerpo, barra de la tarea y «Acerca de» | `ui.js`, `tareas-ui.js`, `styles.css` |
 | 4 · avellanado | geometría en Taller y FreeCAD, y las piezas de siempre | `libre.js`, `libre-cad.js`, `js/engine.js`, `libre.py` |
