@@ -797,14 +797,18 @@ Decidido por el docente el 28/12/2026: «incluye la medida exacta en todas las t
 
 ## Cierre · Lo comprobado
 
-- **Baterías completas del cierre, en marcha** (Linux, FreeCAD 26.3 y 1.1.3, Windows y Mac): los resultados se anotan aquí cuando terminen. Hasta entonces, el cierre no está dado por bueno.
+- **Linux** (commit 511a733, con la pantalla en ordenador y iPhone 13 emulado): 105 correctas y 0 con fallo. `esquema.cjs` se omite por falta de ajv; lanzada aparte, pasa.
+- **FreeCAD 26.3 y 1.1.3, en Linux** (commit 783ebe9; el banco y el motor no han cambiado desde entonces): 24 correctas en cada versión. En 1.1.3, `pieza-nueva-cotas.py` agotó sus 15 minutos al coincidir con la batería de Linux. Repetida sola, con el mismo límite, pasa en 574 s: gasta 25 minutos de procesador en cuatro núcleos.
+- **Windows, con FreeCAD 26.3** (commit d1d0e99): 12 de 12 partes correctas.
+- **Mac, con FreeCAD 26.3, chip de Apple e Intel** (commit d1d0e99): 13 de 13 partes correctas. Hicieron falta cuatro vueltas, porque GitHub cancelaba partes sin darles ordenador; ninguna falló. En Windows y Mac no se pasan las pruebas de pantalla, que necesitan Playwright.
+- De d1d0e99 a lo publicado solo cambian el registro de cambios, este documento y la lista del modo sin conexión.
 - **Lo ya guardado:** entregas, notas, trabajo del alumno, borrador y copia de seguridad hechos con la versión publicada se abren igual en el mismo navegador. Una copia hecha con esta la abre la publicada.
 - **Paso de la versión publicada (0e6b8c8) a esta, en un iPhone 13 emulado:** se actualiza sola, conserva el diseño, abre sin conexión y abre los enlaces de diseño y de tarea anteriores.
 - **Manual:** 31 páginas. La nueva dice qué se guarda en el navegador, cómo sacar una copia y qué pasa con dos pestañas o con datos dañados.
 
 **No probado:** un iPhone real (el botón de volver y la hoja de compartir), Excel, el ZIP de un aula virtual real, un lector de pantalla, Bambu Studio y ninguna impresión.
 
-**Para publicar, con permiso:** pull request de `aula-arreglos` a `main`, comprobar el despliegue y abrir en la web publicada un enlace anterior, una tarea y una descarga. Después hay que pasar el actualizador de FreeCAD en los ordenadores del aula: el banco cambia.
+**Publicación:** el docente la autorizó el 28/12/2026, con la condición de que todas las baterías terminaran en verde. Pull request de `aula-arreglos` a `main`, comprobar el despliegue y abrir en la web publicada un enlace anterior, una tarea y una descarga. Después hay que pasar el actualizador de FreeCAD en los ordenadores del aula: el banco cambia.
 
 ## Plan y pruebas
 
