@@ -362,15 +362,17 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   return {avisar};
 }
 
-export function iniciarActualizacion(version, prepararRecarga) {
+// «nuevo»: es la primera vez que entra, y no hay novedades que contarle.
+export function iniciarActualizacion(version, prepararRecarga, nuevo = false) {
   const sw = navigator.serviceWorker;
   if (!sw) return;
   const aviso = document.getElementById("estadoUpdate");
   const offline = document.getElementById("offline");
   const clave = "Cotas3D-version-vista";
   try {
-    if (localStorage.getItem(clave) !== version) {
-      aviso.textContent = "Cotas3D · Novedades de la versión " + version + ". En Descargas tienes el actualizador de FreeCAD y Claude Desktop.";
+    const vista = localStorage.getItem(clave);
+    if (vista !== version) {
+      if (vista !== null || !nuevo) aviso.textContent = "Cotas3D · Novedades de la versión " + version + ". En Descargas tienes el actualizador de FreeCAD y Claude Desktop.";
       localStorage.setItem(clave, version);
     }
   } catch {}

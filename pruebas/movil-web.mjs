@@ -30,7 +30,7 @@ const envolvente=(p,texto)=>p.waitForFunction(t=>document.getElementById("envelo
 const cota=async(p,id,valor)=>{await p.fill("#f-"+id,String(valor));await p.press("#f-"+id,"Tab")};
 async function descargar(p,nombre){
  const boton=p.getByRole("button",{name:nombre,exact:true});
- if(!await boton.isVisible())await p.locator("summary",{hasText:/^Más$/}).tap();
+ if(!await boton.isVisible())await p.locator("summary",{hasText:/^Más opciones$/}).tap();
  const [d]=await Promise.all([p.waitForEvent("download",{timeout:60000}),boton.tap()]);
  return readFile(await d.path());
 }
@@ -38,6 +38,7 @@ async function descargar(p,nombre){
 try{
  for(const equipo of ["iPhone 13","Pixel 7"]){
   const contexto=await navegador.newContext({...devices[equipo],acceptDownloads:true});
+  await contexto.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
   const p=await contexto.newPage(), errores=[];
   p.on("pageerror",e=>errores.push(e.message));
   await p.goto(origen);
@@ -52,7 +53,7 @@ try{
   // Diseñar, exportar y compartir con conexión.
   await cota(p,"pitch",20);
   await envolvente(p,"60 × 40 × 4 mm");
-  const tresMF=await descargar(p,"3MF (Bambu)");
+  const tresMF=await descargar(p,"Descargar para imprimir");
   assert.equal(tresMF.subarray(0,2).toString(),"PK",equipo+": el 3MF no es un ZIP");
   const json=JSON.parse(await descargar(p,"JSON"));
   assert.match(JSON.stringify(json),/"pitch":20\b/,equipo+": el JSON no conserva el paso");

@@ -1,5 +1,6 @@
 import {analyse,estimate,slice,bridgeCandidates} from "./manufacturing.js";
 import {profiles,beam} from "./mechanics.js";
+import {DENSIDAD} from "./lista-imprimir.js";
 const $=id=>document.getElementById(id);
 const fmt=(v,n=2)=>v.toLocaleString("es-ES",{maximumFractionDigits:n});
 const num=(id,label,v,min,max,step)=>'<label>'+label+' <input id="'+id+'" type="number" value="'+v+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>';
@@ -76,7 +77,7 @@ export function updateAnalysis(s,meshes,V,onSave){
  persist=onSave;impresa=null;
  state=s;volume=V;models=Object.fromEntries(["Z","X","Y"].map(k=>[k,analyse(meshes,k,s.rotation)]));
  if(lastMaterial!==s.material){const mat=s.material==="ABS/ASA"?"ABS":s.material;
- if(profiles[mat]){$("mat").value=mat;$("density").value=profiles[mat].rho}else{$("density").value="";}$("density").parentElement.title="Confirma la densidad en la ficha de tu bobina.";lastMaterial=s.material}
+ if(profiles[mat]){$("mat").value=mat;$("density").value=profiles[mat].rho}else{$("density").value=DENSIDAD[s.material]??"";}$("density").parentElement.title="Confirma la densidad en la ficha de tu bobina.";lastMaterial=s.material}
  if(s.id==="viga"){
  $("b").value=s.values.width;$("h").value=s.values.height;
  if(!s.analysis){$("L").value=s.values.length-10;$("a").value=$("L").value;}
@@ -90,6 +91,8 @@ export function updateAnalysis(s,meshes,V,onSave){
  $("b").disabled=$("h").disabled=s.id==="viga";
  draw();
 }
+// Superficie del sólido, para calcular tiempo y material fuera de esta página.
+export const superficie=()=>models?.Z.area??0;
 // Llega después que el sólido, cuando se ha medido la postura: piezas de la placa que se ve, y altura de cada placa.
 export function updatePrint(s,r,n,piezas){
  if(!models)return;stop();state=s;

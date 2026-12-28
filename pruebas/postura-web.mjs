@@ -39,6 +39,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  const errores=[];
  async function abrir(estado,{bloquear,hash=""}={}){
   const ctx=await navegador.newContext({...opciones,serviceWorkers:"block",acceptDownloads:true}),p=await ctx.newPage();ctx.setDefaultTimeout(20000);
+  await ctx.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
   p.on("pageerror",e=>errores.push(e.message));if(bloquear)await p.route("**/js/posturas.js",r=>r.abort());
   if(estado)await p.addInitScript(e=>{if(!sessionStorage.sembrado){sessionStorage.sembrado=1;localStorage.setItem("Cotas3D-design",e)}},JSON.stringify(estado));
   await p.goto(origen+hash);await listo(p);if(!hash)await p.evaluate(()=>document.getElementById("tabDiseño").click());
@@ -64,7 +65,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  await p.locator("#paraImprimir input[type=radio]:checked").focus();await p.locator("#paraImprimir label",{hasText:"Inferior"}).locator("input").check();
  await p.waitForFunction(()=>/a mano/.test(document.getElementById("paraImprimir").textContent));
  assert.deepEqual((await guardado(p)).postura,[{cuerpo:"Pieza nueva",arriba:"+Z"}]);assert.match(await panel(p),/La has cambiado a mano\.\s+Necesita soportes: 4\d\d mm², .* La postura recomendada no los necesita\./s);
- assert.equal(await p.evaluate(()=>document.activeElement.type),"radio","el foco sigue en la lista");await p.getByRole("button",{name:"Ver la zona"}).click();assert(await vistaDespejada(p),"«Ver la zona» deja la vista 3D a la vista, sin nada encima");await foto(p,"2-a-mano");
+ assert.equal(await p.evaluate(()=>document.activeElement.type),"radio","el foco sigue en la lista");await p.locator("#paraImprimir").getByRole("button",{name:"Ver la zona"}).click();assert(await vistaDespejada(p),"«Ver la zona» deja la vista 3D a la vista, sin nada encima");await foto(p,"2-a-mano");
  assert.equal(+(objetos((await bajar(p,"3MF")).datos)[0].z[1]).toFixed(2),25);
  // Al recargar y en el enlace, sigue. «Volver a la recomendada» lo quita, y se puede deshacer.
  await p.evaluate(()=>document.getElementById("makeShare").click());const enlace=await p.locator("#shareURL").inputValue();await p.reload();await listo(p);await p.evaluate(()=>document.getElementById("tabDiseño").click());if(equipo==="movil")await p.locator("#verVista").click();assert.match(await panel(p),/a mano/);

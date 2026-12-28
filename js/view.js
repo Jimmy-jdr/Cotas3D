@@ -5,20 +5,28 @@ import * as T from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 export function createView(host){
  // «marco» sigue a la primera pieza: lleva lo que se dibuja en las coordenadas del modelo.
- const group=new T.Group(), marco=new T.Group(), zonas=new T.Group(), scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.1,4000);
- scene.background=new T.Color(0xe3efea); camera.up.set(0,0,1); scene.add(group,marco,zonas);marco.matrixAutoUpdate=false;
+ const group=new T.Group(), marco=new T.Group(), zonas=new T.Group(), cotas=new T.Group(), scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.1,4000);
+ scene.background=new T.Color(0xe3efea); camera.up.set(0,0,1); scene.add(group,marco,zonas,cotas);marco.matrixAutoUpdate=false;
  const material=new T.MeshStandardMaterial({color:0x36ac99,roughness:.58,metalness:.15,side:T.DoubleSide});
  scene.add(new T.HemisphereLight(0xffffff,0x6a8f85,2));
  const sun=new T.DirectionalLight(0xffffff,3);sun.position.set(-40,-100,180);scene.add(sun);
- let renderer,controls,plate,dim,mallas=[],box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
+ let renderer,controls,plate,mallas=[],marcadas=[],box=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
  try{renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.prepend(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.addEventListener("change",render);
- new ResizeObserver(()=>{if(host.clientWidth){renderer.setSize(host.clientWidth,host.clientHeight);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();render()}}).observe(host);
+ new ResizeObserver(()=>{if(host.clientWidth){renderer.setSize(host.clientWidth,host.clientHeight);const a=host.clientWidth/host.clientHeight,otra=Math.abs(a/camera.aspect-1)>.05;camera.aspect=a;
+ // La pieza queda un poco por encima del centro: abajo va el rótulo de la cota.
+ camera.setViewOffset(host.clientWidth,host.clientHeight,0,18,host.clientWidth,host.clientHeight);if(otra&&controls&&!box.isEmpty()){const d=camera.position.clone().sub(controls.target).normalize();camera.position.copy(controls.target).addScaledVector(d,distancia(d));controls.update()}render()}}).observe(host);
  }catch{host.append("Vista 3D no disponible. Puedes seguir editando y exportando.");}
  function render(){renderer?.render(scene,camera)}
  function remove(obj){if(obj){obj.removeFromParent();obj.geometry?.dispose();obj.material?.dispose()}}
  function setCamera(mode="Isométrica"){
  if(!controls)return;const dir={"Alzado":[0,-1,0],"Planta":[0,-.0001,1],"Perfil":[1,0,0],"Isométrica":[1,-1.45,1.1],"Debajo":[.8,-1.3,-.9]}[mode];
- camera.position.copy(center).addScaledVector(new T.Vector3(...dir).normalize(),Math.max(size.x,size.y,size.z,16)*2.9);controls.target.copy(center);controls.update();render();
+ const d=new T.Vector3(...dir).normalize();camera.position.copy(center).addScaledVector(d,distancia(d));controls.target.copy(center);controls.update();render();
+ }
+ // Lo más cerca que se puede poner la cámara en esa dirección para que la pieza se vea entera, con un margen.
+ function distancia(d){
+ const lado=new T.Vector3().crossVectors(camera.up,d).normalize(),alto=new T.Vector3().crossVectors(d,lado),k=host.clientHeight||300,v=Math.tan(camera.fov*Math.PI/360)*Math.min(.72,(k-48)/k),h=Math.tan(camera.fov*Math.PI/360)*camera.aspect*.86;let l=Math.max(size.x,size.y,size.z,16)*.9;
+ for(let i=0;i<8;i++){const p=new T.Vector3(i&1?.5:-.5,i&2?.5:-.5,i&4?.5:-.5).multiply(size);l=Math.max(l,p.dot(d)+Math.max(Math.abs(p.dot(lado))/h,Math.abs(p.dot(alto))/v))}
+ return l;
  }
  function update(meshes,state){
  for(const m of group.children.slice()){m.geometry.dispose();group.remove(m)}
@@ -26,7 +34,7 @@ export function createView(host){
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(m.vertices,3));g.setAttribute("normal",new T.Float32BufferAttribute(m.normals,3));g.setIndex(m.triangles);
  const mesh=new T.Mesh(g,material);mesh.name=m.name;group.add(mesh);
  }
- mallas=meshes;const [w,d]=state.bed;
+ mallas=meshes;marcadas=[];pintarMedida();const [w,d]=state.bed;
  remove(plate);
  const lines=[];for(let x=0;x<w;x+=10)lines.push(x,0,-.12,x,d,-.12);for(let y=0;y<d;y+=10)lines.push(0,y,-.12,w,y,-.12);
  lines.push(w,0,-.12,w,d,-.12,0,d,-.12,w,d,-.12);
@@ -37,7 +45,7 @@ export function createView(host){
  return size.toArray();
  }
  function poner(matriz){
- remove(dim);dim=null;for(const z of zonas.children.slice()){z.geometry.dispose();z.material.dispose();zonas.remove(z)}
+ for(const z of zonas.children.slice()){z.geometry.dispose();z.material.dispose();zonas.remove(z)}
  box.makeEmpty();
  group.children.forEach((m,i)=>{const M=matriz(i);m.visible=!!M;if(!M)return;M.decompose(m.position,m.quaternion,m.scale);m.userData.z=m.position.z;m.updateMatrixWorld(true);box.expandByObject(m,true)});
  const primera=matriz(0);marco.visible=!!primera;if(primera){marco.matrix.copy(primera);marco.matrixWorldNeedsUpdate=true}
@@ -53,16 +61,32 @@ export function createView(host){
  for(let i=0,o=0;i<c.zona.length;i+=3)for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){V[o++]=c.zona[i]+a*paso;V[o++]=c.zona[i+1]+b*paso;V[o++]=c.zona[i+2]-.05}
  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(V,3));
  const z=new T.Mesh(g,new T.MeshBasicMaterial({color:0xe06400,transparent:true,opacity:.55,side:T.DoubleSide,depthTest:false}));z.renderOrder=5;z.position.set(s.x,s.y,0);z.rotation.z=s.giro*Math.PI/180;zonas.add(z)}
- setCamera();
+ pintarMedida();setCamera();
  }
  // Las piezas de una placa, como se guardan en los archivos.
  const piezas=(r,n)=>r.placas[n].flatMap(s=>{const c=r.cuerpos[s.cuerpo];return c.mallas.map(i=>({...colocada(mallas[i],c,s),...(c.mallas.length>1?{bloque:s.cuerpo,nombreBloque:c.nombre}:{})}))});
- // Señala una longitud en la primera pieza, siguiendo su postura.
- function highlight(axis,length){
- remove(dim);dim=null;const g0=group.children[0]?.geometry;if(!g0||!length){render();return}
- g0.computeBoundingBox();const b=g0.boundingBox,start=b.getCenter(new T.Vector3()),end=start.clone();start.z=end.z=b.max.z+.5;
- if(axis==="z"){start.x=end.x=b.max.x+1;start.z=b.min.z;end.z=start.z+length}else{start.x-=length/2;end.x+=length/2}
- const g=new T.BufferGeometry().setFromPoints([start,end]);dim=new T.Line(g,new T.LineBasicMaterial({color:0xa84e00,depthTest:false}));dim.renderOrder=10;marco.add(dim);render()
+ // Señala lo que mide una cota (senalar.js). Las líneas llevan un borde claro para verse sobre cualquier color, y también a través de la pieza.
+ // Devuelve cuántas marcas se ven: ninguna si su cuerpo está en otra placa.
+ function medida(marcas){marcadas=marcas??[];const n=pintarMedida();render();return n}
+ function pintarMedida(){
+ for(const m of cotas.children.slice()){m.geometry.dispose();m.material.dispose();m.dispose();cotas.remove(m)}
+ const r=Math.max(size.x,size.y,size.z,16)*.0085,tramos=[],puntas=[],arriba=new T.Vector3(0,1,0);let vistas=0;
+ for(const {cuerpo,linea,contorno} of marcadas){
+ const malla=group.children[cuerpo];if(!malla?.visible)continue;vistas++;malla.updateMatrixWorld(true);
+ const p=(linea??contorno).map(q=>new T.Vector3(...q).applyMatrix4(malla.matrixWorld));
+ if(contorno){p.forEach((a,i)=>tramos.push([a,p[(i+1)%p.length],.62]));continue}
+ const [a,b]=p,d=b.clone().sub(a),l=d.length();if(l)d.divideScalar(l);else continue;
+ // Una medida pequeña se señala desde fuera, como en un plano: flechas hacia dentro.
+ const h=r*5;if(l>h*2.6){puntas.push([a,d.clone().negate()],[b,d]);tramos.push([a.clone().addScaledVector(d,h*.8),b.clone().addScaledVector(d,-h*.8),1])}
+ else{puntas.push([a,d],[b,d.clone().negate()]);tramos.push([a.clone().addScaledVector(d,-h*2.6),a.clone().addScaledVector(d,-h*.8),1],[b.clone().addScaledVector(d,h*.8),b.clone().addScaledVector(d,h*2.6),1],[a,b,.6])}
+ }
+ // Cada punta acaba justo en el extremo de la medida.
+ for(const [color,ancho,orden] of [[0xffffff,1.9,20],[0x8a2b00,1,21]]){
+ const pon=(geo,l,matriz)=>{if(!l.length){geo.dispose();return}const m=new T.InstancedMesh(geo,new T.MeshBasicMaterial({color,depthTest:false,transparent:true}),l.length);l.forEach((x,i)=>m.setMatrixAt(i,matriz(x)));m.renderOrder=orden;m.frustumCulled=false;cotas.add(m)};
+ pon(new T.CylinderGeometry(1,1,1,8),tramos,([a,b,g])=>{const d=b.clone().sub(a),l=d.length()||1e-6;return new T.Matrix4().compose(a.clone().add(b).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(arriba,d.clone().divideScalar(l)),new T.Vector3(r*g*ancho,l+r*g*(ancho-1),r*g*ancho))});
+ pon(new T.ConeGeometry(1,1,14),puntas,([q,d])=>{const h=r*5*(ancho>1?1.22:1),e=ancho>1?r*.5:0;return new T.Matrix4().compose(q.clone().addScaledVector(d,e-h/2),new T.Quaternion().setFromUnitVectors(arriba,d),new T.Vector3(r*(ancho>1?2.9:2.1),h,r*(ancho>1?2.9:2.1)))});
+ }
+ return vistas;
  }
  // Contorno de la operación que se está editando, con sus puntos en las coordenadas de la pieza.
  let marca;
@@ -101,13 +125,13 @@ export function createView(host){
  }
  // Imagen de la placa que se ve, en JPEG, para el PDF de la entrega. Deja la vista como estaba.
  function foto(w,h){
- if(!renderer||box.isEmpty())return null;const antes=renderer.getSize(new T.Vector2()),pr=renderer.getPixelRatio(),cam=camera.clone(),planos=material.clippingPlanes,tapados=[marca,dim,refs].filter(x=>x?.visible);
+ if(!renderer||box.isEmpty())return null;const antes=renderer.getSize(new T.Vector2()),pr=renderer.getPixelRatio(),cam=camera.clone(),planos=material.clippingPlanes,tapados=[marca,cotas,refs].filter(x=>x?.visible);
  try{
- cam.aspect=w/h;cam.position.copy(center).addScaledVector(new T.Vector3(1,-1.45,1.1).normalize(),Math.max(size.length(),16)/2/Math.sin(cam.fov*Math.PI/360)*1.02);cam.lookAt(center);cam.updateProjectionMatrix();
+ cam.clearViewOffset();cam.aspect=w/h;cam.position.copy(center).addScaledVector(new T.Vector3(1,-1.45,1.1).normalize(),Math.max(size.length(),16)/2/Math.sin(cam.fov*Math.PI/360)*1.02);cam.lookAt(center);cam.updateProjectionMatrix();
  for(const x of tapados)x.visible=false;material.clippingPlanes=[];renderer.setPixelRatio(1);renderer.setSize(w,h,false);renderer.render(scene,cam);
  const url=renderer.domElement.toDataURL("image/jpeg",.85);if(!url.startsWith("data:image/jpeg"))return null;
  return {jpeg:Uint8Array.from(atob(url.split(",")[1]),c=>c.charCodeAt(0)),px:[w,h]};
  }finally{for(const x of tapados)x.visible=true;material.clippingPlanes=planos;renderer.setPixelRatio(pr);renderer.setSize(antes.x,antes.y,false);render()}
  }
- return {foto,update,colocar,piezas,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=(m.userData.z||0)+(on&&i?size.z*.8:0)});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ return {foto,update,colocar,piezas,outline,references,setCamera,medida,explode(on){group.children.forEach((m,i)=>{m.position.z=(m.userData.z||0)+(on&&i?size.z*.8:0)});group.updateMatrixWorld(true);pintarMedida();render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }

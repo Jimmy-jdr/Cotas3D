@@ -40,6 +40,7 @@ const propio=JSON.stringify(sample(plantilla("casquillo"))),copiaProfesor=Buffer
 const equipos={ordenador:{viewport:{width:1280,height:900}},movil:playwright.devices["iPhone 13"]};
 try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserType,...opciones}])=>{
  const errores=[],fuera=[],ctx=await navegador.newContext({...opciones,serviceWorkers:"block",acceptDownloads:true,locale:"es-ES",timezoneId:"Europe/Madrid"});ctx.setDefaultTimeout(15000);
+ await ctx.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
  ctx.on("request",r=>{if(!r.url().startsWith(origen)&&!/^(data|blob):/.test(r.url()))fuera.push(r.url())});
  await ctx.addInitScript(x=>{if(!localStorage.getItem("Cotas3D-design"))localStorage.setItem("Cotas3D-design",x)},propio);
  const listo=p=>p.waitForFunction(()=>!document.getElementById("makeShare").disabled&&document.getElementById("paraImprimir").getAttribute("aria-busy")==="false",null,{timeout:30000});

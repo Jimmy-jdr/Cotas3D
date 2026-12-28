@@ -38,7 +38,7 @@ await new Promise(ok=>servidor.listen(0,"127.0.0.1",ok));
 const origen="http://127.0.0.1:"+servidor.address().port+"/";
 const navegador=await chromium.launch();
 try{
- const pagina=await navegador.newPage();
+ const pagina=await navegador.newPage();await pagina.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
  await pagina.goto(origen+"index.html");
  const resultados=await pagina.evaluate(async casos=>{
   const w=new Worker("./js/engine.js",{type:"module"});
@@ -57,7 +57,7 @@ try{
  // Interfaz: abrir un enlace compartido y esperar la envolvente sin mensaje de error.
  for(const text of ["Lucía","Ñandú"]){
   const estado={...{schema:1,units:"mm",id:"llavero",plate:"X1 / P1",bed:[256,256,256],rotation:0,tolerance:.2,nozzle:.4,layer:.2,material:"PLA"},values:{...defaults(llavero),text}};
-  const p=await navegador.newPage();
+  const p=await navegador.newPage();await p.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
   await p.goto(shareURL(estado,origen));
   await p.waitForFunction(()=>/ mm$|pendiente/.test(document.getElementById("envelope").textContent),null,{timeout:60000});
   const envolvente=await p.textContent("#envelope"), aviso=await p.textContent("#draftState");

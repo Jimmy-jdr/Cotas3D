@@ -30,6 +30,7 @@ const equipos={ordenador:{viewport:{width:1280,height:900}},movil:playwright.dev
 try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserType,...opciones}])=>{
  const errores=[],fuera=[];
  const ctx=await navegador.newContext({...opciones,serviceWorkers:"block",acceptDownloads:true,locale:"es-ES"});ctx.setDefaultTimeout(8000);
+ await ctx.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
  // Nada del alumnado sale del equipo: se anota cualquier petición a otro sitio.
  ctx.on("request",r=>{if(!r.url().startsWith(origen)&&!/^(data|blob):/.test(r.url()))fuera.push(r.url())});
  const listo=p=>p.waitForFunction(()=>!document.getElementById("makeShare").disabled&&document.getElementById("paraImprimir").getAttribute("aria-busy")==="false",null,{timeout:20000});

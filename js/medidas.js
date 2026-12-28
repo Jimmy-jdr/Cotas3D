@@ -37,6 +37,8 @@ function encaja({s:[x,y,z],redonda,lados},bed){
  return plana(x,y,z)||!!lados&&(plana(x,z,y)||plana(y,z,x));
 }
 const piezas=(d,x)=>tamanos(d.id,{...d.values,...x},d.placements),todas=(d,x)=>piezas(d,x).flatMap(p=>p.s);
+// ¿Caben todas las piezas en la impresora elegida?
+export const cabenTodas=d=>piezas(d,{}).every(p=>encaja(p,d.bed));
 // Mayor valor de la cota con el que ninguna pieza se sale de la cama por culpa de ella.
 export function maximo(p,d){
  if(typeof p.max!=="number"||!Object.hasOwn(d.values,p.id))return p.max;

@@ -21,6 +21,7 @@ const origen="http://127.0.0.1:"+servidor.address().port+"/",navegador=await pla
 const equipos={ordenador:{viewport:{width:1280,height:900}},movil:playwright.devices["iPhone 13"]};
 try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  const {defaultBrowserType,...o}=opciones,ctx=await navegador.newContext({...o,serviceWorkers:"block",acceptDownloads:true}),p=await ctx.newPage(),errores=[];
+ await ctx.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
  ctx.setDefaultTimeout(30000);
  p.on("pageerror",e=>errores.push(e.message));
  const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:60000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
