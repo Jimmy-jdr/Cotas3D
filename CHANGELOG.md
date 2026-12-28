@@ -1,3 +1,13 @@
+# Sin publicar · Tareas y entregas
+
+- **Aula y descargas → Tareas.** El profesor crea la tarea con plantilla o pieza nueva, criterios con puntos y preguntas de cálculo, de cuestionario o abiertas. La reparte con enlace, QR o archivo (`cotas3d-tarea-1`).
+- Cada criterio puede tener un valor distinto por alumno, con mínimo, máximo y paso. Por número de lista no se repite ninguna combinación hasta agotarlas. La app dice cuántas hay y avisa si alguna pieza no se puede construir.
+- El alumno escribe su número de lista o un alias, ve qué le falta y va a cada cota desde la lista. Su trabajo se guarda solo, aparte de su propio diseño.
+- **Entregar** descarga un único PDF con el resumen y, dentro, la tarea, el alias, las respuestas, la justificación y el diseño (`cotas3d-entrega-1`). No lleva autor, grupo ni identificadores. También sirve de copia para seguir en otro dispositivo.
+- El editor de tareas sustituye al de retos. Los `cotas3d-reto-1` se abren igual en Ejercicios, con los mismos datos, y se pueden copiar a una tarea.
+- La ficha técnica ya no cambia por «?» el euro, las comillas inglesas ni los signos ≤ y ≥, que escribe como «<=» y «>=».
+- **Corregido:** volver a escribir el mismo valor en una cota la dejaba pendiente y bloqueaba la exportación. El aviso de un enlace de diseño dañado desaparecía al terminar el sólido.
+
 # Sin publicar · Postura de impresión
 
 - **Para imprimir**, debajo de la vista 3D: la app elige sobre qué cara va cada cuerpo, lo explica y dice cuánto soporte pide. Si ninguna postura lo evita, señala la zona y la cota que lo reduce.
