@@ -697,7 +697,8 @@ Cada pestaña escribía la tabla entera con lo que tenía en memoria. Bastaba co
 - La clase cambia por campos: nombre y número de alumnos.
 - **Trabajo del alumno** (`localStorage`): antes de escribir se lee lo guardado y se junta por respuesta, justificación y pieza entera. El evento `storage` trae los cambios de la otra pestaña. Lo borrado no reaparece.
 - **Borrador del editor:** igual, por campos de cabecera, criterios y preguntas.
-- **Se borra lo que decía la pregunta**, aunque se elija otra clase nada más confirmar. La primera versión de este arreglo podía borrar la otra; lo vio la batería del bloque 4 y `corregir-web.mjs` lo comprueba.
+- **Se borra lo que decía la pregunta.** La primera versión de este arreglo podía borrar la clase recién elegida; lo vio la batería del bloque 4. Ahora la clase y la tarea se fijan al preguntar, y la pregunta se quita si se elige otra.
+- **Lo cargado va a la clase que estaba abierta al cargarlo**, aunque se elija otra mientras se lee el ZIP o mientras se espera la copia del profesor. El mensaje dice en qué clase está. Si esa clase se borra entretanto, no se guarda nada y se dice. Antes iban a la que se estuviera viendo, también en la versión publicada.
 
 Otros caminos descartados: que gane el último y se avise, porque pierde uno de los dos si no se lee el aviso; y bloquear la segunda pestaña, porque impide mirar una clase mientras se corrige otra.
 
@@ -783,7 +784,7 @@ Cada fallo empieza por una prueba que lo reproduce y falla.
 | Bloque | Prueba nueva o ampliada | Archivos |
 |---|---|---|
 | 1 · masa | `masa-tarea.mjs`, `masa-web.mjs`, `tareas.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
-| 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
+| 1 · pestañas | `aula-cambios.mjs`, `clase-fija-web.mjs`, `corregir-web.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
 | 2 | `tabla-danada.mjs`, `tabla-danada-web.mjs`, `masa-tarea.mjs`, `masa-web.mjs`, `guia-web.mjs`, `accesible-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `aula-cambios.js`, `tarea.js`, `guia.js`, `ui.js`, `index.html`, `styles.css` |
 | 3 | `cuerpos.mjs`, `primera-vista-web.mjs`, `trabajo-danado-web.mjs`, `accesible-web.mjs` | `cuerpos.js`, `acerca.js`, `aparte.js`, `ui.js`, `report.js`, `tareas-ui.js`, `tarea-editor.js`, `index.html`, `styles.css` |
 | 4 · avellanado | `libre-reglas.mjs`, `senalar.mjs`, `fase-a-envio.mjs`, `pieza-nueva-web.mjs`, `pieza-nueva.py`, `pieza-nueva-cotas.py`, `pieza-nueva-arbol.py`, `pieza-nueva-ordenes.py` | `libre.js`, `libre-cad.js`, `senalar.js`, `taller-local.js`, `libre.py`, `libre_ordenes.py`, `receta.py`, `servidor.py` |

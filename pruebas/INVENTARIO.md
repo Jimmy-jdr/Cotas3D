@@ -78,7 +78,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
 | `pruebas/arreglos.mjs` | Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (26)
+## Necesita las bibliotecas de desarrollo (npm ci) (27)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -96,6 +96,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/volver-web.mjs` | Volver a la app desde todas las páginas que abre, y descargas que no ocupan la ventana en el iPhone instalado, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/trabajo-danado-web.mjs` | Trabajo del alumno, borrador del editor y diseño propio que no se entienden: se recupera lo que vale y lo demás se aparta y se descarga, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/primera-vista-web.mjs` | Medida de cada cuerpo, lista de la tarea plegada con la pieza a la vista y «Acerca de», en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/clase-fija-web.mjs` | «Corregir»: lo que se carga y lo que se borra es de la clase que estaba abierta, aunque se cambie entretanto, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/tabla-danada-web.mjs` | Tabla, tarea o clase dañada: aviso, copia aparte antes de escribir, descarga, copia de seguridad, restaurar y borrar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/dos-pestanas-web.mjs` | «Corregir» en dos pestañas, en los dos sentidos: cargar, puntuar, comentar, elegir versión, borrar, clases, copia y lo escrito justo antes de cerrar. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/dos-pestanas-alumno-web.mjs` | La tarea del alumno y el borrador del editor en dos pestañas: respuestas, pieza, entrega, borrado y tarea nueva. | Necesita Playwright con Chromium; sin él se omite. |

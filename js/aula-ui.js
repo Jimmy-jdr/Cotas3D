@@ -100,13 +100,13 @@ export function panelAula({host,save}){
   // Solo se redibuja lo que cambia: un botón no se va de debajo del dedo.
   for(const [n,l] of cajas){const x=l.map(q=>q.textContent).join("|");if(n.dataset.lleva!==x){n.dataset.lleva=x;n.replaceChildren(...l)}}abierta?.estado();
  }
- async function registrar(tarea,propia=true){
+ async function registrar(tarea,propia=true,en=clase){
   await abrir();const k=huella(tarea),antes=base.tareas.get(k),r={huella:k,tarea,propia:propia||!!antes?.propia,creada:antes?.creada??Date.now()};
   if(antes?.propia&&!propia)return k;base.tareas.set(k,r);await guardar(b=>b.tarea(r));
   // Si lo que no se entendía era la tarea, sus notas ya se pueden leer.
   if(base.danados.some(d=>!d.en&&d.llave.endsWith("/"+k)))await traer();
   // La clase recién creada toma el número de alumnos de la primera tarea.
-  const c=laClase();if(tarea.alumnos&&base.tareas.size===1&&!base.tablas.size&&c.alumnos!==tarea.alumnos)await cambiarClase(c,{alumnos:tarea.alumnos});
+  const c=base.clases.get(en)??laClase();if(tarea.alumnos&&base.tareas.size===1&&!base.tablas.size&&c.alumnos!==tarea.alumnos)await cambiarClase(c,{alumnos:tarea.alumnos});
   if(!tablaDe(clase,h)?.entregas.length)h=k;return k;
  }
  // Solo cambia ese dato: el nombre puesto en una pestaña y los alumnos puestos en la otra valen los dos.
@@ -121,34 +121,38 @@ export function panelAula({host,save}){
  const callar=()=>{parado=callado=true;taller.parar()};
 
  // ---- Cargar
+ // Cada entrega va a la clase que estaba abierta al cargarla, aunque entretanto se elija otra. Llegan como [{e,c}]; si esa clase ya no está, van a la que se ve.
  async function dejarEn(entregas,cuando){
   const nuevas=new Map();let repetidas=0;
-  for(const e of entregas){const k=huella(e.tarea);let b=tablaDe(clase,k);if(!b){b=tablaNueva(clase,k);base.tablas.set(llaveTabla(clase,k),b)}
+  for(const {e,c:suya} of entregas){const c=base.clases.has(suya)?suya:clase,k=huella(e.tarea),q=llaveTabla(c,k);let b=tablaDe(c,k);if(!b){b=tablaNueva(c,k);base.tablas.set(q,b)}
    if(b.entregas.length>=LIMITE.versiones)throw Error("Esta tabla ya tiene "+LIMITE.versiones+" entregas. Crea otra clase.");
-   if(anadir(base.tareas.get(k).tarea,b,e,cuando)){nuevas.set(k,(nuevas.get(k)??0)+1);const x=b.entregas.at(-1);apuntar(b,{tipo:"cargar",id:x.id,x})}else repetidas++}
+   if(anadir(base.tareas.get(k).tarea,b,e,cuando)){nuevas.set(q,{c,k,n:(nuevas.get(q)?.n??0)+1});const x=b.entregas.at(-1);apuntar(b,{tipo:"cargar",id:x.id,x})}else repetidas++}
   await escribirYa();return {nuevas,repetidas};
  }
+ const otraClase=(c,n)=>"«"+base.clases.get(c).nombre+"», la clase que tenías abierta al cargar"+(n===1?"la":"las")+".";
  function contar({nuevas,repetidas},antes){
-  const l=[],aqui=nuevas.get(h)??0,total=[...nuevas.values()].reduce((a,b)=>a+b,0);
+  const l=[],todas=[...nuevas.values()],suma=l=>l.reduce((s,x)=>s+x.n,0),total=suma(todas),deAqui=todas.filter(x=>x.c===clase),aqui=suma(deAqui.filter(x=>x.k===h));
   if(total)l.push(cantidad(total,"entrega nueva","entregas nuevas")+".");
-  for(const [k,n] of nuevas)if(k!==h)l.push((n===1?"1 es":n+" son")+" de «"+base.tareas.get(k).tarea.titulo+"»"+(aqui||antes?" y "+(n===1?"está":"están")+" en su tabla":"")+".");
+  for(const c of new Set(todas.map(x=>x.c)))if(c!==clase){const n=suma(todas.filter(x=>x.c===c));l.push((n===total?(n===1?"Está":"Están"):n===1?"1 está":n+" están")+" en "+otraClase(c,n))}
+  for(const {k,n} of deAqui)if(k!==h)l.push((n===1?"1 es":n+" son")+" de «"+base.tareas.get(k).tarea.titulo+"»"+(aqui||antes?" y "+(n===1?"está":"están")+" en su tabla":"")+".");
   if(repetidas)l.push(cantidad(repetidas,"ya estaba cargada","ya estaban cargadas")+": no "+(repetidas===1?"cambia":"cambian")+" nada.");return l;
  }
  async function cargar(lista){
   if(!puedo())return;trabajando=true;cerrarDetalle();ocupar("Leyendo archivos…");
-  const cuenta={archivos:0,bytes:0},entregas=[],copias=[],cuando=Date.now();if(bd.guarda)await traer().catch(()=>{});const antesTarea=h,antesMalos=malos.length;let leidos=0;
+  const suya=clase,cuenta={archivos:0,bytes:0},entregas=[],copias=[],cuando=Date.now();if(bd.guarda)await traer().catch(()=>{});const antesTarea=h,antesMalos=malos.length;let leidos=0;
   const malo=x=>{if(!malos.some(y=>y.nombre===x.nombre&&y.mensaje===x.mensaje))malos.push({nombre:x.nombre,mensaje:x.mensaje})};
   try{
    for(const {nombre,archivo} of lista){
     let bytes;try{if(archivo.size>LIMITE.zip)throw 0;bytes=new Uint8Array(await archivo.arrayBuffer())}catch(e){malo({nombre,mensaje:e===0?"El archivo supera 200 MB.":"No se ha podido leer el archivo."});continue}
     for(const x of leerCarga([{nombre,bytes}],cuenta)){if(x.entrega)entregas.push(x.entrega);else if(x.tarea)copias.push(x.tarea);else malo(x);if(++leidos%5===0){ocupar("Leyendo archivos… "+leidos);await pausa()}}
    }
-   for(const t of copias)await registrar(t);
-   for(const e of entregas){const k=huella(e.tarea);if(!base.tareas.has(k))pendientes.set(k,[...pendientes.get(k)??[],e])}
+   if(!base.clases.has(suya))throw Error("Esa clase se ha borrado mientras se cargaban las entregas. No se ha guardado ninguna.");
+   for(const t of copias)await registrar(t,true,suya);
+   const con=entregas.map(e=>({e,c:suya}));for(const x of con){const k=huella(x.e.tarea);if(!base.tareas.has(k))pendientes.set(k,[...pendientes.get(k)??[],x])}
    // Las que esperaban la copia del profesor se colocan en cuanto llega.
-   const listas=entregas.filter(e=>base.tareas.has(huella(e.tarea)));for(const [k,l] of pendientes)if(base.tareas.has(k)){listas.push(...l);pendientes.delete(k)}
+   const listas=con.filter(x=>base.tareas.has(huella(x.e.tarea)));for(const [k,l] of pendientes)if(base.tareas.has(k)){listas.push(...l);pendientes.delete(k)}
    const r=await dejarEn(listas,cuando),l=[];
-   if(r.nuevas.size&&!r.nuevas.get(h))h=[...r.nuevas].sort((a,b)=>b[1]-a[1])[0][0];else if(!r.nuevas.size&&copias.length)h=huella(copias.at(-1));
+   const deAqui=[...r.nuevas.values()].filter(x=>x.c===clase);if(deAqui.length&&!deAqui.some(x=>x.k===h))h=deAqui.sort((a,b)=>b.n-a.n)[0].k;else if(!r.nuevas.size&&copias.length)h=huella(copias.at(-1));
    l.push(...contar(r,antesTarea));if(copias.length)l.push(copias.length===1?"Tarea abierta: «"+copias[0].titulo+"».":copias.length+" tareas abiertas.");
    if(copias.length&&pendientes.size)l.push("Esa copia no es la tarea de las entregas que esperan. Quizá la cambiaste después de repartirla.");
    if(malos.length>antesMalos)l.push(cantidad(malos.length-antesMalos,"archivo no se ha podido usar","archivos no se han podido usar")+".");
@@ -159,7 +163,7 @@ export function panelAula({host,save}){
   await rehacer();
  }
  async function usarLaQueTraen(k){
-  if(!puedo())return;const l=pendientes.get(k);pendientes.delete(k);if(bd.guarda)await traer().catch(()=>{});await registrar(tareaDeEntregas(l),false);h=k;const r=await dejarEn(l,Date.now());mostrar();pintar();decirlo(contar(r,k).join(" "));await rehacer();
+  if(!puedo())return;const l=pendientes.get(k);pendientes.delete(k);if(bd.guarda)await traer().catch(()=>{});await registrar(tareaDeEntregas(l.map(x=>x.e)),false);if(l.some(x=>x.c===clase||!base.clases.has(x.c)))h=k;const r=await dejarEn(l,Date.now());mostrar();pintar();decirlo(contar(r,k).join(" "));await rehacer();
  }
  // Una carpeta soltada (Safari descomprime el ZIP al descargarlo) se recorre entera.
  async function soltado(dt){
@@ -218,7 +222,8 @@ export function panelAula({host,save}){
  }
  // Lo que se está escribiendo no se cambia desde fuera.
  const escribiendo=n=>!!n&&document.hasFocus()&&document.activeElement===n;
- function elegir(c,k){escribirYa();clase=c;h=k;cerrarDetalle();decirlo("");pintar()}
+ // La pregunta de borrar es de lo que se estaba viendo: al elegir otra cosa se quita.
+ function elegir(c,k){escribirYa();clase=c;h=k;cerrarDetalle();decirlo("");$("aula-copias").querySelector(".pregunta")?.remove();pintar()}
  function pedirNombre(texto,valor,hacer){
   const error=el("small",{clase:"field-error",role:"alert"}),x=el("input",{id:"aula-nombre-campo",maxLength:LIMITE.clase,value:valor}),cerrar=()=>{$("aula-nombre").replaceChildren();$("aula-clase").focus()};
   const f=el("form",{clase:"pregunta",onsubmit(e){e.preventDefault();try{hacer(leerClase({id:"x",nombre:x.value,alumnos:1}).nombre);$("aula-nombre").replaceChildren()}catch{error.textContent="Escribe un nombre para la clase.";x.focus()}},onkeydown(e){if(e.key==="Escape")cerrar()}},campo(texto,x),error,el("div",{clase:"actions"},el("button",{type:"submit",clase:"primary",texto:"Guardar"}),boton("Cancelar",cerrar)));
@@ -233,7 +238,7 @@ export function panelAula({host,save}){
   if(foco)$(foco)?.focus();
  }
  function dudas(){
-  $("aula-dudas").replaceChildren(...[...pendientes].map(([k,l])=>el("div",{clase:"pregunta",role:"group","data-duda":k},el("p",{texto:(l.length===1?"1 entrega es":l.length+" entregas son")+" de una tarea que no está en este navegador: «"+l[0].tarea.titulo+"». Abre tu copia del profesor para corregir con ella."}),
+  $("aula-dudas").replaceChildren(...[...pendientes].map(([k,l])=>el("div",{clase:"pregunta",role:"group","data-duda":k},el("p",{texto:(l.length===1?"1 entrega es":l.length+" entregas son")+" de una tarea que no está en este navegador: «"+l[0].e.tarea.titulo+"». Abre tu copia del profesor para corregir con ella."+[...new Set(l.map(x=>x.c))].filter(c=>c!==clase&&base.clases.has(c)).map(c=>{const n=l.filter(x=>x.c===c).length;return (n===l.length?(n===1?" Irá":" Irán"):n===1?" 1 irá":" "+n+" irán")+" a "+otraClase(c,n)}).join("")}),
    el("div",{clase:"actions"},archivos("Abrir mi copia",f=>cargar(f.map(x=>({nombre:x.name,archivo:x}))),{accept:".json,application/json"},"button primary"),boton("Usar la que traen las entregas",()=>usarLaQueTraen(k),{"data-usar":k}),boton("Descartar",()=>{pendientes.delete(k);dudas()})),
    el("small",{texto:"Si usas la que traen, comprueba antes que pide lo mismo que la tuya."}))));
   $("aula-malos").replaceChildren(...(malos.length?[el("div",{clase:"aviso-cota"},el("p",{},el("strong",{texto:malos.length===1?"Un archivo no se ha podido usar":malos.length+" archivos no se han podido usar"})),el("ul",{},malos.map(x=>el("li",{},el("strong",{texto:x.nombre.split("/").slice(-2).join(" / ")}),": "+x.mensaje))),
