@@ -437,7 +437,10 @@ pasos=guia({inicial:modoPrimero,colocar:colocarTarjeta,ir:tab,avisar:status,esta
  empezar(values){tareas.salir();commit({...fresh(plantilla("llavero")),values})},
  resultado(){$("comoHaSalido").open=true;pasos.irPaso(4,false);$("comoHaSalido").scrollIntoView({block:"start"});$("comoHaSalido").querySelector("summary").focus({preventScroll:true})}});
 pasos.abierta(currentPage);
-function acceptShared(){if(location.hash==="#aula-descargas"){tab("Descargas");history.replaceState(null,"",location.pathname+location.search);return true;}
+function acceptShared(){
+ // En el modo guiado, Descargas no tiene menú: del manual se vuelve al inicio, y de la práctica de la UT, a Tareas.
+ const pagina=location.hash==="#tareas"?"Tareas":location.hash!=="#aula-descargas"?"":!pasos.guiado()?"Descargas":/practica-ut/.test(document.referrer)?"Tareas":"Inicio";
+ if(pagina){tab(pagina);history.replaceState(null,"",location.pathname+location.search);return true;}
  if(location.hash.startsWith("#t1="))try{tareas.abrirTarea(tareaDeEnlace(location.hash));return true}catch(e){history.replaceState(null,"",location.pathname+location.search);tareas.avisar(e.message);return true}
  try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
  tareas.salir();commit(shared);aDiseno();history.replaceState(null,"",location.pathname+location.search);return true;

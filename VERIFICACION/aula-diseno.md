@@ -700,6 +700,23 @@ Cada pestaña escribía la tabla entera con lo que tenía en memoria. Bastaba co
 
 Otros caminos descartados: que gane el último y se avise, porque pierde uno de los dos si no se lee el aviso; y bloquear la segunda pestaña, porque impide mirar una clase mientras se corrige otra.
 
+## Bloque 2 · Lo guardado que no se entiende
+
+Bastaba una nota imposible dentro de una tabla para que la app escondiera la tabla entera. Decía «No se ha borrado», pero al volver a cargar las entregas escribía encima y se perdían notas y comentarios.
+
+- **Se recupera lo demás:** cada entrega se comprueba por separado. Las buenas salen con su nota y la dañada se nombra: «la entrega del alumno 7 en «Caja para un sensor»».
+- **Se aparta antes de escribir:** en la misma transacción, el registro original pasa a `x/<momento>/<llave>` y después se escribe la tabla. Abrir «Corregir» no cambia nada. Una versión anterior no mira esas llaves ni las borra, salvo con «Borrar todo» y «Restaurar».
+- **Se descarga** en JSON (`cotas3d-aula-danado-1`), con las notas y los comentarios a la vista. El aviso insiste hasta que se descarga. Después sigue en «Copia de seguridad y borrado».
+- **Copia de seguridad:** lleva lo dañado en `danados`, solo si lo hay; sin nada dañado es byte a byte la de antes. La versión publicada abre una copia con `danados`, pero no recupera esa parte.
+- **Restaurar** cambia lo que se entiende y conserva aparte lo dañado, de aquí y de la copia, sin repetirlo. La pregunta lo dice.
+- **Borrar** una tabla, una clase o todo se lleva también lo suyo dañado, y la pregunta avisa antes.
+- **Tarea dañada:** al volver a cargarla, sus notas reaparecen. **Clase dañada:** sus notas se conservan y se sigue en otra clase.
+
+## Bloque 2 · TPU y modo guiado
+
+- **Una sola tabla de densidades** para la tarjeta de impresión y las tareas. La del TPU, 1,21 g/cm³, sigue marcada como criterio de la app. Una entrega ya corregida con TPU, que salía con «falta un dato», se ofrece para volver a medir.
+- **«Tareas» y «Manual»** son dos enlaces debajo de «Mi primera pieza», solo en el inicio del modo guiado. Los cuatro pasos siguen igual. Del manual se vuelve al inicio y de la práctica de la UT a «Tareas»: antes se llegaba a «Descargas», que en modo guiado no tiene menú.
+
 ## Plan y pruebas
 
 Cada fallo empieza por una prueba que lo reproduce y falla.
@@ -708,7 +725,7 @@ Cada fallo empieza por una prueba que lo reproduce y falla.
 |---|---|---|
 | 1 · masa | `masa-tarea.mjs`, `masa-web.mjs`, `tareas.mjs` | `tarea.js`, `tarea-editor.js`, `tareas-ui.js`, `aula.js`, `reconstruir.js`, `ui.js`, `entrega.js` |
 | 1 · pestañas | `aula-cambios.mjs`, `dos-pestanas-web.mjs`, `dos-pestanas-alumno-web.mjs` | `aula-cambios.js`, `juntar.js`, `aula-base.js`, `aula-ui.js`, `tareas-ui.js`, `tarea-editor.js` |
-| 2 | tabla dañada, TPU y accesos del modo guiado | `aula-base.js`, `aula.js`, `lista-imprimir.js`, `guia.js` |
+| 2 | `tabla-danada.mjs`, `tabla-danada-web.mjs`, `masa-tarea.mjs`, `masa-web.mjs`, `guia-web.mjs`, `accesible-web.mjs` | `aula.js`, `aula-base.js`, `aula-ui.js`, `aula-cambios.js`, `tarea.js`, `guia.js`, `ui.js`, `index.html`, `styles.css` |
 | 3 | medidas por cuerpo, barra de la tarea y «Acerca de» | `ui.js`, `tareas-ui.js`, `styles.css` |
 | 4 · avellanado | geometría en Taller y FreeCAD, y las piezas de siempre | `libre.js`, `libre-cad.js`, `js/engine.js`, `libre.py` |
 

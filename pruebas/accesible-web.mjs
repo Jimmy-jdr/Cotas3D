@@ -81,6 +81,7 @@ try{await Promise.all(Object.entries(equipos).flatMap(([equipo,o])=>temas.map(as
  await boton("Siguiente: Comprueba").click();await mira("comprueba");await recorre("comprueba",16);await p.selectOption("#f-plate","Personalizada");await listo(p);await p.locator("#f-bed0").fill("20");await p.locator("#f-bed0").blur();await listo(p);await mira("no cabe");
  await boton("Siguiente: Imprime").click();await p.locator("#comoHaSalido>summary").click();await p.locator("[data-problema=encaja]>summary").click();await p.locator("#moreExports summary").click();await mira("imprime");await recorre("imprime",22);
  await p.locator('#pasosGuia [data-paso="1"]').click();await boton("Mi primera pieza").click();await listo(p);await mira("práctica");await boton("Salir de la práctica").click();
+ await p.locator('#pasosGuia [data-paso="1"]').click();await p.locator("#guiaTareas").click();await mira("tareas guiado");await recorre("tareas guiado",10);await p.locator('#pasosGuia [data-paso="1"]').click();
  // Modo completo y tareas.
  await boton("Modo completo").click();await p.locator("#tabInicio").click();await mira("inicio completo");await p.locator("#tabDiseño").click();await mira("diseño completo");await recorre("diseño completo",26);
  if(equipo==="movil"){await p.locator("#verVista").click();await mira("vista 3D")}
