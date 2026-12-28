@@ -4,7 +4,7 @@
 
 | Fase | Estado |
 |---|---|
-| 1 · Postura de impresión | Programada y probada, salvo parte de Mac. Pendiente de tu visto bueno y de abrir los tres 3MF en Bambu Studio |
+| 1 · Postura de impresión | Programada y probada en Linux, Windows y Mac. Pendiente de tu visto bueno y de abrir los tres 3MF en Bambu Studio |
 | 2 a 5 | Sin empezar |
 
 Para seguir en otra conversación, lee «Cierre de la fase 1» y «Para empezar la fase 2», al final de la fase 1.
@@ -210,10 +210,9 @@ imprime sin soporte.
 - Batería completa de FreeCAD, en Linux: 24 pruebas correctas y 0 con fallo, tanto en la 26.3 como en la 1.1.3.
 - FreeCAD y Taller eligen lo mismo en 60 diseños, en las dos versiones.
 - Windows, con FreeCAD 26.3: las 12 partes correctas.
+- Mac, con FreeCAD 26.3: las 13 partes correctas. Algunas necesitaron dos o tres intentos porque GitHub no tenía máquinas. Eso sale como «cancelled» y se repite con `gh run rerun NÚMERO --failed`.
 - La ventana «Exportar para imprimir», abierta en las dos versiones con la garita.
 - La huella de `js/engine.js` no ha cambiado.
-
-**Mac con el código nuevo:** en marcha. Las partes de Mac con chip de Apple («general», «freecad» e «instalación desde cero») no llegaron a empezar: GitHub no tenía máquinas. Hay que relanzarlas con `gh run rerun NÚMERO --failed`.
 
 **Lo que conviene saber**
 
