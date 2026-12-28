@@ -347,7 +347,7 @@ Lleva la tarea, el alias, las respuestas, la justificación y el diseño complet
 - Batería sin FreeCAD, en Linux: **84 correctas y 0 con fallo**. Se omite `esquema.cjs`, porque falta ajv.
 - FreeCAD 26.3 y 1.1.3: @@FC2@@
 - Windows: las 12 partes correctas. «Instalación desde cero» se repitió porque falló una descarga por la red.
-- Mac: @@MAC2@@
+- Mac: 3 partes correctas y ninguna con fallo cuando la subida de la fase 3 sustituyó la prueba. La de la fase 3 incluye todo este código.
 
 **Corregido de paso.** Ya pasaba en la versión publicada:
 
