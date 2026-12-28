@@ -49,8 +49,9 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  const firma=()=>seed(JSON.stringify([activa.respuestas,activa.justificacion,soloPieza(estado())]));
 
  // ---- Abrir, seguir y salir
- function activar(w){
-  activa=w;pendiente=null;if(location.hash.startsWith("#t1="))history.replaceState(null,"",location.pathname+location.search);
+ // Al recuperar la última tarea se respeta el enlace con el que se ha entrado: puede ser de otra.
+ function activar(w,entrada){
+  activa=w;pendiente=null;if(!entrada&&location.hash.startsWith("#t1="))history.replaceState(null,"",location.pathname+location.search);
   document.body.dataset.oculta=[...ocultas()].map(k=>["x","y","z"].includes(k)?"tamano":"masa").join(" ");
   // Un diseño guardado que ya no valga no borra las respuestas: la pieza empieza de nuevo.
   const mal=w.diseno&&!ponerDiseno(w.diseno);if(!w.diseno||mal)ponerDiseno(inicial(w.tarea));escribir();pintar();
@@ -75,7 +76,7 @@ export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,pon
  }
  function recuperar(){
   let k=null;try{k=localStorage.getItem(ACTIVA)}catch{}
-  const w=k&&(k===PRUEBA||k.startsWith(RAIZ+"t/"))?leerTrabajo(k):null;if(w)activar(w);else pintar();return !!w;
+  const w=k&&(k===PRUEBA||k.startsWith(RAIZ+"t/"))?leerTrabajo(k):null;if(w)activar(w,true);else pintar();return !!w;
  }
 
  // ---- Lo que falta

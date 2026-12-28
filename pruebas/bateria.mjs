@@ -112,6 +112,8 @@ const PRUEBAS = [
   ["pruebas/tareas.mjs", "dependencias", "Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores."],
   ["pruebas/entregas.mjs", "dependencias", "Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar."],
   ["pruebas/tareas-web.mjs", "dependencias", "Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/aula.mjs", "dependencias", "Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad."],
+  ["pruebas/corregir-web.mjs", "dependencias", "Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/postura-archivos.mjs", "dependencias", "3MF y STL exportados de las 19 plantillas (nominal, mínimo y máximo) y 80 piezas nuevas: tocan la cama, caben, no se solapan y son cerrados."],
   ["pruebas/esquema.cjs", "dependencias", "Validación independiente con el esquema JSON (Draft 2020-12).", "Necesita ajv 8, que no figura en package.json."],
   ["pruebas/build-reproducible.mjs", "dependencias", "npm run build regenera exactamente los archivos del repositorio."],

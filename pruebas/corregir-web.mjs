@@ -80,7 +80,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  await p.locator('[data-foco="7"]').click();assert.match(await texto(p,"#aula-detalle .cita"),/Segunda versión/);await p.locator("#aula-version").selectOption({index:0});await p.waitForFunction(()=>!/Segunda/.test(document.querySelector("#aula-detalle .cita").textContent));await guardado(p);await p.locator("#aula-volver").click();
 
  // ---- Exportar.
- {const d=await bajar(p,"#aula-csv"),l=d.datos.toString("utf8").split("\r\n");assert.equal(d.nombre,"notas-mi-clase-caja-para-sensor.csv");assert.deepEqual([...d.datos.subarray(0,3)],[239,187,191]);assert(l[0].startsWith("\uFEFFAlias;Entregado;Fecha;Nota;"));assert(l[1].startsWith("1;sí;10/02/2027;8;7,5;10;4;4;"),l[1]);assert.match(await texto(p,"#aula-mensaje"),/sin valorar/)}
+ {const d=await bajar(p,"#aula-csv"),l=d.datos.toString("utf8").split("\r\n");assert.equal(d.nombre,"notas-mi-clase-caja-para-sensor.csv");assert.deepEqual([...d.datos.subarray(0,3)],[239,187,191]);assert(l[0].startsWith("\uFEFFAlias;Entregado;Fecha;Nota;"));assert(l[1].startsWith("1;sí;2027-02-10;8;7,5;10;4;4;"),l[1]);assert.match(await texto(p,"#aula-mensaje"),/sin valorar/)}
  {const d=await bajar(p,"#aula-pdf"),z=unzipSync(d.datos);assert.equal(d.nombre,"comentarios-mi-clase-caja-para-sensor.zip");assert.equal(Object.keys(z).length,5)}
 
  // ---- Recargar: todo sigue, sin rehacer nada, y volver a cargar el mismo ZIP no cambia nada.
@@ -92,9 +92,9 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
 
  // ---- Otra clase con los mismos números no se mezcla. Una tarea que solo traen las entregas y una pieza que no se puede construir.
  await p.locator("#aula-clase").selectOption("");await p.fill("#aula-nombre-campo"," ");await p.keyboard.press("Enter");await espera(p,"#aula-nombre .field-error","Escribe un nombre");await p.fill("#aula-nombre-campo","1.º B");await p.keyboard.press("Enter");await p.waitForFunction(()=>document.querySelector("#aula-clase").selectedOptions[0].text==="1.º B");assert.equal(await p.locator("#aula-tabla tbody tr").count(),0);
- await dar(p,"#aula-archivos","1.pdf",await dePlaca("1"));await p.locator("[data-usar]").click();await espera(p,"#aula-mensaje","1 entrega nueva");await rehecho(p);await espera(p,"#aula-tabla","no de tu copia");assert.deepEqual(await fila(p,"1"),{criterios:"2 de 2",nota:"10",avisos:[]});
+ await dar(p,"#aula-archivos","1.pdf",await dePlaca("1"));await p.locator("[data-usar]").click();await espera(p,"#aula-mensaje","1 entrega nueva");await rehecho(p);await espera(p,"#aula-tabla","no de tu copia");assert.deepEqual(await fila(p,"1"),{criterios:"2 de 2",nota:"10",avisos:["sin cambios"]});
  // Un motor que no puede hacer la pieza (aquí, uno de mentira que siempre falla): cuenta como no cumplido y se dice por qué.
- {const q=await abrir();await q.route("**/js/engine.js",x=>x.fulfill({contentType:"text/javascript",body:'self.onmessage=e=>postMessage({type:"error",rev:e.data.rev,message:"Hueco 1: parte la pieza en trozos."})'}));await corregir(q);await dar(q,"#aula-archivos","2.pdf",await dePlaca("2"));await rehecho(q);const r=await fila(q,"2");assert.equal(r.criterios,"0 de 2");assert.deepEqual(r.avisos,["sin pieza","igual"]);
+ {const q=await abrir();await q.route("**/js/engine.js",x=>x.fulfill({contentType:"text/javascript",body:'self.onmessage=e=>postMessage({type:"error",rev:e.data.rev,message:"Hueco 1: parte la pieza en trozos."})'}));await corregir(q);await dar(q,"#aula-archivos","2.pdf",await dePlaca("2"));await rehecho(q);const r=await fila(q,"2");assert.equal(r.criterios,"0 de 2");assert.deepEqual(r.avisos,["sin pieza","sin cambios"]);
   await q.locator('[data-foco="2"]').click();await espera(q,"#aula-pieza","parte la pieza");await q.locator("#aula-volver").click();await q.close();}
  // El motor no se abre: no se inventa nada, y se puede seguir después.
  {const q=await abrir();await q.route("**/js/engine.js",x=>x.abort());await corregir(q);await dar(q,"#aula-archivos","5.pdf",await dePlaca("5"));await espera(q,"#aula-mensaje","núcleo CAD");assert((await fila(q,"5")).avisos.includes("sin rehacer"));await q.unroute("**/js/engine.js");await q.locator("#aula-rehacer").click();await rehecho(q);assert.equal((await fila(q,"5")).nota,"10");
@@ -121,6 +121,14 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  // ---- La tarea que se reparte desde el editor queda lista para corregir. Soltar archivos vale lo mismo que elegirlos.
  await p.locator("#tarea-editor>summary").click();await p.locator("#tarea-titulo").waitFor();await p.fill("#tarea-titulo","Desde el editor");await p.waitForTimeout(400);await p.locator("#tarea-compartir").click();await p.waitForFunction(()=>[...document.querySelector("#aula-tarea").options].some(o=>o.text.startsWith("Desde el editor")));
  const nuevaTarea=T.leerTarea({...T.ejemplo,titulo:"Desde el editor"}),uno=[...await pdf("2",{t:nuevaTarea})];await p.evaluate(b=>{const d=new DataTransfer();d.items.add(new File([new Uint8Array(b)],"e.pdf"));document.querySelector("#aula-zona").dispatchEvent(new DragEvent("drop",{dataTransfer:d,bubbles:true,cancelable:true}))},uno);await espera(p,"#aula-mensaje","1 entrega nueva");await rehecho(p);assert.equal((await fila(p,"2")).criterios,"4 de 4");
+
+ // ---- De punta a punta: el alumno entrega con la app y el profesor la carga. Las dos cuentas coinciden.
+ for(const [pieza,criterios] of [["caja",T.ejemplo.criterios],["carcasa",[{tipo:"cota",cota:"wall",op:"=",min:2,max:3,paso:.2,puntos:1},{tipo:"medida",que:"masa",op:"<=",valor:80,puntos:1},{tipo:"soportes",puntos:1}]]]){
+  const t=T.leerTarea({...T.ejemplo,titulo:"De verdad "+pieza,pieza,criterios}),q=await ctx.newPage();q.on("pageerror",e=>errores.push(e.message));await q.goto(origen+new URL(T.enlaceTarea(t,origen)).hash);await q.fill("#tarea-alias","4");await q.keyboard.press("Enter");await listo(q);
+  await q.fill("#tarea-r0","12,5");await q.fill("#tarea-r1","Porque sí.");await q.locator("#tarea-entregar").click();await q.waitForFunction(()=>document.querySelector("#tarea-descargar")?.disabled===false);const d=await bajar(q,"#tarea-descargar");await q.close();
+  await p.locator("#aula-archivos").setInputFiles([{name:"t.json",mimeType:"application/json",buffer:Buffer.from(T.escribirTarea(t))},{name:d.nombre,mimeType:"application/pdf",buffer:d.datos}]);await espera(p,"#aula-mensaje","Tarea abierta: «"+t.titulo);await rehecho(p);
+  const f=await fila(p,"4"),e=E.leerArchivo(d.datos);assert.deepEqual(f.avisos,["sin cambios","por valorar"],pieza);assert.equal(f.criterios,e.resultado.filter(Boolean).length+" de "+criterios.length,pieza);
+ }
 
  // ---- Tamaños, identificadores y nada hacia fuera.
  const mal=await p.evaluate(()=>{const ids=[...document.querySelectorAll("[id]")].map(n=>n.id);return {repetidos:ids.filter((x,i)=>ids.indexOf(x)!==i),bajos:[...document.querySelectorAll("#aula button,#aula select,#aula input:not([hidden]),#aula .button")].filter(n=>n.offsetParent&&n.getBoundingClientRect().height<43.5).map(n=>n.id||n.textContent),ancho:document.documentElement.scrollWidth-innerWidth}});

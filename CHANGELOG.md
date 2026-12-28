@@ -1,3 +1,13 @@
+# Sin publicar · Corregir entregas
+
+- **Aula y descargas → Tareas → Corregir entregas.** El profesor carga muchos archivos, una carpeta o el ZIP del aula virtual. Un archivo dañado se señala y no detiene a los demás.
+- La app rehace cada pieza y comprueba los criterios con la tarea del profesor. Lo que dice el archivo solo se compara.
+- Tabla de la clase con criterios, nota propuesta y avisos: datos de otro alumno, diseño idéntico, pieza sin cambios, entrega repetida, fuera de fecha y otros. Un aviso no es una acusación: decide el profesor.
+- Al abrir una entrega se ve la pieza en 3D, lo esperado y lo entregado. Se cambian los puntos y la nota, y se escribe un comentario.
+- Notas en CSV para Excel en español y un PDF de comentarios por alumno, sin los avisos.
+- Varias clases, para que el alumno 7 de un grupo no se mezcle con el 7 de otro. Seguimiento por alias y lo que más falla.
+- Todo se guarda en el navegador del profesor, con copia de seguridad (`cotas3d-aula-1`), restauración y borrado con confirmación.
+
 # Sin publicar · Tareas y entregas
 
 - **Aula y descargas → Tareas.** El profesor crea la tarea con plantilla o pieza nueva, criterios con puntos y preguntas de cálculo, de cuestionario o abiertas. La reparte con enlace, QR o archivo (`cotas3d-tarea-1`).

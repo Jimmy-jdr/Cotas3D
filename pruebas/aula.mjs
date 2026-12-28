@@ -64,6 +64,11 @@ const con=(...l)=>{const b=nueva();for(const e of l){assert(A.anadir(tarea,b,lei
  // Una clase que solo usa alias no tiene una lista de números que echar en falta.
  assert.deepEqual(A.filasDe(tarea,clase,con(entrega("sol"),entrega("luna"))).map(x=>x.alias),["luna","sol"]);assert.equal(A.filasDe(tarea,clase,nueva()).length,12);
  assert(tipos(fila(con(E.montar({...entrega("1"),tarea},new Date("2027-02-17T09:00:00Z"))),"1")).includes("tarde"));}
+// La pieza de partida, sin tocar, puede coincidir con los datos de otro: se dice que no ha cambiado nada, y no lo otro.
+{const t=T.leerTarea({...tarea,criterios:[{tipo:"cota",cota:"wall",op:"=",min:1.6,max:2.8,paso:.4,puntos:2}],preguntas:[]}),b=A.tablaNueva(clase.id,T.huella(t)),d=T.inicial(t),otro=copia(d);otro.values.length=90;
+ const [x,y,z]=["1","2","3","4","5","6"].filter(a=>T.datos(t,a)[0]!==d.values.wall);for(const [a,q] of [[x,d],[y,d],[z,otro]]){A.anadir(t,b,leida(entrega(a,{t,diseno:q})),1);b.entregas.at(-1).medidas=copia(medidas)}
+ for(const a of [x,y])assert.deepEqual(tipos(fila(b,a,clase,t)),["sin cambios"]);assert.deepEqual(tipos(fila(b,z,clase,t)),[],"cambia otra cota y deja la pared de partida");
+ const q=copia(d);q.values.wall=T.datos(t,x)[0]===1.6?2.8:1.6;A.anadir(t,b,leida(entrega(x,{t,diseno:q})),2);b.entregas.at(-1).medidas=copia(medidas);assert(tipos(fila(b,x,clase,t)).includes("datos de otro"));}
 // Si la tarea pide lo mismo a todos, un diseño igual solo informa.
 {const t=T.leerTarea({...tarea,criterios:[{tipo:"cota",cota:"length",op:"=",valor:70,puntos:2}],preguntas:[]}),b=A.tablaNueva(clase.id,T.huella(t));for(const a of ["1","2"]){A.anadir(t,b,leida(entrega(a,{t})),1);b.entregas.at(-1).medidas=copia(medidas)}
  const f=fila(b,"1",clase,t);assert.deepEqual(tipos(f),["igual"]);assert.match(f.avisos[0].texto,/Es normal/);}
@@ -74,7 +79,7 @@ assert.equal(A.de(["6"]),"del alumno 6");assert.equal(A.de(["6","14","luna"]),"d
 
 // --- CSV: separador, coma decimal, BOM y nada que Excel pueda ejecutar. ---
 {const b=con(entrega("1"),entrega("luna"));b.entregas[0].puntos[6]=.75;b.entregas[0].comentario='=1+1; "ojo"\nsegunda';b.entregas[1].comentario="+34 @x";const x=A.csvNotas(tarea,A.filasDe(tarea,clase,b));assert(x.startsWith("\uFEFFAlias;Entregado;Fecha;Nota;"));
- const l=x.slice(1).split("\r\n");assert.equal(l.length,1+13+1);assert(l[1].startsWith("1;sí;10/02/2027;9,75;9,75;10;4;4;2;1;2;1;2;1;0,75;"));assert(l[1].endsWith("\"'=1+1; \"\"ojo\"\"\nsegunda\""));assert(l[13].startsWith("luna;sí;"));assert(l[13].endsWith(";'+34 @x"));assert.match(l[2],/^2;no;+Sin entrega;$/);
+ const l=x.slice(1).split("\r\n");assert.equal(l.length,1+13+1);assert(l[1].startsWith("1;sí;2027-02-10;9,75;9,75;10;4;4;2;1;2;1;2;1;0,75;"));assert(l[1].endsWith("\"'=1+1; \"\"ojo\"\"\nsegunda\""));assert(l[13].startsWith("luna;sí;"));assert(l[13].endsWith(";'+34 @x"));assert.match(l[2],/^2;no;+Sin entrega;$/);
  const columnas=l[0].split(";").length;for(const f of [l[2],l[13]])assert.equal(f.split(";").length,columnas);
  // Una pregunta que empiece por «=» tampoco llega como fórmula, ni por la cabecera.
  const t=T.leerTarea({...tarea,preguntas:[{tipo:"abierta",texto:"=HYPERLINK(1)",puntos:1}]});assert(!/(^|;)[=+@-]/m.test(A.csvNotas(t,[]).slice(1)));}
@@ -104,4 +109,4 @@ const texto=A.escribirCopia(base,new Date("2027-02-20T10:00:00Z"));
 // --- Una clase grande se calcula sin que la página se quede parada. ---
 {const t=T.leerTarea({...tarea,criterios:[...tarea.criterios,{tipo:"medida",que:"x",op:"=",min:60,max:100,paso:1,puntos:1}]}),grande={...clase,alumnos:300},b=A.tablaNueva(clase.id,T.huella(t));for(let i=1;i<=300;i++){A.anadir(t,b,leida(entrega(String(i),{t})),1);b.entregas.at(-1).medidas=copia(medidas)}
  const antes=performance.now();A.filasDe(t,grande,b);const ms=performance.now()-antes;assert(ms<3000,"300 alumnos en "+Math.round(ms)+" ms");console.log("300 alumnos: "+Math.round(ms)+" ms.");}
-console.log("Corrección: carga de ZIP y archivos sueltos, archivos dañados, puntos, 14 avisos, CSV, comentarios, seguimiento y copia. Correcto.");
+console.log("Corrección: carga de ZIP y archivos sueltos, archivos dañados, puntos, 15 avisos, CSV, comentarios, seguimiento y copia. Correcto.");

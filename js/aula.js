@@ -5,7 +5,7 @@ import {PROJECT} from "./config.js";
 import {escritor} from "./paginas.js";
 import {pagedPDF} from "./drawing-export.js";
 import {fechaLarga,leerArchivo,nombrePDF,suma,validar} from "./entrega.js";
-import {FORMATO as TAREA,MEDIDAS,TOPE,comprobar,corregir,datos,esSuPieza,esperado,huella,leerNumero,leerTarea,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
+import {FORMATO as TAREA,MEDIDAS,TOPE,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
 // Corrección, sin pantalla: carga de archivos, puntos, avisos, notas y copia de seguridad del profesor.
 // Todo se calcula con la tarea del profesor y el diseño entregado. Lo que decía la app del alumno solo se compara.
 export const FORMATO="cotas3d-aula-1";
@@ -106,17 +106,21 @@ export function filasDe(t,clase,tabla){
  const todos=[...new Set([...(usaNumeros?Array.from({length:clase.alumnos},(_,i)=>String(i+1)):[]),...alias])].sort(porAlias);
  const suyos=propios(t),dato=new Map(),datoDe=a=>dato.get(a)??(dato.set(a,suyos.length?datos(t,a):[]),dato.get(a)),mismos=(a,b)=>suyos.every(i=>datoDe(a)[i]===datoDe(b)[i]);
  const filas=todos.map(a=>{const x=vigente(tabla,a);return {alias:a,x,ev:x&&evaluar(t,x),avisos:[]}}),hay=filas.filter(f=>f.x),grupos=new Map();
+ const partida=inicial(t),sinTocar=pieza(partida);
  for(const f of hay){const k=pieza(f.x.e.diseno);grupos.set(k,[...grupos.get(k)??[],f])}
  for(const f of hay){
   const {alias:a,x,ev}=f,e=x.e,di=(tipo,texto)=>f.avisos.push({tipo,texto}),veces=versiones(tabla,a).length;
   if(!esSuPieza(t,e.diseno))di("otra pieza","Ha entregado otra pieza: «"+nombrePieza({pieza:e.diseno.id,base:e.diseno.values.base})+"»");
   if(x.fallo)di("sin pieza","La pieza no se ha podido rehacer: "+x.fallo);else if(!ev.medida)di("sin rehacer","Falta rehacer la pieza");
-  if(suyos.length&&suyos.some(i=>ev.filas[i].ok===false)&&esSuPieza(t,e.diseno)){
+  const igualQue=pieza(e.diseno),cotas=suyos.filter(i=>t.criterios[i].tipo==="cota"),valor=i=>e.diseno.values[t.criterios[i].cota];
+  if(igualQue===sinTocar)di("sin cambios","La pieza es la de partida, sin cambios");
+  // Un valor de partida que nadie ha tocado puede coincidir con el de otro alumno: eso no dice nada.
+  else if(suyos.some(i=>ev.filas[i].ok===false)&&esSuPieza(t,e.diseno)&&(!cotas.length||cotas.some(i=>Math.abs(valor(i)-partida.values[t.criterios[i].cota])>1e-6))){
    // Primero las cotas, que se comparan sin medir nada; luego, el resto de criterios propios.
-   const cotas=suyos.filter(i=>t.criterios[i].tipo==="cota"),otros=todos.filter(b=>b!==a&&!mismos(a,b)&&cotas.every(i=>Math.abs(datoDe(b)[i]-e.diseno.values[t.criterios[i].cota])<1e-6)).filter(b=>cotas.length===suyos.length||(c=>suyos.every(i=>c[i].ok===true))(comprobar(t,b,e.diseno,x.medidas??undefined)));
+   const otros=todos.filter(b=>b!==a&&!mismos(a,b)&&cotas.every(i=>Math.abs(datoDe(b)[i]-valor(i))<1e-6)).filter(b=>cotas.length===suyos.length||(c=>suyos.every(i=>c[i].ok===true))(comprobar(t,b,e.diseno,x.medidas??undefined)));
    if(otros.length)di("datos de otro","Su pieza cumple los datos "+de(otros)+", no los suyos");
   }
-  const iguales=grupos.get(pieza(e.diseno)).filter(g=>g!==f);
+  const iguales=igualQue===sinTocar?[]:grupos.get(igualQue).filter(g=>g!==f);
   if(iguales.length){const normal=iguales.every(g=>mismos(a,g.alias));di(normal?"igual":"idéntico","Diseño idéntico al "+de(iguales.map(g=>g.alias))+(normal?". Es normal: la tarea les pide lo mismo":""))}
   if(veces>1)di("repetida","Ha entregado "+veces+" veces");
   if(esNumero(a)&&+a>clase.alumnos)di("fuera de lista","La clase llega al "+clase.alumnos);
@@ -132,7 +136,7 @@ export function filasDe(t,clase,tabla){
 }
 
 // ---- Notas para la hoja de cálculo
-// Con «;», coma decimal y marca UTF-8, que es lo que espera Excel con Windows en español.
+// Con «;», coma decimal y marca UTF-8, que es lo que espera Excel con Windows en español. La fecha, año-mes-día: no se confunde en ningún idioma.
 const celda=v=>{
  if(typeof v==="number")return String(v).replace(".",",");
  // Un texto que empiece así, Excel lo ejecutaría como fórmula.
@@ -141,7 +145,7 @@ const celda=v=>{
 export function csvNotas(t,filas){
  const corto=(x,n)=>x.length>n?x.slice(0,n-1).trimEnd()+"…":x;
  const cabeza=["Alias","Entregado","Fecha","Nota","Puntos","Puntos máximos","Criterios cumplidos","Criterios",...t.criterios.map((c,i)=>"C"+(i+1)+" "+nombrar(t,c)+" (máx. "+num(c.puntos)+")"),...t.preguntas.map((p,i)=>"P"+(i+1)+" "+corto(p.texto,40)+" (máx. "+num(p.puntos)+")"),"Avisos","Comentario"];
- const huecos=n=>Array(n).fill(""),cuerpo=filas.map(({alias:a,x,ev,avisos})=>[esNumero(a)?+a:a,...(x?["sí",x.e.fecha?fechaLarga(dia(x.e.fecha)):"",ev.nota??"",ev.puntos,ev.max,ev.cumplidos,ev.criterios,...ev.filas.map(f=>f.falta?"":f.valen)]:["no",...huecos(6+t.criterios.length+t.preguntas.length)]),avisos.map(q=>q.texto).join(". "),x?.comentario??""]);
+ const huecos=n=>Array(n).fill(""),cuerpo=filas.map(({alias:a,x,ev,avisos})=>[esNumero(a)?+a:a,...(x?["sí",x.e.fecha?dia(x.e.fecha):"",ev.nota??"",ev.puntos,ev.max,ev.cumplidos,ev.criterios,...ev.filas.map(f=>f.falta?"":f.valen)]:["no",...huecos(6+t.criterios.length+t.preguntas.length)]),avisos.map(q=>q.texto).join(". "),x?.comentario??""]);
  return "\uFEFF"+[cabeza,...cuerpo].map(l=>l.map(celda).join(";")).join("\r\n")+"\r\n";
 }
 // Lo que recibe el alumno. Los avisos no salen: son para el profesor. Las respuestas, solo si la tarea deja verlas.

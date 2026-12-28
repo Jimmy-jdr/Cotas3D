@@ -126,6 +126,8 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  await p.locator("#tarea-borrar").click();await p.getByRole("button",{name:"No",exact:true}).click();assert.equal((await claves(p)).length,1);await p.locator("#tarea-borrar").click();await p.getByRole("button",{name:"Sí, borrar"}).click();await listo(p);assert.deepEqual(await claves(p),[]);assert.equal(await almacen(p,"Cotas3D-tarea/activa"),null);
  // El mismo archivo en otro dispositivo limpio recupera el trabajo entero.
  await dar(p,"#tarea-archivo-alumno",pdf.nombre,pdf.datos);await listo(p);await espera(p,"#tarea-cuenta","Todo hecho: 7 de 7");
+ // Con una tarea empezada, el enlace de otra abre la otra; al cancelar, la empezada sigue igual.
+ await p.goto(origen+"?z"+new URL(enlaceTarea({...tarea,titulo:"Segunda tarea"},origen)).hash);await listo(p);await espera(p,"#tarea-alumno h2","Segunda tarea");assert(await p.locator("#tarea-alias").isVisible());await p.getByRole("button",{name:"Cancelar"}).click();await espera(p,"#tarea-cuenta","Todo hecho: 7 de 7");
  // Un enlace dañado avisa y no abre nada.
  await p.locator("#tarea-salir").click();await p.goto(origen+"?x#t1=AAAA");await listo(p);await espera(p,"#tarea-aviso","enlace");assert(await p.locator("#tareas").isVisible());assert.equal(new URL(p.url()).hash,"");
  await p.goto(origen+"?y#d1=AAAA");await listo(p);assert.match(await p.textContent("#status"),/Enlace de diseño no válido/);
