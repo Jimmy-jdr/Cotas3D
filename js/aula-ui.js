@@ -26,7 +26,7 @@ export function panelAula({host,save}){
  const tareaEn=(c,k)=>tablaDe(c,k)?.entregas.length?k:[...base.tablas.values()].filter(b=>b.clase===c&&b.entregas.length).sort((a,b)=>Math.max(...b.entregas.map(x=>x.cargada))-Math.max(...a.entregas.map(x=>x.cargada)))[0]?.huella??(base.tareas.has(k)?k:[...base.tareas.values()].sort((a,b)=>b.creada-a.creada)[0]?.huella??"");
  const laTabla=()=>tablaDe(clase,h)??tablaNueva(clase,h);
  // Devuelve lo que diga la base, o nada si no se ha podido guardar.
- async function guardar(hacer){try{return await hacer(bd)}catch{$("aula-guardado").textContent="No se ha podido guardar en este navegador. Descarga una copia de seguridad antes de cerrar la página.";$("aula-guardado").classList.add("aviso-cota")}}
+ async function guardar(hacer){envios++;try{return await hacer(bd)}catch{$("aula-guardado").textContent="No se ha podido guardar en este navegador. Descarga una copia de seguridad antes de cerrar la página.";$("aula-guardado").classList.add("aviso-cota")}}
  const id=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  async function leerBase(){
   base=await bd.leer();if(!base.clases.size){const c={id:id(),nombre:"Mi clase",alumnos:30};if(bd.guarda&&!base.raras.length){await guardar(b=>b.estrenar(c));base=await bd.leer()}if(!base.clases.size)base.clases.set(c.id,c)}
@@ -48,7 +48,7 @@ export function panelAula({host,save}){
   cola.set(k,{b,c});clearTimeout(reloj);if(ya)return escribirYa();reloj=setTimeout(escribirYa,400);
  }
  async function escribirYa(){
-  clearTimeout(reloj);const van=[...cola].filter(([,q])=>!q.va);if(!van.length)return;envios++;
+  clearTimeout(reloj);const van=[...cola].filter(([,q])=>!q.va);if(!van.length)return;
   const grupos=new Map();for(const [k,q] of van){q.va=true;const g=grupos.get(q.b)??{clase:q.b.clase,huella:q.b.huella,registro:base.tareas.get(q.b.huella),cambios:[],llaves:[]};g.cambios.push(q.c);g.llaves.push([k,q]);grupos.set(q.b,g)}
   const l=[...grupos.values()],r=await guardar(d=>d.cambiar(l));let llena=false;
   if(!r){for(const [,q] of van)q.va=false;return}
@@ -84,9 +84,9 @@ export function panelAula({host,save}){
    for(const {b,c} of cola.values()){const suya=tablaDe(b.clase,b.huella),x=suya&&entregaDe(b,c.id);if(c.tipo!=="valor")suya&&aplicar(suya,c);else if(x)ponerValor(x,c.campo,c.a)}
    for(const [k,q] of choques){const x=entregaDe(q.b,q.c.id);if(!x)choques.delete(k);else if((q.guardado=valorDe(x,q.c.campo))===q.c.a)choques.delete(k)}
    situar()}finally{leyendo=null}})();
- // Otra pestaña ha guardado algo: entra enseguida, también con una entrega abierta. Con la página oculta, al volver.
+ // Otra pestaña ha guardado algo: entra enseguida, también con una entrega abierta. Al volver a la pestaña se mira siempre: de fondo, el aviso puede no llegar.
  async function refrescar(){if(!vieja||!bd?.guarda||!base||document.hidden||!host.open)return;await traer();if(!$("aula-zona"))return;pintar();pintarChoques()}
- document.addEventListener("visibilitychange",()=>{if(document.hidden){escribirYa();apartar()}else refrescar()});window.addEventListener("pagehide",()=>{escribirYa();apartar()});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){escribirYa();apartar()}else{vieja=true;refrescar()}});window.addEventListener("pagehide",()=>{escribirYa();apartar()});
  window.addEventListener("beforeunload",e=>{escribirYa();apartar();if(choques.size)e.preventDefault()});
  // Lo que han cambiado las dos: junto a su campo si la entrega está abierta y, si no, arriba, diciendo de quién es.
  function pintarChoques(){
@@ -364,7 +364,7 @@ export function panelAula({host,save}){
    if(f.size>LIMITE.copia)throw Error("La copia supera "+LIMITE.copia/1e6+" MB.");const r=leerCopia(await f.text());if(!r.clases.size)throw Error("La copia no tiene ninguna clase.");
    const preguntarla=()=>{const vista=loVisto(base);preguntar($("aula-copias").querySelector("div"),"Esto sustituye lo que hay ahora ("+cuentaDe(base)+") por la copia del "+fechaHora(r.fecha)+" ("+cuentaDe(r)+").","Sí, restaurar",async()=>{
     // Primero se guarda. Si falla, en pantalla y en el navegador sigue lo de antes.
-    await escribirYa();let ok;try{ok=await bd.sustituir(PARTE.todo(),vista,r)}catch{$("aula-copia-aviso").textContent="No se ha podido guardar la copia. No ha cambiado nada.";return}
+    await escribirYa();let ok;envios++;try{ok=await bd.sustituir(PARTE.todo(),vista,r)}catch{$("aula-copia-aviso").textContent="No se ha podido guardar la copia. No ha cambiado nada.";return}
     if(!ok){await llegado();preguntarla();return}
     callar();cola=new Map();choques=new Map();cerrarDetalle();
     base={clases:r.clases,tareas:r.tareas,tablas:r.tablas,raras:[]};const [c]=base.clases.keys();clase=c;h=tareaEn(c,"");pintar();pintarChoques();$("aula-copia-aviso").textContent="Copia restaurada: "+cuentaDe(base)+"."})};

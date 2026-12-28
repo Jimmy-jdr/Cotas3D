@@ -76,6 +76,9 @@ await enPantalla(async({abrir,bajar,dar,equipo,foto,ir,texto})=>{
  await a.getByRole("button",{name:"Sí, restaurar"}).click();await a.waitForFunction(()=>/5 entregas/.test(document.querySelector("#aula-copias .pregunta")?.textContent));assert.equal((await entregas(a)).length,5);await a.getByRole("button",{name:"Sí, restaurar"}).click();await hasta(a,"la copia, ahora sí",async()=>await alias(a)==="3,7,8,9");await b.waitForFunction(()=>document.querySelectorAll('#aula-tabla tr[data-hay="si"]').length===4);
  await a.locator("#aula-borrar-tabla").click();await a.getByRole("button",{name:"Sí, borrar",exact:true}).click();await hasta(a,"borrar la tabla",async()=>(await entregas(a)).length===0);await b.waitForFunction(()=>document.querySelectorAll('#aula-tabla tr[data-hay="si"]').length===0);
 
+ // ---- Una pestaña de fondo puede no recibir el aviso de la otra (el iPhone las congela): al volver a ella, se mira lo guardado.
+ {const c=await abrir();await ir(c,"Tareas");await c.evaluate(()=>{window.BroadcastChannel=class{postMessage(){}close(){}}});await c.locator("#aula>summary").click();await c.locator("#aula-tabla").waitFor();await cargar(a,["quinta.json",otra("10")]);await c.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));await c.locator('#aula-tabla [data-foco="10"]').waitFor();await c.close();await ver(a,"10");await borrarUna(a)}
+
  // ---- Lo último que se escribe se guarda aunque se cierre la pestaña enseguida.
  await cargar(a,["cuarta.json",otra("9")]);await ver(a,"9");await a.fill("#aula-comentario","adiós");await a.close({runBeforeUnload:true});await hasta(b,"lo escrito justo antes de cerrar",async()=>(await una(b,"9"))[0].comentario==="adiós");
 });
