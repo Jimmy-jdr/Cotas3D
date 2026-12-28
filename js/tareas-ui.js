@@ -29,7 +29,7 @@ function trabajos(){
 export function paginaTareas({host,barra,cuenta,navegar,estado,listo,medidas,ponerDiseno,volver,abrirArchivo,irA,foto,save}){
  let activa=null,pendiente=null,guardada=true,pintada="",reloj;
  const zona=el("article",{id:"tarea-alumno"}),editor=el("details",{id:"tarea-editor"},el("summary",{texto:"Para el profesorado: crear una tarea"}));
- const corregirlas=el("details",{id:"aula"}),docente=el("article",{},editor,corregirlas);host.append(zona,docente);
+ const corregirlas=el("details",{id:"aula"}),docente=el("article",{},el("p",{},el("a",{href:"./docs/practica-ut.html",texto:"Práctica de ejemplo para una Unidad de Trabajo (UT)"}),": tarea, tres entregas ficticias y solución."),editor,corregirlas);host.append(zona,docente);
  const aula=panelAula({host:corregirlas,save});editorTareas({host:editor,probar,repartida:t=>{aula.repartida(t).catch(()=>{})}});
  const enPrueba=()=>activa?.llave===PRUEBA;
 

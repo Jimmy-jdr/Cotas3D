@@ -112,10 +112,10 @@ export function filasDe(t,clase,tabla){
   const {alias:a,x,ev}=f,e=x.e,di=(tipo,texto)=>f.avisos.push({tipo,texto}),veces=versiones(tabla,a).length;
   if(!esSuPieza(t,e.diseno))di("otra pieza","Ha entregado otra pieza: «"+nombrePieza({pieza:e.diseno.id,base:e.diseno.values.base})+"»");
   if(x.fallo)di("sin pieza","La pieza no se ha podido rehacer: "+x.fallo);else if(!ev.medida)di("sin rehacer","Falta rehacer la pieza");
-  const igualQue=pieza(e.diseno),cotas=suyos.filter(i=>t.criterios[i].tipo==="cota"),valor=i=>e.diseno.values[t.criterios[i].cota];
+  const igualQue=pieza(e.diseno),cotas=suyos.filter(i=>t.criterios[i].tipo==="cota"),valor=i=>e.diseno.values[t.criterios[i].cota],tocada=i=>Math.abs(valor(i)-partida.values[t.criterios[i].cota])>1e-6;
   if(igualQue===sinTocar)di("sin cambios","La pieza es la de partida, sin cambios");
-  // Un valor de partida que nadie ha tocado puede coincidir con el de otro alumno: eso no dice nada.
-  else if(suyos.some(i=>ev.filas[i].ok===false)&&esSuPieza(t,e.diseno)&&(!cotas.length||cotas.some(i=>Math.abs(valor(i)-partida.values[t.criterios[i].cota])>1e-6))){
+  // Un valor de partida que nadie ha tocado puede coincidir con el de otro alumno: eso no dice nada. Cuenta el dato que falla y sí se ha cambiado.
+  else if(esSuPieza(t,e.diseno)&&suyos.some(i=>ev.filas[i].ok===false&&(!cotas.includes(i)||tocada(i)))&&(!cotas.length||cotas.some(tocada))){
    // Primero las cotas, que se comparan sin medir nada; luego, el resto de criterios propios.
    const otros=todos.filter(b=>b!==a&&!mismos(a,b)&&cotas.every(i=>Math.abs(datoDe(b)[i]-valor(i))<1e-6)).filter(b=>cotas.length===suyos.length||(c=>suyos.every(i=>c[i].ok===true))(comprobar(t,b,e.diseno,x.medidas??undefined)));
    if(otros.length)di("datos de otro","Su pieza cumple los datos "+de(otros)+", no los suyos");

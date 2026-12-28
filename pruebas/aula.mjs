@@ -69,6 +69,11 @@ const con=(...l)=>{const b=nueva();for(const e of l){assert(A.anadir(tarea,b,lei
  const [x,y,z]=["1","2","3","4","5","6"].filter(a=>T.datos(t,a)[0]!==d.values.wall);for(const [a,q] of [[x,d],[y,d],[z,otro]]){A.anadir(t,b,leida(entrega(a,{t,diseno:q})),1);b.entregas.at(-1).medidas=copia(medidas)}
  for(const a of [x,y])assert.deepEqual(tipos(fila(b,a,clase,t)),["sin cambios"]);assert.deepEqual(tipos(fila(b,z,clase,t)),[],"cambia otra cota y deja la pared de partida");
  const q=copia(d);q.values.wall=T.datos(t,x)[0]===1.6?2.8:1.6;A.anadir(t,b,leida(entrega(x,{t,diseno:q})),2);b.entregas.at(-1).medidas=copia(medidas);assert(tipos(fila(b,x,clase,t)).includes("datos de otro"));}
+// Quien pone bien su largo y deja la pared de partida no copia a nadie, aunque esos dos valores sean los de otro alumno.
+{const c30=A.leerClase({id:"c1",nombre:"1.º A",alumnos:30}),todos=Array.from({length:30},(_,i)=>String(i+1)),dato=a=>T.datos(tarea,a),partida=T.inicial(tarea),{length:L0,wall:W0}=partida.values,b=nueva();
+ const con=(a,pared)=>todos.find(o=>dato(o)[0]===dato(a)[0]&&pared(dato(o)[1])),a=todos.find(a=>dato(a)[0]!==L0&&dato(a)[1]!==W0&&con(a,w=>w===W0)&&con(a,w=>w!==W0&&w!==dato(a)[1]));assert(a);
+ const poner=(wall,vez)=>{const q=copia(partida);Object.assign(q.values,{length:dato(a)[0],wall});A.anadir(tarea,b,leida(entrega(a,{diseno:q})),vez);b.entregas.at(-1).medidas=copia(medidas);return tipos(fila(b,a,c30))};
+ assert(!poner(W0,1).includes("datos de otro"),"la pared sin tocar no dice nada");assert(poner(dato(con(a,w=>w!==W0&&w!==dato(a)[1]))[1],2).includes("datos de otro"),"la pared de otro, puesta a mano, sí");}
 // Si la tarea pide lo mismo a todos, un diseño igual solo informa.
 {const t=T.leerTarea({...tarea,criterios:[{tipo:"cota",cota:"length",op:"=",valor:70,puntos:2}],preguntas:[]}),b=A.tablaNueva(clase.id,T.huella(t));for(const a of ["1","2"]){A.anadir(t,b,leida(entrega(a,{t})),1);b.entregas.at(-1).medidas=copia(medidas)}
  const f=fila(b,"1",clase,t);assert.deepEqual(tipos(f),["igual"]);assert.match(f.avisos[0].texto,/Es normal/);}
