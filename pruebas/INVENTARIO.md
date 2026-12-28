@@ -4,7 +4,7 @@ Generado con `node pruebas/bateria.mjs --inventario`. Para ejecutarlas: `pruebas
 
 Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidworks/` desde la fase 1.
 
-## Cualquier equipo con Node.js 22+ y Python 3.9+ (66)
+## Cualquier equipo con Node.js 22+ y Python 3.9+ (69)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -24,8 +24,10 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/caja-pestanas.mjs` | Caja ESP32: altura proporcional, pestañas, avisos, diseños y enlaces anteriores, y seis cajas construidas. |  |
 | `pruebas/ventilacion.mjs` | Ventilación en el Taller: ranuras giradas, texto calado, límites de impresión, diseños anteriores y 22 piezas construidas. |  |
 | `pruebas/ventilacion-web.mjs` | Ventilación en el Taller, en ordenador y iPhone 13 emulado: ángulo, texto, paso de aire, avisos y enlace. | Necesita Playwright con Chromium; sin él se omite. |
-| `pruebas/medidas.mjs` | Medidas hasta la cama: máximo de cada cota según la impresora y el giro, avisos y 60 piezas construidas al límite. |  |
+| `pruebas/medidas.mjs` | Medidas hasta la cama: máximo de cada cota según la impresora, con la pieza girada si hace falta, avisos y 60 piezas construidas al límite. |  |
 | `pruebas/medidas-web.mjs` | Medidas en ordenador y iPhone 13 emulado: topes, cambio de impresora, avisos y exportación. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/postura.mjs` | Postura de impresión: medida de soportes y puentes, orden de decisión, reparto en placas, textos y dato guardado, con piezas de respuesta conocida. |  |
+| `pruebas/postura-web.mjs` | Panel «Para imprimir» en ordenador y iPhone 13 emulado: explicación, cambio a mano, teclado, enlace, placas, archivos y respaldo. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/pestanas-web.mjs` | Pestañas de «Pieza nueva» en ordenador y iPhone 13 emulado: colocación, límites, avisos y deshacer. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/caja-pestanas-web.mjs` | Caja ESP32 en el Taller, en ordenador y iPhone 13 emulado: pestañas, altura, avisos, enlace y diseño anterior. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/movil-web.mjs` | Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión. | Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real. |
@@ -74,12 +76,25 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/manifiesto-escritorio.mjs` | El manifiesto y los ZIP publicados coinciden con el repositorio. |  |
 | `complementos/freecad/Cotas3D/pruebas/comprobar.py` | Diseños del banco, formatos antiguos, volúmenes y rechazos. |  |
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
+| `pruebas/arreglos.mjs` | Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (3)
+## Necesita las bibliotecas de desarrollo (npm ci) (15)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las plantillas ampliadas frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
+| `pruebas/tareas.mjs` | Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores. |  |
+| `pruebas/entregas.mjs` | Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar. |  |
+| `pruebas/tareas-web.mjs` | Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/aula.mjs` | Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad. |  |
+| `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/senalar.mjs` | Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza. |  |
+| `pruebas/lista-imprimir.mjs` | Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada. |  |
+| `pruebas/practica.mjs` | Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía. |  |
+| `pruebas/practica-web.mjs` | Práctica de ejemplo en ordenador y iPhone 13 emulado, sin conexión: guía, archivos, tarea del alumno y tabla corregida. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/guia-web.mjs` | Modo guiado en ordenador y iPhone 13 emulado: primera vez, cota señalada, errores, tarjeta, descarga, práctica, cambio de modo, enlaces y tareas. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/accesible-web.mjs` | WCAG 2.2 AA medida en ordenador y iPhone 13 emulado, claro y oscuro: contraste, tamaño, nombres, foco y ancho; y el recorrido completo solo con teclado. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/postura-archivos.mjs` | 3MF y STL exportados de las 19 plantillas (nominal, mínimo y máximo) y 80 piezas nuevas: tocan la cama, caben, no se solapan y son cerrados. |  |
 | `pruebas/esquema.cjs` | Validación independiente con el esquema JSON (Draft 2020-12). | Necesita ajv 8, que no figura en package.json. |
 | `pruebas/build-reproducible.mjs` | npm run build regenera exactamente los archivos del repositorio. |  |
 
@@ -92,7 +107,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/geometria-anterior.mjs` | Los diseños de ejemplo de la 1.4.0 original conservan su geometría con el motor actual. |  |
 | `pruebas/llavero-caracteres.mjs` | Llavero y grabado con todos los caracteres admitidos, comparados con la 1.4.0 original. |  |
 
-## Necesita FreeCAD (se indica con --freecad) (23)
+## Necesita FreeCAD (se indica con --freecad) (24)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -112,6 +127,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/cambios-propios.py` | Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir. | Admite nombres de plantilla para ejecutarla por partes. |
 | `pruebas/pieza-nueva.py` | «Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen. | Necesita Node.js 22 para la referencia. |
 | `pruebas/ventilacion.py` | Ranuras giradas y texto calado en cajas y «Pieza nueva»: igual que en el Taller, desde la hoja, Claude y documentos anteriores. | Necesita Node.js 22 y git. Admite partes. |
+| `pruebas/postura.py` | «Exportar para imprimir»: la misma postura y las mismas placas que el Taller en 60 diseños, postura a mano, añadidos del alumno y errores. | Necesita Node.js 22. Admite partes. |
 | `pruebas/medidas.py` | Las 19 plantillas y «Pieza nueva» del tamaño de la cama: igual que en el Taller, desde la hoja, Claude y un documento anterior. | Necesita Node.js 22 y git. Admite partes. |
 | `pruebas/pestanas.py` | Pestañas de «Pieza nueva»: igual que en el Taller, la placa entra sin tocar y el gancho la sujeta. | Necesita Node.js 22. |
 | `pruebas/caja-pestanas.py` | Caja ESP32 con pestañas y altura proporcional: igual que en el Taller, desde la hoja, Claude y un documento anterior. | Necesita Node.js 22 y git. Admite partes. |
@@ -138,13 +154,14 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/instalacion-windows.py` | Instalación desde cero en un Windows limpio, con el actualizador publicado y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama freecad-solo (.github/workflows/prueba-windows.yml). |
 | `pruebas/instalacion-mac.py` | Instalación desde cero en un Mac limpio, con el lanzador de macOS y el FreeCAD oficial. | La ejecuta GitHub Actions en cada cambio de la rama pieza-nueva (.github/workflows/prueba-mac.yml). |
 
-## No es una prueba: la usa otra prueba de la lista (12)
+## No es una prueba: la usa otra prueba de la lista (13)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/motor-publicado.mjs` | Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs. | Fija la huella SHA-256 de js/engine.js. |
 | `pruebas/pieza-nueva-casos.mjs` | Diseños al azar de «Pieza nueva» que consume pieza-nueva.py. |  |
 | `pruebas/ventilacion-casos.mjs` | Cajas al azar que consume ventilacion.py. |  |
+| `pruebas/postura-casos.mjs` | Postura que elige el Taller, para postura.py. |  |
 | `pruebas/medidas-casos.mjs` | Piezas al máximo de cada impresora que consumen medidas.mjs y medidas.py. |  |
 | `pruebas/pestanas-casos.mjs` | Piezas nuevas con pestañas que consume pestanas.py. |  |
 | `pruebas/motor-aislado.mjs` | Construye diseños con un motor concreto para las comparaciones entre ediciones. |  |

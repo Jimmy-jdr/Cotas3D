@@ -1,4 +1,4 @@
-import {CATALOGO,NOMBRES,anadir,avisosLibre,cambiarBase,cambiarCara,contornos,descripcion,interviene,numeros,parametros,quitar,titulo} from "./libre.js";
+import {CATALOGO,NOMBRES,anadir,cambiarBase,cambiarCara,contornos,descripcion,interviene,numeros,parametros,quitar,titulo} from "./libre.js";
 const el=(tag,texto,clase)=>{const n=document.createElement(tag);if(texto)n.textContent=texto;if(clase)n.className=clase;return n};
 export function panelLibre({host,getState,commit,field,marcar,avisar}){
  let abierta=null,anterior="";
@@ -10,8 +10,6 @@ export function panelLibre({host,getState,commit,field,marcar,avisar}){
  function actualizar(){
   const s=getState();
   for(const [n,nodo] of descripciones)if(numeros(s.values).includes(n))nodo.textContent=descripcion(s.values,n);
-  const lista=host.querySelector(".avisos-libre");
-  if(lista)lista.replaceChildren(...avisosLibre(s.values,s.nozzle,s.material).map(t=>el("li",t)));
  }
  function enfocar(selector){host.querySelector(selector)?.focus()}
  function añadir(tipo){
@@ -46,8 +44,9 @@ export function panelLibre({host,getState,commit,field,marcar,avisar}){
   if(numeros(v).length)f.append(ol);else f.append(el("p","Todavía no hay operaciones. Añade la primera:"));
   const barra=el("div","","anadir-libre");barra.setAttribute("role","group");barra.setAttribute("aria-label","Añadir operación");
   for(const tipo of Object.keys(CATALOGO.operaciones)){const b=boton("+ "+NOMBRES[tipo],"Añadir "+NOMBRES[tipo].toLowerCase(),()=>añadir(tipo));b.disabled=numeros(v).length>=CATALOGO.maxOperaciones;barra.append(b)}
-  const avisos=el("ul","","avisos-libre");avisos.setAttribute("aria-label","Avisos de fabricación");
-  f.append(barra,avisos);actualizar();
+  f.append(barra);actualizar();
  }
- return {dibujar,actualizar,señalar};
+ // Abre la operación de una cota para que su campo se pueda ver.
+ function abrir(id){const n=Number(/^op(\d+)_/.exec(id)?.[1]);if(!numeros(getState().values).includes(n))return;if(abierta!==n){abierta=n;dibujar();señalar()}}
+ return {dibujar,actualizar,señalar,abrir};
 }

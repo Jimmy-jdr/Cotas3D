@@ -12,15 +12,19 @@ Selecciona el documento compartido en FreeCAD y pide a Claude cambiar una cota. 
 
 ## Empezar en clase
 
-Abre **Taller → Inicio → Abrir ejemplo**. En Inicio puedes filtrar las 19 plantillas por nivel. En móvil alterna **Cotas / Vista 3D**. Espera al sólido y compara las cotas con la envolvente. Tras la primera carga completa puedes trabajar sin red. Con conexión, las nuevas versiones se descargan automáticamente. La versión instalada figura en el pie.
+La primera vez, la app abre el **modo guiado**: elige, pon tus medidas, comprueba e imprime. Empieza por **Mi primera pieza**. El botón **Modo completo** abre todo lo demás.
+
+En el modo completo, abre **Taller → Inicio → Abrir ejemplo**. En Inicio puedes filtrar las 19 plantillas por nivel. En móvil alterna **Cotas / Vista 3D**. Espera al sólido y compara las cotas con la envolvente. Tras la primera carga completa puedes trabajar sin red. Con conexión, las nuevas versiones se descargan automáticamente. La versión instalada figura en el pie.
 
 ## Tres prácticas para una Unidad de Trabajo (UT)
 
 1. **Predecir la envolvente.** En la placa de 3 × 2, predice el efecto de pasar de 15 a 18 mm entre centros. Confirma la cota con Intro. Contrasta tu predicción con 54 × 36 × 4 mm y explica qué dos dimensiones han variado.
-2. **Interpretar un error.** Con taladro de 4 mm, escribe 3 mm de avellanado. Lee el mensaje junto al campo. Corrige a 8 mm y comprueba que vuelves a poder exportar.
-3. **Del diseño al laminador.** Descarga **3MF (Bambu)** desde Diseño, ábrelo en Bambu Studio y contrasta sus medidas con las del Taller. Guarda también **Más → JSON** y vuelve a cargarlo para continuar en otro equipo.
+2. **Interpretar un error.** Con taladro de 4 mm, escribe 3 mm de avellanado. Lee el mensaje junto al campo y el arreglo que propone. Escribe 8 mm y comprueba que vuelves a poder exportar.
+3. **Del diseño al laminador.** Pulsa **Descargar para imprimir** en Diseño, ábrelo en Bambu Studio y contrasta sus medidas con las del Taller. Guarda también **Más opciones → JSON** y vuelve a cargarlo para continuar en otro equipo.
 
 Activa **Modo ejercicio** en la cabecera para trabajar con los retos y ocultar los resultados durante la actividad.
+
+En **Aula y descargas → Tareas** el profesor crea una tarea y la reparte con un enlace o un QR. Cada alumno recibe sus propios datos y entrega un único PDF con su diseño dentro. En la misma página, el profesor carga las entregas o el ZIP del aula virtual, revisa la nota propuesta y descarga las notas y los comentarios. La [práctica de ejemplo para una Unidad de Trabajo (UT)](docs/practica-ut.html) trae la tarea, tres entregas ficticias y la solución.
 
 [Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Pruebas de la 1.3.6](intercambio/informe-1.3.6.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.7.md)
 

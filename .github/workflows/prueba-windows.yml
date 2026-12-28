@@ -3,7 +3,7 @@
 name: Prueba en Windows
 on:
   push:
-    branches: [freecad-solo, pieza-nueva, cajas-pestanas]
+    branches: [freecad-solo, pieza-nueva, cajas-pestanas, aula-entregas]
     paths: [".github/workflows/prueba-windows.yml", "complementos/**", "descargas/**", "js/**", "vendor/**", "pruebas/**"]
   workflow_dispatch:
 permissions:

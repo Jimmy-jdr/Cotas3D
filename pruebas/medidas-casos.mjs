@@ -3,16 +3,21 @@
 import {pathToFileURL} from "node:url";
 import {beds,sample,validateDesign} from "../js/interchange.js";
 import {anadir} from "../js/libre.js";
-import {maximo} from "../js/medidas.js";
+import {maximo,tamanos} from "../js/medidas.js";
 import {plantilla,templates} from "../js/templates.js";
 
 export const diseno=(id,cambios={},plate="X1 / P1",rotation=0)=>{const s=sample(plantilla(id));return {...s,plate,bed:beds[plate],rotation,values:{...s.values,...cambios}}};
 export const cota=(id,k,d)=>plantilla(id,d.values).params.find(p=>p.id===k);
 const INTERIORES={caja:{pitchX:200,pitchY:200,stand:40,window:100,windowH:60},casquillo:{bore:200},placa:{cols:8,rows:8,bore:12,sink:20},hex:{bore:150},carcasa:{stand:30},organizador:{cols:8,rows:7}};
 const TAMANO=["outer","flat","pitch","length","width","height","tube","margin","headroom","leaf","boxH","dia","font"];
+// Mayor valor sin girar la pieza: llena la cama en los dos ejes, en vez de cruzarla en diagonal.
+function alineado(p,d){
+ const cabe=x=>tamanos(d.id,{...d.values,[p.id]:x},d.placements).every(q=>q.s.every((m,k)=>m<=d.bed[k]+1e-6));
+ let x=maximo(p,d);while(x>p.min&&!cabe(x))x=Math.round((x-p.step)*1e6)/1e6;return x;
+}
 export function grande(id,plate){
  let d=diseno(id,plate==="A1 mini"?{}:INTERIORES[id],plate);
- for(const p of plantilla(id,d.values).params)if(p.antes!==undefined&&TAMANO.includes(p.id))d={...d,values:{...d.values,[p.id]:maximo(p,d)}};
+ for(const p of plantilla(id,d.values).params)if(p.antes!==undefined&&TAMANO.includes(p.id))d={...d,values:{...d.values,[p.id]:alineado(p,d)}};
  return validateDesign(d);
 }
 // Una «Pieza nueva» del tamaño de la cama con operaciones lejos del origen.

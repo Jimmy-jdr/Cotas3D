@@ -22,6 +22,7 @@ const origen="http://127.0.0.1:"+servidor.address().port+"/",navegador=await pla
 const equipos={ordenador:{viewport:{width:1280,height:900}},movil:playwright.devices["iPhone 13"]};
 try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
  const {defaultBrowserType,...o}=opciones,ctx=await navegador.newContext({...o,serviceWorkers:"block",acceptDownloads:true}),p=await ctx.newPage(),errores=[];
+ await ctx.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
  ctx.setDefaultTimeout(8000);
  p.on("pageerror",e=>errores.push(e.message));
  const ver=async(t)=>p.waitForFunction(t=>document.getElementById("envelope").textContent===t,t,{timeout:60000}).catch(async()=>{throw Error(equipo+": se esperaba "+t+" y hay "+JSON.stringify(await p.evaluate(()=>["pieceName","envelope","status","draftState"].map(i=>document.getElementById(i).textContent)))+" "+errores)});
@@ -93,6 +94,7 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,opciones])=>{
 }));
  // Con un banco simulado: Taller avisa junto a los botones de exportar de lo que solo existe en FreeCAD.
  const ctx=await navegador.newContext({serviceWorkers:"block"}),p=await ctx.newPage(),errores=[];let medidas={},revision=0,valores;
+ await ctx.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
  ctx.setDefaultTimeout(8000);p.on("pageerror",e=>errores.push(e.message));
  await ctx.route("https://jimmy-jdr.github.io/**",async r=>{const camino=new URL(r.request().url()).pathname.replace("/Cotas3D/","")||"index.html";
   try{await r.fulfill({body:await readFile(join(raiz,camino)),contentType:tipos[extname(camino)]??"application/octet-stream"})}catch{await r.fulfill({status:404,body:""})}});

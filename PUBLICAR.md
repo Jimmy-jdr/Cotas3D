@@ -45,7 +45,7 @@ Hay que cambiarla en todos estos sitios en cada versión (o generarla desde una 
 - `package.json` (`version`) y `package-lock.json` (2 veces)
 - `js/config.js` → `PROJECT.version` (de aquí salen la caché y el texto «Cotas3D 1.4.0»)
 - `js/ui.js` → encabezado «Cotas3D 1.4.0» de las novedades
-- `js/taller-local.js` → versión mínima del banco para ocultar el aviso de actualización (`compararVersion(datos.version,"1.4.0")`)
+- `js/taller-local.js` → versión mínima del banco para ocultar el aviso de actualización (`compararVersion(datos.version,"1.4.0")`), y `NOVEDADES`: marca y texto del aviso que ve una vez quien ya usaba la app. Cámbialos en cada publicación con novedades, aunque la versión sea la misma
 - `complementos/freecad/Cotas3D/package.xml` → `<version>`
 - `complementos/freecad/Cotas3D/cotas3d_fc/servidor.py` → versión que el banco anuncia en `/estado`
 - `complementos/freecad/Cotas3D/cotas3d_fc/ensayo.py` → versión del complemento en los informes

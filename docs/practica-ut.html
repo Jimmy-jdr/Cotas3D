@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Práctica de ejemplo para una Unidad de Trabajo (UT) · Cotas3D</title>
+<style>
+:root{color-scheme:light dark;--paper:#fffefa;--ink:#143337;--accent:#126959;--line:#c5d3c9;font:17px/1.55 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--paper:#132c31;--ink:#f1f6ed;--accent:#95e5d4;--line:#506a67}}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);margin:auto;max-width:78ch;padding:1rem clamp(1rem,4vw,2rem) 3rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.18;text-wrap:balance}h2{border-top:1px solid var(--line);padding-top:.7em;margin-top:1.5em}li{margin:.45em 0}
+@page{size:A4;margin:17mm}@media print{body{color:#111;background:white;font:11pt/1.45 sans-serif;max-width:none;padding:0}.back{display:none}h2,h3{break-after:avoid}li{break-inside:avoid}a{color:inherit}}
+table{border-collapse:collapse;width:100%;font-size:.95em}th,td{border-bottom:1px solid var(--line);padding:.35em .5em;text-align:left;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.rueda{overflow-x:auto}.boton{display:inline-block;border:1px solid var(--accent);border-radius:.5rem;padding:.6rem .9rem;margin:.25rem .3rem .25rem 0;font-weight:600;text-decoration:none}.aviso{border-left:4px solid #d89434;padding:.1em 0 .1em 1em}a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media print{.boton{display:none}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<a class="back" href="../index.html#aula-descargas">← Volver a Aula y descargas</a>
+<main>
+<h1>Caja para un sensor</h1>
+<p>Práctica de ejemplo para una Unidad de Trabajo (UT) de fabricación aditiva. Trae la tarea preparada, tres entregas ficticias para ensayar la corrección y la solución. Los tres alumnos son inventados.</p>
+<p><a class="boton" href="../index.html#t1=jVRNTxRBEP0rlTkPk2X5iJmohIA3YzAaL-ihmOndbdLTPfQHshJ-DEcPHgw3LyTsH_NVzy4LCtHDpLumq16_qnrVl8XE-Y5jUReNixy22o3IXvHGZlEWUcdkHI4O-JSpZ8-ULAVlg_M4VjbZRnMrHoc6qMVPOWdqxLtxliL3f4ZRqyiqrleeY_Jc0RtDhv3UkbqIymt4zEkZUqFXS3cAqJaC4KVALUcXKjoS1LOk5MMliBjwS6ANBDotsYCYJFxGbKhT1gXaGlHXCS7bZuZw23hn9cNEV9H-aQqRyTj86hbXYUjAOqyBM6HtHZrKevR2v_ps921UoKVI2ejVlEGhYdMk8AAJRiDInTuTcH3OPg385ihR1y-uPeMqqRYWSQh5I4PEtnWSi-56rzsOFQrea_WNpVOIhzlRzUxMbAPwG-1sUU_YBFUWjde5nKGojy_RyF6aJB2Gc17qwig7jTPYrof1CptOA2B3hA1fFPXmCDskjcgdbJJF4fH3qnwG7ysb8xfaZrW7hBtXL1Zwo2r7vwB1u-b3WiDPUStf1FtC7J_hM6Wns_hU_PiZfDrV6lYQ0Acx0fBV-MsH4dvPhAcHuUEM0qn74y8wIAvY_LgXWSNOpgzKlz-f1hrpDYQXdSMavBeMaCSkPFQlxEZNd3dT0QFwFr-MiGiQWz14r5U_yH6WVONKyoqGrARFJDVkupSnkHEGMTLWj7o-fpCm67PS1sQ_aDrBlRkXM4SxFtqNDD_WUTkGs1G5iSkr6e72LC2-k5Gxhs4xZ4PEVdCLG7uXyy3wqGJ9XHxk3yIB4TyHZ8igAaOOeYxsh9QQs_TLic5pynmA5QmI3D6qJ3zfYdq4O9GYaW5RSRRKxg7uebyGdwPV7HToXCHte6LVfKKVz2JbFeHu9r0kNkD7xQ_QzA9HJuOX3NZ9DdrmaV-9VrhbUpA6hKik_nt0qOEimMgVaUlHxc4vwVpfV78B">Hacerla como alumno</a><a class="boton" href="../ejemplos/ut-caja-sensor/tarea-caja-para-un-sensor-profesor.json" download>Tarea, copia del profesor</a><a class="boton" href="../ejemplos/ut-caja-sensor/entregas-ficticias.zip" download>Tres entregas ficticias (ZIP)</a></p>
+<p class="aviso"><strong>Esta página es pública, con su solución.</strong> Para usar la práctica en clase, abre la copia del profesor en el editor y cambia el título o los intervalos: a cada alumno le saldrán otros datos.</p>
+<h2>Qué se trabaja</h2>
+<ul>
+<li>Pasar de unos datos a una pieza que se puede fabricar.</li>
+<li>Calcular un volumen y contrastarlo con el de la app y con lo que pesa la pieza.</li>
+<li>Decidir qué cota cambiar para gastar menos plástico, y explicarlo.</li>
+<li>Preparar la impresión, imprimir, medir y proponer una mejora.</li>
+</ul>
+<p>La guía no cita resultados de aprendizaje ni criterios de evaluación: dependen del ciclo, del módulo y de la comunidad autónoma. Añade los de tu programación.</p>
+<h2>Cómo repartirla en sesiones</h2>
+<p>Es una propuesta, no una norma. Ajústala a tu grupo y al número de impresoras.</p>
+<div class="rueda"><table>
+<tr><th>Sesión</th><th>Qué hace el alumnado</th><th>Qué hace el docente</th></tr>
+<tr><td>1</td><td>Hace «Mi primera pieza» y lee la tarea.</td><td>Reparte el enlace o el QR y da a cada uno su número de lista.</td></tr>
+<tr><td>2</td><td>Diseña su caja, calcula el volumen a mano y entrega el PDF.</td><td>Pide el cálculo en papel antes de mirar la app.</td></tr>
+<tr><td>3</td><td>Imprime, pesa la caja, la mide con el calibre y prueba la tapa.</td><td>Carga las entregas y corrige.</td></tr>
+<tr><td>4</td><td>Compara lo previsto con lo real y mejora una cota.</td><td>Devuelve los comentarios y comenta lo que más falla.</td></tr>
+</table></div>
+<h2>La tarea</h2>
+<blockquote>Diseña una caja con tapa para un sensor de temperatura. El largo exterior y el espesor de pared son tus datos. Para que quepa el sensor, la caja mide por fuera al menos 30 mm de ancho y 25 mm de alto. Ajusta lo demás para no pasar de 45 g de PLA.<br>Antes de entregar, calcula a mano el volumen de tu caja y compáralo con lo que pesa cuando la imprimas.</blockquote>
+<div class="rueda"><table>
+<tr><th>Qué se comprueba</th><th class="n">Puntos</th><th>Quién lo comprueba</th></tr>
+<tr><td>Longitud: la suya, de 60 a 100 mm</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Espesor de pared: el suyo, de 1,6 a 2,8 mm</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Ancho: al menos 30 mm</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Altura: al menos 25 mm</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Masa estimada: como mucho 45 g</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Sin soportes</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Volumen calculado a mano, con un margen del 5 %</td><td class="n">2</td><td>La app</td></tr>
+<tr><td>Altura de capa, de cuestionario</td><td class="n">1</td><td>La app</td></tr>
+<tr><td>Cómo gastar menos plástico, abierta</td><td class="n">1</td><td>El docente</td></tr>
+</table></div>
+<p>Hay 36 parejas de largo y pared: en una clase de 30 no se repite ninguna. Los puntos, los intervalos y el margen del 5 % son de esta práctica y se cambian en el editor.</p>
+<h2>Ensayar la corrección</h2>
+<ol>
+<li>Descarga la copia del profesor y el ZIP de las tres entregas.</li>
+<li>En <strong>Aula y descargas → Tareas</strong>, abre «Para el profesorado: corregir entregas». Crea una clase de prueba, para no mezclarla con las tuyas.</li>
+<li>Carga los dos archivos a la vez. La app rehace las tres piezas. Debe salir esto:</li>
+</ol>
+<div class="rueda"><table id="esperado">
+<tr><th>Alumno</th><th>Criterios</th><th>Nota propuesta</th><th>Qué avisa la app</th></tr>
+<tr data-alias="3"><td>3</td><td>6 de 6</td><td>9</td><td>Falta valorar 1 pregunta abierta</td></tr>
+<tr data-alias="7"><td>7</td><td>4 de 6</td><td>4</td><td>Nada</td></tr>
+<tr data-alias="8"><td>8</td><td>4 de 6</td><td>6</td><td>Su pieza cumple los datos del alumno 3, no los suyos. Falta valorar 1 pregunta abierta</td></tr>
+</table></div>
+<ul>
+<li><strong>Alumno 3, bien hecha.</strong> Lee la respuesta abierta y ponle sus puntos: con 1, la nota pasa a 10.</li>
+<li><strong>Alumno 7, sin terminar.</strong> Puso su largo, pero dejó la pared de partida. La caja pasa de 45 g y no contestó las preguntas. Escríbele qué le falta en el comentario.</li>
+<li><strong>Alumno 8, con los datos de otro.</strong> Su caja mide lo que le tocaba al alumno 3. Puede ser un error al escribir su número o una copia: el aviso no lo sabe. Pregúntale antes de decidir.</li>
+</ul>
+<p>Al terminar, descarga las notas en CSV y los comentarios en PDF, y borra la clase de prueba.</p>
+<h2>Solución</h2>
+<h3>El volumen, a mano</h3>
+<p>La caja es un bloque menos su hueco, y la tapa es una placa del mismo espesor. Con largo L, ancho A, altura H y pared e, en mm:</p>
+<p><strong>V = L · A · H − (L − 2e) · (A − 2e) · (H − e) + L · A · e</strong></p>
+<p>Con la caja del alumno 3 (65 × 40 × 30 mm y pared de 1,6 mm): 78 000 − 61,8 · 36,8 · 28,4 + 4160 = 17 572 mm³, es decir, <strong>17,6 cm³</strong>. La app da <strong id="motor3">17,9 cm³</strong>. La diferencia es el borde que centra la tapa menos las ranuras de ventilación, y por eso el margen es del 5 %.</p>
+<h3>La masa</h3>
+<p>Multiplicar el volumen por la densidad del PLA (1,24 g/cm³, de la ficha que cita la app) da la caja maciza. La app estima algo menos en las piezas gruesas, porque cuenta el relleno del 20 %. Si alguien pasa de 45 g, lo que más baja la masa sin tocar sus datos es el ancho y la altura.</p>
+<h3>Preguntas</h3>
+<ul>
+<li><strong>Altura de capa.</strong> Al bajar de 0,2 a 0,1 mm tarda más y las capas se notan menos: hay el doble de capas para la misma altura.</li>
+<li><strong>Gastar menos plástico.</strong> Vale cualquier respuesta que nombre una cota y dé una razón. Una buena: bajar la altura o el ancho hasta lo que pide el sensor, porque la pared conserva su espesor. Una floja: «hacer la pared más fina», sin decir que la caja pierde rigidez y que además es un dato fijado.</li>
+</ul>
+<h3>Datos de cada número y una caja que cumple</h3>
+<p>Todos pueden cumplir los seis criterios con la caja más pequeña permitida, de 30 mm de ancho y 25 mm de alto. Estos son sus valores. Si el alumno elige otro ancho u otra altura, cambian el volumen y la masa.</p>
+<div class="rueda"><table id="solucion">
+<tr><th class="n">N.º</th><th class="n">Largo, mm</th><th class="n">Pared, mm</th><th class="n">Volumen a mano, cm³</th><th class="n">Volumen en la app, cm³</th><th class="n">Masa estimada, g</th></tr>
+<tr><td class="n">1</td><td class="n">75</td><td class="n">1,6</td><td class="n">14,8</td><td class="n">15,2</td><td class="n">18,8</td></tr>
+<tr><td class="n">2</td><td class="n">70</td><td class="n">2,4</td><td class="n">20,4</td><td class="n">20,7</td><td class="n">25,7</td></tr>
+<tr><td class="n">3</td><td class="n">65</td><td class="n">1,6</td><td class="n">13,1</td><td class="n">13,4</td><td class="n">16,7</td></tr>
+<tr><td class="n">4</td><td class="n">60</td><td class="n">2,4</td><td class="n">17,9</td><td class="n">18,1</td><td class="n">22,5</td></tr>
+<tr><td class="n">5</td><td class="n">100</td><td class="n">2,8</td><td class="n">32,3</td><td class="n">32,7</td><td class="n">38,5</td></tr>
+<tr><td class="n">6</td><td class="n">95</td><td class="n">2</td><td class="n">22,5</td><td class="n">23</td><td class="n">28,5</td></tr>
+<tr><td class="n">7</td><td class="n">90</td><td class="n">2,8</td><td class="n">29,3</td><td class="n">29,7</td><td class="n">35</td></tr>
+<tr><td class="n">8</td><td class="n">85</td><td class="n">2</td><td class="n">20,4</td><td class="n">20,8</td><td class="n">25,8</td></tr>
+<tr><td class="n">9</td><td class="n">80</td><td class="n">2,8</td><td class="n">26,4</td><td class="n">26,7</td><td class="n">31,6</td></tr>
+<tr><td class="n">10</td><td class="n">75</td><td class="n">2</td><td class="n">18,3</td><td class="n">18,6</td><td class="n">23,1</td></tr>
+<tr><td class="n">11</td><td class="n">70</td><td class="n">2,8</td><td class="n">23,5</td><td class="n">23,8</td><td class="n">28,1</td></tr>
+<tr><td class="n">12</td><td class="n">65</td><td class="n">2</td><td class="n">16,2</td><td class="n">16,5</td><td class="n">20,4</td></tr>
+<tr><td class="n">13</td><td class="n">60</td><td class="n">2,8</td><td class="n">20,6</td><td class="n">20,8</td><td class="n">24,7</td></tr>
+<tr><td class="n">14</td><td class="n">100</td><td class="n">1,6</td><td class="n">19,1</td><td class="n">19,6</td><td class="n">24,3</td></tr>
+<tr><td class="n">15</td><td class="n">95</td><td class="n">2,4</td><td class="n">26,7</td><td class="n">27,1</td><td class="n">33,6</td></tr>
+<tr><td class="n">16</td><td class="n">90</td><td class="n">1,6</td><td class="n">17,4</td><td class="n">17,8</td><td class="n">22,1</td></tr>
+<tr><td class="n">17</td><td class="n">85</td><td class="n">2,4</td><td class="n">24,2</td><td class="n">24,6</td><td class="n">30,4</td></tr>
+<tr><td class="n">18</td><td class="n">80</td><td class="n">1,6</td><td class="n">15,7</td><td class="n">16,1</td><td class="n">19,9</td></tr>
+<tr><td class="n">19</td><td class="n">75</td><td class="n">2,4</td><td class="n">21,7</td><td class="n">22</td><td class="n">27,3</td></tr>
+<tr><td class="n">20</td><td class="n">70</td><td class="n">1,6</td><td class="n">14</td><td class="n">14,3</td><td class="n">17,8</td></tr>
+<tr><td class="n">21</td><td class="n">65</td><td class="n">2,4</td><td class="n">19,1</td><td class="n">19,4</td><td class="n">24,1</td></tr>
+<tr><td class="n">22</td><td class="n">60</td><td class="n">1,6</td><td class="n">12,3</td><td class="n">12,6</td><td class="n">15,6</td></tr>
+<tr><td class="n">23</td><td class="n">100</td><td class="n">2</td><td class="n">23,6</td><td class="n">24,1</td><td class="n">29,8</td></tr>
+<tr><td class="n">24</td><td class="n">95</td><td class="n">2,8</td><td class="n">30,8</td><td class="n">31,2</td><td class="n">36,7</td></tr>
+<tr><td class="n">25</td><td class="n">90</td><td class="n">2</td><td class="n">21,5</td><td class="n">21,9</td><td class="n">27,1</td></tr>
+<tr><td class="n">26</td><td class="n">85</td><td class="n">2,8</td><td class="n">27,9</td><td class="n">28,2</td><td class="n">33,3</td></tr>
+<tr><td class="n">27</td><td class="n">80</td><td class="n">2</td><td class="n">19,4</td><td class="n">19,7</td><td class="n">24,4</td></tr>
+<tr><td class="n">28</td><td class="n">75</td><td class="n">2,8</td><td class="n">25</td><td class="n">25,2</td><td class="n">29,8</td></tr>
+<tr><td class="n">29</td><td class="n">70</td><td class="n">2</td><td class="n">17,2</td><td class="n">17,5</td><td class="n">21,8</td></tr>
+<tr><td class="n">30</td><td class="n">65</td><td class="n">2,8</td><td class="n">22</td><td class="n">22,3</td><td class="n">26,4</td></tr>
+</table></div>
+<h2>Después de imprimir</h2>
+<ul>
+<li>Pesa la caja y compárala con la masa estimada. Anota la impresora, el material y el relleno: cambian el resultado.</li>
+<li>Mide el largo, el ancho y la pared con el calibre, y calcula la desviación de cada cota.</li>
+<li>Si la tapa no entra o queda floja, usa <strong>¿Cómo ha salido?</strong> y la galga de holguras. Cambia una sola cosa y repite.</li>
+</ul>
+<h2>Lo que conviene saber</h2>
+<ul>
+<li>Un archivo local no garantiza quién ha hecho la entrega, y la app no enseña el trabajo en directo.</li>
+<li>Usa el número de lista o un alias, nunca nombres.</li>
+<li>Los valores de esta página salen de la app. No se ha impreso ninguna de estas cajas para escribirla.</li>
+</ul>
+</main>
+</body>
+</html>

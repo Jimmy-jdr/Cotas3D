@@ -80,6 +80,13 @@ export function validateDesign(s) {
   requireValue([0.2,0.4,0.6,0.8].includes(s.nozzle), "nozzle", "Selecciona una boquilla de 0.2, 0.4, 0.6 o 0.8 mm.");
   requireValue(inRange(s.layer,0.05,0.6), "layer", "Indica una altura de capa entre 0.05 y 0.6 mm.");
   requireValue(["PLA","PETG","ABS/ASA","TPU"].includes(s.material), "material", "Material de impresión desconocido.");
+  // Postura de impresión elegida a mano. Si falta, se calcula. Los cuerpos o sentidos que la pieza ya no tenga se ignoran al abrirla.
+  if (s.postura !== undefined) {
+    requireValue(Array.isArray(s.postura) && s.postura.length <= 40 && s.postura.every(p => isRecord(p) &&
+      typeof p.cuerpo === "string" && p.cuerpo.length > 0 && p.cuerpo.length <= 60 && typeof p.arriba === "string" && /^([+-][XYZ]|(30|150|210|330)°)$/.test(p.arriba)),
+      "postura", "La postura de impresión no es válida.");
+    s.postura = s.postura.map(({cuerpo, arriba}) => ({cuerpo, arriba}));
+  }
   if (s.id === "carcasa") {
     requireValue(Array.isArray(s.placements), "placements", "Falta la lista de componentes medidos.");
     for (const [i,p] of s.placements.entries()) {

@@ -1,30 +1,22 @@
 import {PROJECT} from "./config.js";
 import {pagedPDF} from "./drawing-export.js";
+import {escritor} from "./paginas.js";
 import {reportMeasurements} from "./quality.js";
 import {interviene} from "./libre.js";
 const $=id=>document.getElementById(id);
+// Lo que una tarea pide calcular no sale resuelto en la ficha.
+const tapa=k=>(document.body.dataset.oculta||"").split(" ").includes(k);
 export function reportPages(s,t){
- const pages=[];let page,y;
- function text(x,y,value,size){page.list.push({kind:"text",layer:"ROTULO",a:[x,y],value,size})}
- function start(){page={W:210,H:297,list:[]};pages.push(page);text(15,280,PROJECT.name+"  /  Ficha técnica",6);text(15,11,PROJECT.author+"   |   v"+PROJECT.version+"   |   "+pages.length,3);y=265}
- function line(str,size=3.5){
- const clean=String(str).replaceAll("σ","sigma").replaceAll("δ","flecha").replaceAll("Δ","desv. ").replaceAll("≈","aprox. ").replaceAll("−","-").replaceAll("⁴","^4").replaceAll("π","pi");
- for(const paragraph of clean.split(/\n+/)){
- let row="";
- for(const word of paragraph.match(/\S{1,63}/g)||[]){
- if(row.length+word.length>72){if(y<24)start();text(15,y,row,size);y-=6;row=""}
- row+=(row?" ":"")+word;
- }if(row){if(y<24)start();text(15,y,row,size);y-=6}
- }}
- function heading(str){if(y<42)start();y-=3;line(str,4.6)}
+ const {pages,start,line,heading}=escritor(PROJECT.name+"  /  Ficha técnica",n=>PROJECT.author+"   |   v"+PROJECT.version+"   |   "+n);
  start();line(t.name,5.4);line(new Date().toLocaleDateString("es-ES")+" · "+s.material+" · "+s.plate);
  heading("Diseño y fabricación");line(t.goal);
  for(const p of t.params.filter(p=>s.id!=="libre"||interviene(s.values,p.id)))line(p.label+" = "+s.values[p.id]+(typeof p.value==="number"&&p.step!==1?" mm":""));
  for(const p of s.placements||[])line(p.component.name+" · "+[p.component.w,p.component.d,p.component.h].join(" × ")+" mm · posición XY "+p.x+", "+p.y+" mm · giro "+p.turn+"°");
  line("Placa "+s.bed.join(" × ")+" mm · giro "+s.rotation+"° · boquilla "+s.nozzle+" mm · capa "+s.layer+" mm · holgura global "+s.tolerance+" mm.");
- line($("dims").textContent);line($("fit").textContent);line($("phase5notes").textContent);
- heading("Estimación de laminado");line($("usage").textContent);
- line("Orientación de estudio "+$("up").value+" · relleno "+$("fill").value+" % · perímetros "+$("loops").value+" · densidad "+$("density").value+" g/cm³ · caudal "+$("flow").value+" mm³/s. Confirmar en Bambu Studio.");
+ if(tapa("tamano"))line("Envolvente: dato de la tarea.");else line($("dims").textContent);line($("fit").textContent);line($("phase5notes").textContent);
+ heading("Estimación de laminado");line(tapa("masa")?"Dato de la tarea: calcúlalo tú.":$("usage").textContent);
+ for(const p of $("paraImprimir").querySelectorAll(".postura"))line([...p.querySelectorAll("h4,.titular>span:last-child,.detalle")].map(x=>x.textContent).join(". ").replaceAll("..","."));
+ line("Relleno "+$("fill").value+" % · perímetros "+$("loops").value+" · densidad "+$("density").value+" g/cm³ · caudal "+$("flow").value+" mm³/s. Confirmar en Bambu Studio.");
  for(const li of $("warnings").children)line(li.textContent.replace(/Glosario$/,""));
  heading("Modelo de flexión");line("Viga rectangular idealizada. Identifica y justifica la sección antes de aplicar el resultado a la pieza.");line($("verdict").textContent);line($("steps").textContent);
  heading("Control dimensional");const rows=reportMeasurements(s);

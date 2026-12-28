@@ -28,6 +28,7 @@ try{
  const maximo=110; // Alto de cabecera y menú juntos.
  for(const ancho of [320,360,390,412,430,600,720]){
   const contexto=await navegador.newContext({...devices["iPhone 13"],viewport:{width:ancho,height:700}});
+  await contexto.addInitScript(()=>{try{localStorage.setItem("Cotas3D-modo","completo")}catch{}});
   const p=await contexto.newPage();
   await p.goto(origen);await p.locator("#nav-Taller").waitFor();
   for(const name of nombres)
@@ -35,7 +36,7 @@ try{
   const m=await p.evaluate(()=>({
    alto:document.querySelector("nav").getBoundingClientRect().bottom,
    desborda:document.documentElement.scrollWidth-innerWidth,
-   botones:[...document.querySelectorAll("header button,nav button")].map(b=>{const r=b.getBoundingClientRect();return {id:b.id,w:r.width,h:r.height,izq:r.left,der:r.right,corta:b.scrollWidth>b.clientWidth+1}})
+   botones:[...document.querySelectorAll("header button:not([hidden]),nav button")].map(b=>{const r=b.getBoundingClientRect();return {id:b.id,w:r.width,h:r.height,izq:r.left,der:r.right,corta:b.scrollWidth>b.clientWidth+1}})
   }));
   assert.ok(m.alto<=maximo,ancho+" px: cabecera y menú ocupan "+Math.round(m.alto)+" px (máximo "+maximo+")");
   assert.ok(m.desborda<=0,ancho+" px: la página se desborda "+m.desborda+" px");

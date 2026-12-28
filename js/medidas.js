@@ -4,15 +4,16 @@ import {firstPlacement,layout} from "./catalog.js";
 import {gearInfo} from "./gear-info.js";
 import {medidaTexto} from "./letras-caja.js";
 import {plantilla} from "./templates.js";
-// Tamaño de cada pieza tal como se imprime y máximo que admite cada cota en la impresora elegida.
-// «redonda» indica que girarla en la placa no cambia lo que ocupa.
+import {giroQueCabe,rectangulo} from "./postura.js";
+// Tamaño de cada pieza en la postura del diseño y máximo que admite cada cota en la impresora elegida.
+// «redonda» indica que girarla en la placa no cambia lo que ocupa. «lados», que también se sostiene sobre sus costados.
 const pieza=(x,y,z,redonda=false)=>({s:[x,y,z],redonda});
-const recta=v=>[pieza(v.length,v.width,v.height)];
+const recta=v=>[pieza(v.length,v.width,v.height)],conLados=p=>({...p,lados:true});
 const conOrejetas=v=>v.mount==="Orejetas"?16:0;
 const TAMANOS={
  casquillo:v=>[pieza(v.outer,v.outer,v.height,true)],
  arandela:v=>[pieza(v.outer,v.outer,v.height,true)],
- hex:v=>[pieza(v.flat,2*v.flat/Math.sqrt(3),v.height)],
+ hex:v=>[conLados(pieza(v.flat,2*v.flat/Math.sqrt(3),v.height))],
  placa:v=>[pieza(v.cols*v.pitch,v.rows*v.pitch,v.height)],
  llavero:v=>{const m=medidaTexto(v.text,v.font);return [pieza(m.w+14,Math.max(12,m.l+6),v.height+(v.mode==="Relieve"?v.depth:0))]},
  viga:recta,escuadra:recta,organizador:recta,corredera:recta,
@@ -27,21 +28,24 @@ const TAMANOS={
  garita:v=>[pieza(v.dia,v.dia,Math.max(v.spacing,v.skirt+v.thick),true)],
  carril:v=>[pieza(v.rail+2*(v.gap+v.spring),2.8+v.arm+v.lip+v.gap+2.6,v.width)],
  calibre:v=>[pieza(62,25,v.height+.4),pieza(5,5,v.height+7,true)],
- libre:v=>[v.base==="Cilindro"?pieza(v.outer,v.outer,v.height,true):v.base==="Hexágono"?pieza(2*v.flat/Math.sqrt(3),v.flat,v.height):pieza(v.length,v.width,v.height)]
+ libre:v=>[v.base==="Cilindro"?pieza(v.outer,v.outer,v.height,true):conLados(v.base==="Hexágono"?pieza(2*v.flat/Math.sqrt(3),v.flat,v.height):pieza(v.length,v.width,v.height))]
 };
 export const tamanos=(id,v,placements)=>TAMANOS[id](v,placements);
-function ocupa({s:[x,y,z],redonda},giro){
- if(redonda||!giro)return [x,y,z];
- const a=giro*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
- return [x*c+y*s,x*s+y*c,z];
+// Una pieza se puede girar en la cama y, si se sostiene, apoyar en otra cara. El conjunto puede ir en varias placas.
+function encaja({s:[x,y,z],redonda,lados},bed){
+ const plana=(a,b,h)=>h<=bed[2]+1e-6&&(redonda?Math.max(a,b)<=Math.min(bed[0],bed[1])+1e-6:giroQueCabe(rectangulo(a,b),bed)!==null);
+ return plana(x,y,z)||!!lados&&(plana(x,z,y)||plana(y,z,x));
 }
-const todas=(d,x)=>tamanos(d.id,{...d.values,...x},d.placements).flatMap(p=>ocupa(p,d.rotation));
+const piezas=(d,x)=>tamanos(d.id,{...d.values,...x},d.placements),todas=(d,x)=>piezas(d,x).flatMap(p=>p.s);
+// ¿Caben todas las piezas en la impresora elegida?
+export const cabenTodas=d=>piezas(d,{}).every(p=>encaja(p,d.bed));
 // Mayor valor de la cota con el que ninguna pieza se sale de la cama por culpa de ella.
 export function maximo(p,d){
  if(typeof p.max!=="number"||!Object.hasOwn(d.values,p.id))return p.max;
  const n=Math.round((p.max-p.min)/p.step),valor=i=>Math.round((p.min+i*p.step)*1e6)/1e6;
- const minimas=todas(d,{[p.id]:p.min});
- const cabe=x=>todas(d,{[p.id]:x}).every((m,i)=>m<=d.bed[i%3]+1e-6||m<=minimas[i]+1e-6);
+ // Si una pieza ya no cabe por culpa de otra cota, esta se limita a la cama, eje por eje.
+ const minimas=piezas(d,{[p.id]:p.min}),caben=minimas.map(q=>encaja(q,d.bed));
+ const cabe=x=>piezas(d,{[p.id]:x}).every((q,i)=>caben[i]?encaja(q,d.bed):q.s.every((m,k)=>m<=d.bed[k]+1e-6||m<=minimas[i].s[k]+1e-6));
  if(cabe(p.max))return p.max;
  let a=0,b=n;
  while(b-a>1){const m=(a+b)>>1;if(cabe(valor(m)))a=m;else b=m}
@@ -53,13 +57,6 @@ export function recorrido(p,d,max,valor){
  if(influye)return {min:p.min,max};
  return {min:Math.min(valor,Math.max(p.min,-mayor)),max:Math.max(valor,Math.min(max,Math.max(mayor,p.min+p.step)))};
 }
-export const motivoCama=d=>"Es lo que cabe en la cama de "+(d.plate==="Personalizada"?"tu impresora":"la "+d.plate)+", de "+d.bed.map(num).join(" × ")+" mm, con el giro actual. Si necesitas más, cambia el giro o la impresora.";
-// Reciben el tamaño real de cada pieza, ya girada, y el del conjunto.
-// La bisagra se imprime montada: sus hojas no pueden repartirse en dos placas.
-export function encaje(id,piezas,conjunto,bed){
- const cabe=t=>t.every((m,i)=>m<=bed[i]+.001),juntas=cabe(conjunto);
- return {sueltas:id==="bisagra"?juntas:piezas.every(cabe),juntas};
-}
-export const esbelta=piezas=>piezas.some(([x,y,z])=>z>=60&&z>4*Math.min(x,y));
+export const motivoCama=d=>"Es lo que cabe en la cama de "+(d.plate==="Personalizada"?"tu impresora":"la "+d.plate)+", de "+d.bed.map(num).join(" × ")+" mm, girando la pieza si hace falta. Las demás cotas también cuentan.";
 // Un banco anterior a esta edición rechaza las cotas que pasan de los límites que tenía.
 export const pasaDeAntes=d=>plantilla(d.id,d.values).params.some(p=>p.antes!==undefined&&Math.abs(d.values[p.id])>p.antes);

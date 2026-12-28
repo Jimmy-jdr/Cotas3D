@@ -180,6 +180,8 @@ class Sesion:
                 if datos.get("revision")!=actual["revision"]:raise ErrorOrden("datos_incoherentes","Hay cotas más recientes. Recupera la pieza de FreeCAD o comparte una copia.")
                 sim=orden("simular_cambio",cambios=cambios)
                 orden("aplicar_cambio",simulacion_id=sim["simulacion_id"])
+            from .impresion import anotar
+            anotar(doc,datos["diseno"])
             if tipo=="placa":self.doc=doc
             return orden("estado_pieza")
 

@@ -52,8 +52,10 @@ const PRUEBAS = [
   ["pruebas/caja-pestanas.mjs", "base", "Caja ESP32: altura proporcional, pestañas, avisos, diseños y enlaces anteriores, y seis cajas construidas."],
   ["pruebas/ventilacion.mjs", "base", "Ventilación en el Taller: ranuras giradas, texto calado, límites de impresión, diseños anteriores y 22 piezas construidas."],
   ["pruebas/ventilacion-web.mjs", "base", "Ventilación en el Taller, en ordenador y iPhone 13 emulado: ángulo, texto, paso de aire, avisos y enlace.", "Necesita Playwright con Chromium; sin él se omite."],
-  ["pruebas/medidas.mjs", "base", "Medidas hasta la cama: máximo de cada cota según la impresora y el giro, avisos y 60 piezas construidas al límite."],
+  ["pruebas/medidas.mjs", "base", "Medidas hasta la cama: máximo de cada cota según la impresora, con la pieza girada si hace falta, avisos y 60 piezas construidas al límite."],
   ["pruebas/medidas-web.mjs", "base", "Medidas en ordenador y iPhone 13 emulado: topes, cambio de impresora, avisos y exportación.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/postura.mjs", "base", "Postura de impresión: medida de soportes y puentes, orden de decisión, reparto en placas, textos y dato guardado, con piezas de respuesta conocida."],
+  ["pruebas/postura-web.mjs", "base", "Panel «Para imprimir» en ordenador y iPhone 13 emulado: explicación, cambio a mano, teclado, enlace, placas, archivos y respaldo.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/pestanas-web.mjs", "base", "Pestañas de «Pieza nueva» en ordenador y iPhone 13 emulado: colocación, límites, avisos y deshacer.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/caja-pestanas-web.mjs", "base", "Caja ESP32 en el Taller, en ordenador y iPhone 13 emulado: pestañas, altura, avisos, enlace y diseño anterior.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/movil-web.mjs", "base", "Taller en iPhone 13 y Pixel 7 emulados: diseñar, exportar, compartir y trabajar sin conexión.", "Necesita Playwright con Chromium; sin él se omite. No sustituye a Safari real."],
@@ -107,6 +109,19 @@ const PRUEBAS = [
   ["complementos/freecad/Cotas3D/pruebas/inicializacion.py", "base", "Orden del menú y de la barra de herramientas del banco."],
   // --- Necesitan bibliotecas de desarrollo ---
   ["pruebas/ejecutar-recetas.mjs", "dependencias", "Recetas Part Design de las plantillas ampliadas frente al Taller.", "Usa node_modules/replicad y el plan de pruebas/plan-cad.py."],
+  ["pruebas/tareas.mjs", "dependencias", "Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores."],
+  ["pruebas/entregas.mjs", "dependencias", "Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar."],
+  ["pruebas/tareas-web.mjs", "dependencias", "Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/aula.mjs", "dependencias", "Corrección sin pantalla: ZIP del aula virtual, archivos dañados, puntos desde el diseño, 15 avisos, CSV, PDF de comentarios, seguimiento y copia de seguridad."],
+  ["pruebas/corregir-web.mjs", "dependencias", "Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/senalar.mjs", "dependencias", "Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza."],
+  ["pruebas/arreglos.mjs", "base", "Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben."],
+  ["pruebas/lista-imprimir.mjs", "dependencias", "Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada."],
+  ["pruebas/practica.mjs", "dependencias", "Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía."],
+  ["pruebas/practica-web.mjs", "dependencias", "Práctica de ejemplo en ordenador y iPhone 13 emulado, sin conexión: guía, archivos, tarea del alumno y tabla corregida.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/guia-web.mjs", "dependencias", "Modo guiado en ordenador y iPhone 13 emulado: primera vez, cota señalada, errores, tarjeta, descarga, práctica, cambio de modo, enlaces y tareas.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/accesible-web.mjs", "dependencias", "WCAG 2.2 AA medida en ordenador y iPhone 13 emulado, claro y oscuro: contraste, tamaño, nombres, foco y ancho; y el recorrido completo solo con teclado.", "Necesita Playwright con Chromium; sin él se omite."],
+  ["pruebas/postura-archivos.mjs", "dependencias", "3MF y STL exportados de las 19 plantillas (nominal, mínimo y máximo) y 80 piezas nuevas: tocan la cama, caben, no se solapan y son cerrados."],
   ["pruebas/esquema.cjs", "dependencias", "Validación independiente con el esquema JSON (Draft 2020-12).", "Necesita ajv 8, que no figura en package.json."],
   ["pruebas/build-reproducible.mjs", "dependencias", "npm run build regenera exactamente los archivos del repositorio."],
   // --- Necesitan ediciones anteriores ---
@@ -131,6 +146,7 @@ const PRUEBAS = [
   ["pruebas/cambios-propios.py", "freecad", "Operaciones que el alumno añade en FreeCAD: se conservan al medir, cambiar cotas, deshacer, guardar y reabrir.", "Admite nombres de plantilla para ejecutarla por partes."],
   ["pruebas/pieza-nueva.py", "freecad", "«Pieza nueva»: 1.200 diseños con las mismas reglas y avisos que el Taller, y 72 construidos y cambiados con el mismo volumen.", "Necesita Node.js 22 para la referencia."],
   ["pruebas/ventilacion.py", "freecad", "Ranuras giradas y texto calado en cajas y «Pieza nueva»: igual que en el Taller, desde la hoja, Claude y documentos anteriores.", "Necesita Node.js 22 y git. Admite partes."],
+  ["pruebas/postura.py", "freecad", "«Exportar para imprimir»: la misma postura y las mismas placas que el Taller en 60 diseños, postura a mano, añadidos del alumno y errores.", "Necesita Node.js 22. Admite partes."],
   ["pruebas/medidas.py", "freecad", "Las 19 plantillas y «Pieza nueva» del tamaño de la cama: igual que en el Taller, desde la hoja, Claude y un documento anterior.", "Necesita Node.js 22 y git. Admite partes."],
   ["pruebas/pestanas.py", "freecad", "Pestañas de «Pieza nueva»: igual que en el Taller, la placa entra sin tocar y el gancho la sujeta.", "Necesita Node.js 22."],
   ["pruebas/caja-pestanas.py", "freecad", "Caja ESP32 con pestañas y altura proporcional: igual que en el Taller, desde la hoja, Claude y un documento anterior.", "Necesita Node.js 22 y git. Admite partes."],
@@ -152,6 +168,7 @@ const PRUEBAS = [
   ["pruebas/motor-publicado.mjs", "auxiliar", "Carga el motor publicado para test-phase6.mjs y fase-a-extremos.mjs.", "Fija la huella SHA-256 de js/engine.js."],
   ["pruebas/pieza-nueva-casos.mjs", "auxiliar", "Diseños al azar de «Pieza nueva» que consume pieza-nueva.py."],
   ["pruebas/ventilacion-casos.mjs", "auxiliar", "Cajas al azar que consume ventilacion.py."],
+  ["pruebas/postura-casos.mjs", "auxiliar", "Postura que elige el Taller, para postura.py."],
   ["pruebas/medidas-casos.mjs", "auxiliar", "Piezas al máximo de cada impresora que consumen medidas.mjs y medidas.py."],
   ["pruebas/pestanas-casos.mjs", "auxiliar", "Piezas nuevas con pestañas que consume pestanas.py."],
   ["pruebas/motor-aislado.mjs", "auxiliar", "Construye diseños con un motor concreto para las comparaciones entre ediciones."],
@@ -301,8 +318,8 @@ for (const p of elegidas) {
     const args = ["-B", "-c", "import faulthandler;faulthandler.dump_traceback_later(300,repeat=True);import FreeCAD,os,runpy,sys;sys.argv=sys.argv[1:];sys.path[0]=os.path.dirname(sys.argv[0]);runpy.run_path(sys.argv[0],run_name='__main__')", ruta];
     if (p.archivo.endsWith("reconocimiento-140.py")) args.push(join(salida, "probar-19"));
     if (p.archivo.endsWith("fase2-piloto.py")) args.push(join(salida, "fase2-piloto"));
-    if (/(caja-pestanas|ventilacion|medidas)\.py$/.test(p.archivo)) args.push(join(salida, basename(p.archivo, ".py")));
-    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (/fase2-piloto|caja-pestanas|ventilacion|medidas/.test(p.archivo) ? 45 : 15) * 60 * 1000});
+    if (/(caja-pestanas|ventilacion|medidas|postura)\.py$/.test(p.archivo)) args.push(join(salida, basename(p.archivo, ".py")));
+    correr(p, freecadPython, args, {env: entornoFreeCAD, timeout: (/fase2-piloto|caja-pestanas|ventilacion|medidas|postura/.test(p.archivo) ? 45 : 15) * 60 * 1000});
     continue;
   }
   if (p.categoria === "historial") {
