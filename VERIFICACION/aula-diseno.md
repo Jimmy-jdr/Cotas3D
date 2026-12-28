@@ -7,10 +7,10 @@
 | 1 · Postura de impresión | Terminada. Pendiente de que abras los tres 3MF en Bambu Studio |
 | 2 · Tareas y entregas | Terminada |
 | 3 · Corrección y seguimiento | Terminada |
-| 4 · Para quien empieza | Programada. Pendiente de tu visto bueno |
-| 5 · Cierre | Sin empezar |
+| 4 · Para quien empieza | Terminada |
+| 5 · Cierre | Programada. Pendiente de tu permiso para publicar |
 
-Para seguir en otra conversación, lee «Cierre de la fase 4» y «Para empezar la fase 5», al final de la fase 4.
+Para seguir en otra conversación, lee «Cierre de la fase 5» y «Para publicar».
 
 Marcas de este documento: **[F]** sale de una fuente, citada al final · **[C]** es criterio de la app y se puede cambiar ·
 **[M]** lo he medido en un ensayo desechable, fuera del repositorio.
@@ -578,7 +578,7 @@ local no garantiza la autoría.
 - Accesibilidad medida en 56 pantallas, en claro y en oscuro: 2830 textos y 276 paradas del tabulador, sin fallos. La prueba pone antes seis fallos a propósito para ver que los detecta.
 - Cambio de versión en el navegador, de la 1.3.7 a esta rama (`actualizacion-real`): conserva el diseño, sigue en el modo completo y funciona sin conexión.
 - Batería sin FreeCAD, en Linux: **91 correctas y 0 con fallo**, con cinco pruebas nuevas. Se omite `esquema.cjs`, porque falta ajv.
-- FreeCAD 26.3 y 1.1.3, Windows y Mac: en marcha al escribir esto. Esta fase no toca nada de lo que usa FreeCAD: ni el motor, ni el banco, ni los archivos que copia.
+- Windows: 12 de 12 partes correctas. FreeCAD 26.3 y 1.1.3 y Mac se dan en el cierre de la fase 5, con todo el código. Esta fase no toca nada de lo que usa FreeCAD: ni el motor, ni el banco, ni los archivos que copia.
 
 **Corregido de paso**
 
@@ -599,21 +599,53 @@ local no garantiza la autoría.
 | `js/listo-ui.js` | Tarjeta y botones de arreglo en pantalla |
 | `pruebas/senalar.mjs`, `arreglos.mjs`, `lista-imprimir.mjs`, `guia-web.mjs`, `accesible-web.mjs` | Pruebas de la fase, ya en `INVENTARIO.md` |
 
-## Para empezar la fase 5
-
-- **Una prueba web nueva** entra en el modo guiado, porque su navegador está vacío. Si comprueba el completo, guarda antes `Cotas3D-modo` = `completo`, como hacen las demás.
-- **Manual:** 30 páginas. «Empezar desde cero» es la última para no mover las demás; si se pasa al principio, hay que renumerar el índice.
-- **La fuente del PDF no tiene ✓, ▲ ni ✗:** en el manual se escriben con palabras.
-- **Práctica para la Unidad de Trabajo (UT):** `ejemplo` (`js/tarea.js`) es una tarea que ya funciona y `corregir-web.mjs` crea entregas. Las tres ficticias van con número de lista, sin nombres.
-- **CHANGELOG:** hay cuatro bloques «Sin publicar». Al publicar hay que ponerles versión y fecha, y cambiar la versión en `package.json`, el pie y el manual.
-- **Decisiones pendientes de ti:** los tres 3MF en Bambu Studio, «Evitar soportes» en la garita, la repisa con chaflán de la Caja ESP32, el hexágono de canto, el CSV en tu Excel y la probeta de la pestaña.
-
 ---
 
 # Fase 5 · Cierre
 
-Batería completa, `INVENTARIO.md`, manual, CHANGELOG y una práctica para una Unidad de Trabajo (UT): la tarea, tres entregas ficticias (una bien, una incompleta y una con los datos de otro número) y la solución. Después
-te pediré permiso para publicar.
+Batería completa, `INVENTARIO.md`, manual, CHANGELOG y una práctica para una Unidad de Trabajo (UT): la tarea, tres entregas ficticias (una bien, una incompleta y una con los datos de otro número) y la solución.
+
+## Cierre de la fase 5
+
+**Práctica «Caja para un sensor»** (`docs/practica-ut.html`, en Descargas y en Tareas)
+
+- 10 puntos: seis criterios de 1 punto, el volumen calculado a mano (2), una de cuestionario (1) y una abierta (1). Largo y pared son distintos por alumno: 36 parejas para 30 números, sin repetir.
+- Tres PDF hechos con la propia app, dentro de un ZIP como el del aula virtual. Con ellos, «Corregir» da: el 3, 6 de 6 criterios y un 9 a falta de valorar la abierta; el 7, 4 de 6 y un 4; el 8, 4 de 6, un 6 y el aviso de que su pieza cumple los datos del alumno 3.
+- La solución trae la cuenta a mano y los valores de los 30 números. La página es pública: para usarla en clase hay que cambiar el título o los intervalos.
+- No cita resultados de aprendizaje: dependen del ciclo, del módulo y de la comunidad autónoma. Las sesiones, los puntos y el margen del 5 % son criterio de la práctica **[C]**.
+
+**Repaso de toda la rama**
+
+- **Corregido:** «Corregir» avisaba de «datos de otro alumno» a quien había puesto bien su largo y dejaba la pared de partida. Salió al preparar el alumno 7 de la práctica. Ahora cuenta solo el dato que falla y que sí se ha cambiado.
+- **Añadido:** quien ya usaba la app ve una vez qué hay de nuevo y dónde están ahora STL, STEP, JSON y ZIP. La marca y el texto son `NOVEDADES`, en `js/taller-local.js`.
+
+**Comprobado**
+
+- Batería completa en Linux, con FreeCAD 26.3 y 1.1.3, Windows y Mac: en marcha al escribir esto.
+
+**No probado:** Excel, el ZIP de un aula virtual real, un iPhone real, un lector de pantalla, Bambu Studio, ninguna impresión, ni la app con una persona que empiece.
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `docs/practica-ut.html` | Guía docente con la solución |
+| `ejemplos/ut-caja-sensor/` | Tarea con respuestas, tarea del alumno y ZIP con las tres entregas |
+| `scripts/practica.mjs` | Rehace la tarea del alumno y las entregas con la app en Chromium. Después, `npm run build` |
+| `pruebas/practica.mjs`, `practica-web.mjs` | Que la guía diga lo mismo que la app, ya en `INVENTARIO.md` |
+
+## Para publicar
+
+Hace falta tu permiso: lo que llega a `main` queda publicado en pocos minutos.
+
+1. En `CHANGELOG.md`, cambiar los cinco «Sin publicar» por la versión y la fecha. La versión sigue siendo la 1.4.0, como en las últimas publicaciones.
+2. `npm run build` y comprobar que no cambia nada más.
+3. Pull request de `aula-entregas` a `main` y fusión, como en la PR 7.
+4. Comprobar el despliegue y abrir la web publicada: un enlace de diseño anterior, una tarea y una descarga.
+5. **El banco de FreeCAD también cambia** («Exportar para imprimir»): hay que pasar el actualizador en los ordenadores del aula.
+
+**Decisiones pendientes de ti:** los tres 3MF en Bambu Studio, «Evitar soportes» en la garita, la repisa con chaflán de la Caja ESP32, el hexágono de 112 mm de canto, el CSV en tu Excel y la probeta de la pestaña. Ninguna impide
+publicar, pero los 3MF son la única comprobación de la fase 1 que no puedo hacer yo.
 
 ---
 

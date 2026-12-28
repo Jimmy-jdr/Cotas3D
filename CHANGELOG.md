@@ -1,3 +1,9 @@
+# Sin publicar · Práctica de ejemplo y cierre
+
+- **Práctica de ejemplo para una Unidad de Trabajo (UT):** «Caja para un sensor», con su tarea, tres entregas ficticias (una bien, una sin terminar y una con los datos de otro alumno), propuesta de sesiones y solución. Está en Descargas y en Tareas, y funciona sin conexión.
+- Quien ya usaba la app ve una vez un aviso con lo nuevo y dónde están ahora STL, STEP, JSON y ZIP.
+- **Corregido:** «Corregir entregas» avisaba de «datos de otro alumno» a quien había puesto bien una de sus cotas y dejaba la otra con su valor de partida.
+
 # Sin publicar · Fácil para quien empieza
 
 - **Modo guiado** para quien entra por primera vez: 1 Elige, 2 Pon tus medidas, 3 Comprueba, 4 Imprime. El modo completo está a un clic y se recuerda. Quien ya tenía un diseño guardado sigue en el completo.

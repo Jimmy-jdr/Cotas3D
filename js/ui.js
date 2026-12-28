@@ -447,7 +447,7 @@ $("moreExports").addEventListener("keydown",event=>{
  if(event.key==="Escape"){$("moreExports").open=false;$("moreExports").querySelector("summary").focus();}
 });
 document.addEventListener("pointerdown",event=>{if(!$("moreExports").contains(event.target))$("moreExports").open=false});
-iniciarActualizacion(P.version,()=>{
+iniciarActualizacion(()=>{
  const editing=document.activeElement?.matches("input,textarea,select,[contenteditable=true]");
  if(editing||candidate||componentPending||exporting||sheetWait||stepWait||school.active||tareas.ocupada||pasos.practica||!valid||$("arDialog").open||
     currentPage==="Calidad"||currentPage==="Cálculos"||currentPage==="Plano"||$("resultadoFreeCAD").textContent==="Esperando a FreeCAD…")return false;

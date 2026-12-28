@@ -117,6 +117,8 @@ const PRUEBAS = [
   ["pruebas/senalar.mjs", "dependencias", "Cota señalada: en 50 piezas construidas, cada línea mide lo que dice su cota y sus extremos tocan la pieza."],
   ["pruebas/arreglos.mjs", "base", "Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben."],
   ["pruebas/lista-imprimir.mjs", "dependencias", "Tarjeta «Lista para imprimir» en las 19 plantillas y «Pieza nueva», tiempo y gramos, «¿Cómo ha salido?», «Mi primera pieza» y modo de entrada."],
+  ["pruebas/practica.mjs", "dependencias", "Práctica de ejemplo para una UT: la tarea, el enlace, la nota y los avisos de las tres entregas ficticias y la solución de los 30 números son los que dice la guía."],
+  ["pruebas/practica-web.mjs", "dependencias", "Práctica de ejemplo en ordenador y iPhone 13 emulado, sin conexión: guía, archivos, tarea del alumno y tabla corregida.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/guia-web.mjs", "dependencias", "Modo guiado en ordenador y iPhone 13 emulado: primera vez, cota señalada, errores, tarjeta, descarga, práctica, cambio de modo, enlaces y tareas.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/accesible-web.mjs", "dependencias", "WCAG 2.2 AA medida en ordenador y iPhone 13 emulado, claro y oscuro: contraste, tamaño, nombres, foco y ancho; y el recorrido completo solo con teclado.", "Necesita Playwright con Chromium; sin él se omite."],
   ["pruebas/postura-archivos.mjs", "dependencias", "3MF y STL exportados de las 19 plantillas (nominal, mínimo y máximo) y 80 piezas nuevas: tocan la cama, caben, no se solapan y son cerrados."],

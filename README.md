@@ -24,7 +24,7 @@ En el modo completo, abre **Taller → Inicio → Abrir ejemplo**. En Inicio pue
 
 Activa **Modo ejercicio** en la cabecera para trabajar con los retos y ocultar los resultados durante la actividad.
 
-En **Aula y descargas → Tareas** el profesor crea una tarea y la reparte con un enlace o un QR. Cada alumno recibe sus propios datos y entrega un único PDF con su diseño dentro. En la misma página, el profesor carga las entregas o el ZIP del aula virtual, revisa la nota propuesta y descarga las notas y los comentarios.
+En **Aula y descargas → Tareas** el profesor crea una tarea y la reparte con un enlace o un QR. Cada alumno recibe sus propios datos y entrega un único PDF con su diseño dentro. En la misma página, el profesor carga las entregas o el ZIP del aula virtual, revisa la nota propuesta y descarga las notas y los comentarios. La [práctica de ejemplo para una Unidad de Trabajo (UT)](docs/practica-ut.html) trae la tarea, tres entregas ficticias y la solución.
 
 [Crear la primera placa con IA](intercambio/ia-1.2.5.html) · [Manual PDF](docs/manual.pdf) · [Ayuda del Taller](docs/manual.html#movil) · [Qué instalar en cada equipo](intercambio/cierre-1.3.0.html) · [Pruebas de la 1.3.6](intercambio/informe-1.3.6.md) · [Historial](CHANGELOG.md) · [Publicación y comprobaciones](PUBLICAR-1.3.7.md)
 

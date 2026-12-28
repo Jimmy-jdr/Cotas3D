@@ -362,8 +362,10 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   return {avisar};
 }
 
+// Se enseña una vez a quien ya usaba la app. Al publicar novedades sin cambiar de versión, basta con cambiar la marca y el texto.
+export const NOVEDADES = {marca: "1.4.0 · aula", texto: "Novedades: «Descargar para imprimir» saca la pieza ya colocada en la cama; STL, STEP, JSON y ZIP están en «Más opciones». En Aula y descargas → Tareas puedes repartir trabajos y corregirlos. El actualizador de FreeCAD está en Descargas."};
 // «nuevo»: es la primera vez que entra, y no hay novedades que contarle.
-export function iniciarActualizacion(version, prepararRecarga, nuevo = false) {
+export function iniciarActualizacion(prepararRecarga, nuevo = false) {
   const sw = navigator.serviceWorker;
   if (!sw) return;
   const aviso = document.getElementById("estadoUpdate");
@@ -371,9 +373,9 @@ export function iniciarActualizacion(version, prepararRecarga, nuevo = false) {
   const clave = "Cotas3D-version-vista";
   try {
     const vista = localStorage.getItem(clave);
-    if (vista !== version) {
-      if (vista !== null || !nuevo) aviso.textContent = "Cotas3D · Novedades de la versión " + version + ". En Descargas tienes el actualizador de FreeCAD y Claude Desktop.";
-      localStorage.setItem(clave, version);
+    if (vista !== NOVEDADES.marca) {
+      if (vista !== null || !nuevo) aviso.textContent = NOVEDADES.texto;
+      localStorage.setItem(clave, NOVEDADES.marca);
     }
   } catch {}
   let registro, buscando = false, pendiente = false, recargando = false, reintento;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {iniciarActualizacion} from "../js/taller-local.js";
+import {NOVEDADES,iniciarActualizacion} from "../js/taller-local.js";
 import {PROJECT} from "../js/config.js";
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 assert.doesNotMatch(html,/id="update"|Buscar actualizaci[oó]n/);
@@ -15,7 +15,7 @@ for(const controlada of [true,false]){
  const nav={onLine:true,serviceWorker:sw};
  Object.assign(globalThis,{document:doc,window:eventos(),location:{reload(){recargas++}},localStorage:{getItem:()=>null,setItem(){}}});
  Object.defineProperty(globalThis,"navigator",{value:nav,configurable:true});
- iniciarActualizacion(PROJECT.version,()=>seguro);await turno();
+ iniciarActualizacion(()=>seguro);await turno();
  assert.equal(busquedas,1);assert(activaciones>=1);
  if(!controlada){sw.controllerchange();assert.equal(recargas,0);}
  nav.onLine=false;window.online();assert.equal(busquedas,1);
@@ -25,4 +25,11 @@ for(const controlada of [true,false]){
  doc.hidden=false;doc.visibilitychange();assert.match(nodos.estadoUpdate.textContent,/terminar/);
  seguro=true;doc.visibilitychange();sw.controllerchange();assert.equal(recargas,1);
 }
-console.log("Inicio, red, retorno, espera de edición y una sola recarga por versión.");
+// Las novedades salen una vez a quien ya usaba la app, y nunca a quien entra por primera vez.
+assert(NOVEDADES.marca.startsWith(PROJECT.version),"las novedades son de esta versión");
+for(const [antes,nuevo,sale] of [["1.4.0",false,true],["1.3.7",false,true],[null,false,true],[null,true,false],[NOVEDADES.marca,false,false]]){
+ const guardado=new Map(antes===null?[]:[["Cotas3D-version-vista",antes]]),nodos={estadoUpdate:{textContent:""},offline:{}};
+ Object.assign(globalThis,{document:{addEventListener(){},getElementById:k=>nodos[k]},window:{addEventListener(){}},localStorage:{getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v)}});
+ iniciarActualizacion(()=>true,nuevo);assert.equal(nodos.estadoUpdate.textContent,sale?NOVEDADES.texto:"",antes+" "+nuevo);assert.equal(guardado.get("Cotas3D-version-vista"),NOVEDADES.marca);await turno();
+}
+console.log("Inicio, novedades, red, retorno, espera de edición y una sola recarga por versión.");
