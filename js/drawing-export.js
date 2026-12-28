@@ -26,7 +26,7 @@ export function dxf({s,list}){
 }
 // PDF 1.4 vector content, with WinAnsi Helvetica for Spanish labels.
 function pdfString(s){
- const extra={"—":151,"–":150,"…":133};
+ const extra={"—":151,"–":150,"…":133,"€":128,"‘":145,"’":146,"“":147,"”":148,"•":149};
  return Array.from(s,c=>{const b=extra[c]??(c.charCodeAt(0)<256?c.charCodeAt(0):63);return "\\"+b.toString(8).padStart(3,"0")}).join("");
 }
 function pdfStream({list}){
@@ -34,6 +34,7 @@ function pdfStream({list}){
  let layer;
  const pt=p=>p.map(n).join(" ");
  for(const e of list){
+ if(e.kind==="image"){stream.push("q "+pt([e.w,0])+" 0 "+n(e.h)+" "+pt(e.a)+" cm /Im"+e.id+" Do Q");continue}
  if(layer!==e.layer){layer=e.layer;stream.push(pens[layer]+" w ["+(dash[layer]||[]).join(" ")+"] 0 d")}
  if(e.kind==="line")stream.push(pt(e.a)+" m "+pt(e.b)+" l S");
  else if(e.kind==="text")stream.push("BT /F1 "+e.size+" Tf "+pt(e.a)+" Td ("+pdfString(e.value)+") Tj ET");
@@ -41,14 +42,22 @@ function pdfStream({list}){
  }
  return stream.join("\n")+"\n";
 }
-export function pagedPDF(pages){
- const kids=pages.map((_,i)=>(4+2*i)+" 0 R").join(" ");
- const objs=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count "+pages.length+" /Kids ["+kids+"] >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"];
+// Todo el archivo es ASCII: las imágenes van en hexadecimal y el adjunto, con sus letras especiales escapadas.
+// «adjunto» es {nombre,texto}: un archivo incrustado normal de PDF, que se conserva al volver a guardarlo con otro programa.
+export function pagedPDF(pages,adjunto){
+ const kids=pages.map((_,i)=>(4+2*i)+" 0 R").join(" "),fotos=pages.flatMap(p=>p.list.filter(e=>e.kind==="image")),base=3+2*pages.length;
+ fotos.forEach((e,i)=>e.id=i+1);
+ const names=adjunto?" /Names << /EmbeddedFiles << /Names [("+adjunto.nombre+") "+(base+fotos.length+2)+" 0 R] >> >>":"";
+ const objs=["<< /Type /Catalog /Pages 2 0 R"+names+" >>","<< /Type /Pages /Count "+pages.length+" /Kids ["+kids+"] >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"];
  for(const page of pages){
- const data=pdfStream(page),f=72/25.4;
- objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(page.W*f)+" "+n(page.H*f)+"] /Resources << /Font << /F1 3 0 R >> >> /Contents "+(objs.length+2)+" 0 R >>","<< /Length "+data.length+" >>\nstream\n"+data+"endstream");
+ const data=pdfStream(page),f=72/25.4,suyas=page.list.filter(e=>e.kind==="image").map(e=>"/Im"+e.id+" "+(base+e.id)+" 0 R").join(" ");
+ objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(page.W*f)+" "+n(page.H*f)+"] /Resources << /Font << /F1 3 0 R >>"+(suyas?" /XObject << "+suyas+" >>":"")+" >> /Contents "+(objs.length+2)+" 0 R >>","<< /Length "+data.length+" >>\nstream\n"+data+"endstream");
  }
- let raw="%PDF-1.4\n";const offsets=[0];for(const [i,obj] of objs.entries()){offsets.push(raw.length);raw+=(i+1)+" 0 obj\n"+obj+"\nendobj\n"}
+ for(const {jpeg,px} of fotos){const hex=Array.from(jpeg,b=>b.toString(16).padStart(2,"0")).join("")+">";
+ objs.push("<< /Type /XObject /Subtype /Image /Width "+px[0]+" /Height "+px[1]+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length "+hex.length+" >>\nstream\n"+hex+"\nendstream")}
+ if(adjunto){const {nombre,texto}=adjunto;
+ objs.push("<< /Type /EmbeddedFile /Subtype /application#2Fjson /Length "+texto.length+" /Params << /Size "+texto.length+" >> >>\nstream\n"+texto+"\nendstream","<< /Type /Filespec /F ("+nombre+") /UF ("+nombre+") /EF << /F "+(objs.length+1)+" 0 R >> >>")}
+ let raw=adjunto?"%PDF-1.7\n":"%PDF-1.4\n";const offsets=[0];for(const [i,obj] of objs.entries()){offsets.push(raw.length);raw+=(i+1)+" 0 obj\n"+obj+"\nendobj\n"}
  const start=raw.length;raw+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+offsets.slice(1).map(x=>String(x).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n";return new Blob([raw],{type:"application/pdf"});
 }
 

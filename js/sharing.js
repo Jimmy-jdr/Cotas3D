@@ -14,7 +14,7 @@ export function shareURL(s,base){
  if(bytes.length>9000)throw Error("El diseño es demasiado grande para un enlace. Compártelo en JSON.");
  const url=new URL("./",base);url.hash="d1="+btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");return url.href;
 }
-function studySettings(a){
+export function studySettings(a){
  const keys=["up","fill","loops","density","flow","delay","skins","L","a","b","h","F","target","support","mat","axis","designMaterial"];
  return Object.fromEntries(keys.filter(k=>typeof a?.[k]==="string"&&a[k].length<=40).map(k=>[k,a[k]]));
 }
