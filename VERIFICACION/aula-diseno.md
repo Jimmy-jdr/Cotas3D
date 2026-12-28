@@ -607,7 +607,7 @@ Batería completa, `INVENTARIO.md`, manual, CHANGELOG y una práctica para una U
 
 ## Cierre de la fase 5
 
-**Práctica «Caja para un sensor»** (`docs/practica-ut.html`, en Descargas y en Tareas)
+**Práctica «Caja para un sensor»** (`docs/practica-ut.html`, en Tareas y en Descargas, «Para usuarios avanzados»)
 
 - 10 puntos: seis criterios de 1 punto, el volumen calculado a mano (2), una de cuestionario (1) y una abierta (1). Largo y pared son distintos por alumno: 36 parejas para 30 números, sin repetir.
 - Tres PDF hechos con la propia app, dentro de un ZIP como el del aula virtual. Con ellos, «Corregir» da: el 3, 6 de 6 criterios y un 9 a falta de valorar la abierta; el 7, 4 de 6 y un 4; el 8, 4 de 6, un 6 y el aviso de que su pieza cumple los datos del alumno 3.

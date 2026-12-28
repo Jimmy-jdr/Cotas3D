@@ -1,4 +1,4 @@
-// Práctica de ejemplo en Chromium, en ordenador y en un iPhone 13 emulado: del botón de Descargas a la tabla corregida, y sin conexión.
+// Práctica de ejemplo en Chromium, en ordenador y en un iPhone 13 emulado: de la página «Tareas» a la tabla corregida, y sin conexión.
 // Uso: node pruebas/practica-web.mjs [CARPETA_DE_CAPTURAS]   (sin Playwright termina con código 77, «omitida»)
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
@@ -27,9 +27,9 @@ try{await Promise.all(Object.entries(equipos).map(async([equipo,{defaultBrowserT
  const foto=async n=>{if(capturas)await p.screenshot({path:join(capturas,equipo+"-"+n+".png")})},sobra=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
  const listo=()=>p.waitForFunction(()=>document.getElementById("makeShare")?.disabled===false);
  await p.goto(origen);await listo();await p.waitForFunction(()=>navigator.serviceWorker.ready.then(r=>!!r.active&&caches.keys().then(l=>l.length>0)),null,{timeout:60000});
- // Desde Descargas, sin red.
+ // Sin red. En Descargas está con los demás ejemplos, y en Tareas, a la vista del profesor.
  await ctx.setOffline(true);await p.evaluate(()=>{document.getElementById("nav-Aula y descargas").click();document.getElementById("tabDescargas").click()});
- await p.locator("#descargas").getByRole("link",{name:"Práctica de ejemplo para una UT"}).click();await p.locator("h1").waitFor();assert.equal(await p.locator("h1").innerText(),"Caja para un sensor");assert(await sobra()<=0,equipo+": la guía se desborda");await foto("1-guia");
+ await p.locator("#descargas summary").click();assert(await p.locator("#descargas").getByRole("link",{name:"Práctica de ejemplo para una UT"}).isVisible());await p.locator("#tabTareas").click();await p.getByRole("link",{name:"Práctica de ejemplo para una Unidad de Trabajo (UT)"}).click();await p.locator("h1").waitFor();assert.equal(await p.locator("h1").innerText(),"Caja para un sensor");assert(await sobra()<=0,equipo+": la guía se desborda");await foto("1-guia");
  const bajar=async nombre=>{const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("link",{name:nombre}).click()]);return {name:d.suggestedFilename(),mimeType:"application/octet-stream",buffer:await readFile(await d.path())}};
  const copia=await bajar("Tarea, copia del profesor"),zip=await bajar("Tres entregas ficticias (ZIP)");assert.equal(copia.name,"tarea-caja-para-un-sensor-profesor.json");assert(zip.buffer.equals(await readFile(C+"entregas-ficticias.zip")));
  const esperado=await p.locator("#esperado tr[data-alias]").evaluateAll(l=>l.map(r=>[...r.cells].map(c=>c.textContent)));
