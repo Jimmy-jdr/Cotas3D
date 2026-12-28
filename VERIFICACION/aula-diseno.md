@@ -4,10 +4,11 @@
 
 | Fase | Estado |
 |---|---|
-| 1 · Postura de impresión | Programada y probada en Linux, Windows y Mac. Pendiente de tu visto bueno y de abrir los tres 3MF en Bambu Studio |
-| 2 a 5 | Sin empezar |
+| 1 · Postura de impresión | Terminada. Pendiente de que abras los tres 3MF en Bambu Studio |
+| 2 · Tareas y entregas | Programada. Pendiente de tu visto bueno |
+| 3 a 5 | Sin empezar |
 
-Para seguir en otra conversación, lee «Cierre de la fase 1» y «Para empezar la fase 2», al final de la fase 1.
+Para seguir en otra conversación, lee «Cierre de la fase 2» y «Para empezar la fase 3», al final de la fase 2.
 
 Marcas de este documento: **[F]** sale de una fuente, citada al final · **[C]** es criterio de la app y se puede cambiar ·
 **[M]** lo he medido en un ensayo desechable, fuera del repositorio.
@@ -337,6 +338,61 @@ He metido un diseño dentro de un PDF hecho con el generador de la app, lo he ab
 
 Lleva la tarea, el alias, las respuestas, la justificación y el diseño completo (`cotas3d-entrega-1`). **No lleva** autor, grupo ni identificadores del dispositivo, aunque estuvieran en el plano. Se puede entregar incompleta.
 
+## Cierre de la fase 2
+
+**Hecho.** Todo lo de esta fase, en la página nueva **Aula y descargas → Tareas**.
+
+**Comprobado**
+
+@@PRUEBAS@@
+
+**Corregido de paso.** Ya pasaba en la versión publicada:
+
+- Volver a escribir el mismo valor en una cota la dejaba pendiente y bloqueaba la exportación.
+- El aviso de un enlace de diseño dañado desaparecía al terminar el sólido.
+
+**Lo que conviene saber**
+
+- El editor de tareas **sustituye** al de retos. Los `cotas3d-reto-1` se siguen abriendo en Ejercicios con los mismos datos, y desde el editor se copian a una tarea. En la copia los datos de cada alumno cambian, y el criterio de
+  seguridad de la viga no pasa: la app lo dice.
+- Los datos de cada alumno salen del título, la pieza y los intervalos. Si el profesor cambia uno de los tres después de repartir, cambian los datos de todos. El editor lo avisa.
+- Las medidas totales incluyen todos los cuerpos como se ven en la app: en la caja con tapa, la X suma la caja y la tapa.
+- Lo que la tarea pregunta no se enseña resuelto: se ocultan el volumen y la masa de Cálculos, o el tamaño, y tampoco salen en la ficha PDF. No es un secreto: el STL o el laminador lo dicen.
+- La justificación es un campo aparte y no tiene puntos. Si quieres puntuarla, añade una pregunta abierta.
+- Si el alumno puede ver la solución, aparece después de descargar la entrega. Las entregas que haga desde entonces llevan `vista: true`.
+- La entrega lleva una suma de control que detecta un archivo estropeado o tocado a mano. **No garantiza la autoría**: quien sepa programar puede rehacerla.
+- El aviso de que el alias parece un nombre usa una lista corta de nombres frecuentes **[C]**. No los reconoce todos.
+- Límites **[C]**: 20 criterios, 20 preguntas, 200 valores por criterio, tarea de 100 kB y enlace de 9000 caracteres, el mismo que el de los diseños.
+
+**No probado:** subir el PDF a un aula virtual real, un iPhone real ni leer el QR con la cámara de un móvil (lo ha leído un programa, OpenCV).
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `js/tarea.js` | Formato `cotas3d-tarea-1`, enlace `#t1`, alias, datos por alumno, `medir`, `comprobar`, `corregir` y copia de retos. Sin DOM |
+| `js/entrega.js` | Formato `cotas3d-entrega-1`: `montar`, `leerEntrega`, `leerArchivo` (PDF o JSON) y `pdfEntrega`. Sin DOM |
+| `js/paginas.js`, `js/drawing-export.js` | Escritura del PDF por páginas, imágenes y archivo adjunto |
+| `js/tarea-editor.js` | Editor del profesor |
+| `js/tareas-ui.js` | Página «Tareas», barra con lo que falta, guardado y entrega |
+| `js/ui.js` | `guardar()` escribe en la tarea abierta o en el diseño propio; `abrirArchivo()` reconoce cualquier archivo de la app |
+| `js/view.js` | `foto(ancho, alto)`: imagen de la pieza para el PDF |
+| `pruebas/tareas.mjs`, `entregas.mjs`, `tareas-web.mjs` | Pruebas de la fase, ya en `INVENTARIO.md` |
+
+Se guarda en `Cotas3D-tarea/t/<huella>/<alias>`, `Cotas3D-tarea/activa`, `Cotas3D-tarea/borrador` y `Cotas3D-tarea/prueba`.
+
+## Para empezar la fase 3
+
+- **La lectura ya está hecha.** `leerArchivo(bytes)` devuelve la entrega validada o lanza un mensaje para mostrar. Lee también PDF que otro programa haya vuelto a guardar.
+- **Cómo corregir una entrega:** usa la tarea del profesor y comprueba con `huella(tarea)` que es la misma. Con `e.diseno`, construye la pieza en el proceso del motor y calcula `medir(diseno, {meshes, volumen, medida})` y
+  `medirImpresion(preparada(…))`. Después, `comprobar(tarea, e.alias, e.diseno, medidas)` y `corregir(tarea, e.respuestas, medidas)`. `e.resultado` es lo que decía la app del alumno: solo sirve para avisar si no coincide.
+- **`corregir` devuelve `ok: null`** en las abiertas y en las de cuestionario si la tarea no lleva la correcta. Esas necesitan la copia del profesor.
+- **Datos de otro alumno:** compara `datos(tarea, alias)` con los valores del diseño para los demás números de la clase (`tarea.alumnos`).
+- **Diseños idénticos:** compara `soloPieza(diseno)` como texto. Avisa solo si la tarea da datos distintos por alumno.
+- **Dónde va:** la pantalla «Corregir», en la misma página «Tareas», debajo del editor. La base del profesor, en `Cotas3D-aula`.
+- **`fflate` ya está en la app** para leer el ZIP del aula virtual. Hay que poner límite al tamaño descomprimido, como hace `leerArchivo`.
+- **Sin tocar:** `js/engine.js` conserva su huella y el banco de FreeCAD no cambia en esta fase.
+
 ---
 
 # Fase 3 · Corrección
@@ -451,7 +507,7 @@ te pediré permiso para publicar.
 - Fase 1 cambia a propósito las pruebas que fijan 256 mm como máximo y las que usan `#up`. Las demás no se tocan para que pasen.
 - `js/challenges.js`: `seed` y `assigned` se quedan igual, porque de ellos salen los datos de los retos ya repartidos.
 - `state.drawing` guarda autor y grupo: se quitan al entregar.
-- Claves del navegador en uso: `Cotas3D-design`, `Cotas3D-reto`, `Cotas3D-theme`, `Cotas3D-metrologia/…`, `Cotas3D-componentes-v1`. Las nuevas: `Cotas3D-tarea/…` y la base `Cotas3D-aula`.
+- Claves del navegador en uso: `Cotas3D-design`, `Cotas3D-reto`, `Cotas3D-theme`, `Cotas3D-metrologia/…`, `Cotas3D-componentes-v1`. De la fase 2: `Cotas3D-tarea/…`. Para la fase 3: `Cotas3D-aula`.
 
 # Lo que no he hecho
 
