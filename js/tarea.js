@@ -242,11 +242,14 @@ const cumple=(x,op,y,margen=1e-6)=>op==="="?Math.abs(x-y)<=margen:op===">="?x>=y
 // Recorrer una malla grande cuesta: se hace una vez por pieza construida.
 const formas=new WeakMap(),forma=meshes=>{let r=formas.get(meshes);if(!r){const {size,area}=analyse(meshes,"Z");formas.set(meshes,r={size,area})}return r};
 // Con qué calcula la masa el diseño, cuando la tarea no lo fija. Lo que falta o no vale queda en NaN.
+// La densidad de partida es la de la tarjeta de impresión. En TPU, una edición anterior dejaba el campo en blanco: vale lo mismo que no tocarlo.
+const densidadPropia=d=>{const a=d.analysis??{};return a.density!==undefined&&(a.designMaterial??d.material)===d.material&&!(d.material==="TPU"&&a.density==="")};
 function suya(d){
  const a=d.analysis??{},dato=(k,de,min,max)=>{const v=a[k]===undefined?de:Number(a[k]);return a[k]!==""&&v>=min&&v<=max?v:NaN};
- return {material:d.material,densidad:a.density!==undefined&&(a.designMaterial??d.material)===d.material?dato("density",0,.1,5):d.material==="TPU"?NaN:DENSIDAD[d.material],
+ return {material:d.material,densidad:densidadPropia(d)?dato("density",0,.1,5):DENSIDAD[d.material],
   relleno:dato("fill",20,0,100),paredes:dato("loops",3,1,15),boquilla:d.nozzle};
 }
+export const masaCalculable=d=>Object.values(suya(d)).every(x=>typeof x==="string"||Number.isFinite(x));
 // Lo que se mide de la pieza ya construida: las mallas, el volumen en mm³ y, si se conoce, la medida exacta. «impresion» es lo que fija la tarea.
 export function medir(d,{meshes,volumen,medida},impresion){
  const {size,area}=forma(meshes),[x,y,z]=(medida??size).map(v=>Math.round(v*1000)/1000),p=impresion??suya(d);
@@ -255,8 +258,8 @@ export function medir(d,{meshes,volumen,medida},impresion){
 // En una tarea que no la fija, lo que el alumno ha cambiado y mueve la masa: qué ha puesto y qué traía la pieza de partida.
 export function ajustesPropios(t,d){
  if(t.impresion||!usaMasa(t))return [];
- const p=suya(d),r=[],mira=(nombre,x,de,u="",ude=u)=>{if(Object.is(x,de)||Math.abs(x-de)<1e-9)return;r.push(nombre+" "+(typeof x==="string"?x:Number.isFinite(x)?num(x)+u:"sin poner")+" (de partida, "+(typeof de==="string"?de:num(de)+ude)+")")};
- mira("material",p.material,IMPRESION.material);
+ const p=suya(d),r=[],mira=(nombre,x,de,u="",ude=u,nota="")=>{if(Object.is(x,de)||Math.abs(x-de)<1e-9)return;r.push(nombre+" "+(typeof x==="string"?x:Number.isFinite(x)?num(x)+u:"sin poner")+" (de partida, "+(typeof de==="string"?de:num(de)+ude)+nota+")")};
+ mira("material",p.material,IMPRESION.material,"","",p.material==="TPU"&&!densidadPropia(d)?"; "+num(DENSIDAD.TPU)+" g/cm³ es criterio de la app":"");
  if(Number.isFinite(p.densidad))mira("densidad",p.densidad,DENSIDAD[p.material]," g/cm³","");
  if(masas(t).includes("masa")){mira("relleno",p.relleno,IMPRESION.relleno," %","");mira("perímetros",p.paredes,IMPRESION.paredes);mira("boquilla",p.boquilla,IMPRESION.boquilla," mm","")}
  return r;

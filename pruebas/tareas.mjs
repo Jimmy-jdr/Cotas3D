@@ -130,8 +130,8 @@ const lineas=(t,a,d,m)=>T.comprobar(t,a,d,m).map(c=>c.ok);
  assert.equal(T.comprobar(t,"1",{...d,values:{...d.values,op1_d:6}},m)[3].ok,false);
  // Con otra base o con una plantilla no se cumple nada.
  for(const otra of [{...d,values:cambiarBase(d.values,"Cilindro")},sample(templates[0])])assert(T.comprobar(t,"1",otra,m).every(c=>c.ok===false&&c.ahora==="la pieza abierta es otra"));
- // El TPU no tiene densidad en la app: sin ella no se corrige sola, y con ella sí.
- const tpu={...d,material:"TPU"};assert(Number.isNaN((await construir(tpu)).masa));assert.equal(T.corregir(t,["1","1"],await construir(tpu))[1].ok,null);assert((await construir({...tpu,analysis:{...d.analysis,density:"1.21",designMaterial:"TPU"}})).masa>0);
+ // El TPU se corrige con la densidad de la tarjeta de impresión, 1,21 g/cm³; con la suya, si la ha puesto.
+ const tpu={...d,material:"TPU"};const m0=await construir(tpu),m1=await construir({...tpu,analysis:{...d.analysis,density:"1.21",designMaterial:"TPU"}});assert(m0.masa>0);assert.equal(m0.masa,m1.masa);assert.equal(m0.maciza,m1.maciza);assert.equal(T.corregir(t,["1","1"],m0)[1].ok,false);
 }
 // La tarea de ejemplo se puede cumplir entera en los extremos de sus datos. En el mayor hay que estrechar la caja para no pasarse de masa.
 for(const [L,p] of [[60,1.6],[60,2.8],[100,1.6],[100,2.8]]){const i=Array.from({length:36},(_,i)=>String(i+1)).find(a=>{const x=T.datos(E,a);return x[0]===L&&x[1]===p}),d=T.conDatos(E,T.datos(E,i)).diseno;let m=await construir(d);

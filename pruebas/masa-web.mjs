@@ -33,10 +33,11 @@ await enPantalla(async({equipo,ctx,abrir,ir,listo,texto,espera,dar,bajar,foto})=
  await masa(p).getByRole("button",{name:"Fijar los valores"}).click();assert.equal(await campo(p,"Densidad").inputValue(),"1.24");await espera(p,"#tarea-mensaje","otra tarea");
  await p.locator("#tarea-compartir").click();await p.locator("#tarea-enlace").waitFor();assert.deepEqual(await deEnlace(p),T.paraAlumno(nueva));await p.close();
 
+ let linea;
  // ---- El alumno 5, con 100 mm y pared de 2,8: ve con qué se calcula, y sus ajustes no la cambian.
  // La práctica pregunta el volumen, y por eso esconde el consumo. Sin esa pregunta, los gramos del diseño y los de la tarea se ven a la vez.
  const vista=T.paraRepartir({...nueva,preguntas:nueva.preguntas.filter(q=>q.tipo!=="calculo")});p=await abrir(new URL(T.enlaceTarea(vista,"https://x.test/")).hash);await p.fill("#tarea-alias","5");await p.keyboard.press("Enter");await listo(p);
- const linea=()=>p.locator("#tarea-lista li").filter({hasText:"Masa estimada"}).innerText();
+ linea=()=>p.locator("#tarea-lista li").filter({hasText:"Masa estimada"}).innerText();
  assert.match(await texto(p,"#tarea-lista"),/La masa se calcula con PLA de 1,24 g\/cm³, 20 % de relleno, 3 perímetros y boquilla de 0,4 mm/);await foto(p,"masa-alumno","#tarea-lista");
  await ir(p,"Diseño");if(equipo==="movil")await p.evaluate(()=>document.getElementById("verCotas")?.click());
  for(const [k,v] of [["length","100"],["wall","2.8"]]){await p.locator("#f-"+k).fill(v);await p.locator("#f-"+k).blur();await listo(p)}
@@ -52,6 +53,9 @@ await enPantalla(async({equipo,ctx,abrir,ir,listo,texto,espera,dar,bajar,foto})=
  assert(await p.locator("#usage").isHidden());assert.equal(await p.locator("[data-masa-tarea]:visible").count(),0);await p.close();
 
  // ---- La tarea antigua sigue igual para el alumno: cuentan sus ajustes y no se dice otra cosa.
- p=await abrir(REPARTIDA);await p.fill("#tarea-alias","5");await p.keyboard.press("Enter");await listo(p);assert(!/La masa se calcula con/.test(await texto(p,"#tarea-lista")));await p.close();
+ p=await abrir(REPARTIDA);await p.fill("#tarea-alias","5");await p.keyboard.press("Enter");await listo(p);assert(!/La masa se calcula con/.test(await texto(p,"#tarea-lista")));
+ // Con TPU, los gramos del criterio son los de la tarjeta «Lista para imprimir». La práctica esconde el consumo en pantalla, así que se lee del documento.
+ await ir(p,"Diseño");await p.evaluate(()=>{const n=document.getElementById("f-material");n.value="TPU";n.dispatchEvent(new Event("input",{bubbles:true}));n.dispatchEvent(new Event("change",{bubbles:true}))});await listo(p);await ir(p,"Tareas");
+ const tarjeta=/([\d,]+) g/.exec(await p.locator("#listaImprimir .gasto").first().textContent())?.[1],suya=/ahora ([\d,]+) g/.exec((await linea()).replace(/\u00a0/g," "))?.[1];assert(suya&&Math.abs(parseFloat(suya.replace(",","."))-parseFloat(tarjeta.replace(",",".")))<=.5,"TPU: el criterio dice "+(await linea())+" y la tarjeta "+tarjeta);await p.close();
 });
 console.log("Masa de la tarea en pantalla: editor, tarea antigua, reparto y alumno, en ordenador y iPhone 13 emulado. Correcto.");

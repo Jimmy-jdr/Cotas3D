@@ -5,7 +5,7 @@ import {PROJECT} from "./config.js";
 import {escritor} from "./paginas.js";
 import {pagedPDF} from "./drawing-export.js";
 import {fechaLarga,leerArchivo,nombrePDF,suma,validar} from "./entrega.js";
-import {FORMATO as TAREA,MEDIDAS,TOPE,ajustesPropios,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
+import {FORMATO as TAREA,MEDIDAS,TOPE,ajustesPropios,comprobar,corregir,datos,esSuPieza,esperado,huella,inicial,leerNumero,leerTarea,masaCalculable,leerTextoTarea,nombrar,nombrePieza,quien,respondida,texto,total} from "./tarea.js";
 // Corrección, sin pantalla: carga de archivos, puntos, avisos, notas y copia de seguridad del profesor.
 // Todo se calcula con la tarea del profesor y el diseño entregado. Lo que decía la app del alumno solo se compara.
 export const FORMATO="cotas3d-aula-1";
@@ -189,6 +189,8 @@ function leerMedidas(m){
  const r={};for(const k of [...Object.keys(MEDIDAS),"soporte"])r[k]=m[k]===null||Number.isNaN(m[k])?null:Number.isFinite(m[k])&&m[k]>=0?m[k]:falla("Las medidas de una entrega no son válidas.");
  return {...r,cabe:m.cabe===true,seCae:m.seCae===true};
 }
+// Se midió cuando a la app le faltaba la densidad del TPU: hay que medirla otra vez.
+const alDia=(m,d)=>d.material==="TPU"&&m?.masa===null&&masaCalculable(d)?null:m;
 const maximos=t=>[...t.criterios,...t.preguntas].map(c=>c.puntos);
 export function leerTabla(b,clases,tareas){
  if(!esObjeto(b)||!clases.has(b.clase)||!tareas.has(b.huella)||!Array.isArray(b.entregas)||b.entregas.length>LIMITE.versiones)falla("Una tabla de notas no es válida.");
@@ -196,7 +198,7 @@ export function leerTabla(b,clases,tareas){
  for(const x of b.entregas){
   if(!esObjeto(x)||!Array.isArray(x.puntos)||x.puntos.length!==tope.length||!x.puntos.every((p,i)=>p===null||Number.isFinite(p)&&p>=0&&p<=tope[i])||!(x.nota===null||Number.isFinite(x.nota)&&x.nota>=0&&x.nota<=10))falla("Los puntos de una entrega no son válidos.");
   const e=sinTarea(validar(t,x.e)),id=idDe(e);if(vistos.has(id))continue;vistos.add(id);
-  r.entregas.push({id,cargada:cuando(x.cargada),e,medidas:leerMedidas(x.medidas),fallo:texto(x.fallo??"",500,"Entrega",{vacio:true}),puntos:x.puntos.map(p=>p===null?null:cien(p)),nota:x.nota===null?null:cien(x.nota),comentario:texto(x.comentario??"",LIMITE.comentario,"Comentario",{vacio:true,lineas:true})});
+  r.entregas.push({id,cargada:cuando(x.cargada),e,medidas:alDia(leerMedidas(x.medidas),e.diseno),fallo:texto(x.fallo??"",500,"Entrega",{vacio:true}),puntos:x.puntos.map(p=>p===null?null:cien(p)),nota:x.nota===null?null:cien(x.nota),comentario:texto(x.comentario??"",LIMITE.comentario,"Comentario",{vacio:true,lineas:true})});
  }
  if(esObjeto(b.elegida))for(const x of r.entregas)if(b.elegida[x.e.alias]===x.id&&Object.hasOwn(b.elegida,x.e.alias))r.elegida[x.e.alias]=x.id;
  return r;

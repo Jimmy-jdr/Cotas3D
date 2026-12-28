@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import * as A from "../js/aula.js";
 import * as E from "../js/entrega.js";
-import {DENSIDAD} from "../js/lista-imprimir.js";
+import {DENSIDAD,gasto} from "../js/lista-imprimir.js";
+import {analyse} from "../js/manufacturing.js";
 import {medirDiseno} from "../js/postura.js";
 import {preparada} from "../js/postura-textos.js";
 import * as T from "../js/tarea.js";
@@ -42,8 +43,20 @@ for(const [nombre,d,antes,aviso] of TRUCOS){
 }
 assert.deepEqual(ajustes(deUno(antigua,partida)),[],"sin cambios no hay aviso");
 // Varios cambios a la vez, un dato borrado y la densidad de otro material.
-assert.deepEqual(ajustes(deUno(antigua,con({fill:""},{material:"TPU"}))),["La masa sale de sus ajustes: material TPU (de partida, PLA) y relleno sin poner (de partida, 20)"]);
+assert.deepEqual(ajustes(deUno(antigua,con({fill:""},{material:"TPU"}))),["La masa sale de sus ajustes: material TPU (de partida, PLA; 1,21 g/cm³ es criterio de la app) y relleno sin poner (de partida, 20)"]);
 assert.deepEqual(ajustes(deUno(antigua,con({density:"0.9",designMaterial:"PETG"},{material:"PETG"}))),["La masa sale de sus ajustes: material PETG (de partida, PLA) y densidad 0,9 g/cm³ (de partida, 1,28)"]);
+// Con TPU, en una tarea antigua, la masa sale de la misma tabla que la tarjeta de impresión. Antes faltaba el dato y el criterio fallaba siempre.
+{const dela=d=>gasto(d,{volumen:solido.volumen,superficie:analyse(solido.meshes,"Z").area,altos:[30]}).gramos;
+ for(const [nombre,d] of [["sin tocar Cálculos",con({},{material:"TPU"})],["con la densidad en blanco, como la dejaba la app",con({density:"",designMaterial:"TPU"},{material:"TPU"})],["con la suya",con({density:"1.1",designMaterial:"TPU"},{material:"TPU"})]]){
+  const m=medidas(antigua,d);assert(m.masa>0&&Math.abs(m.masa-dela(d))<1e-9,"TPU "+nombre+": "+m.masa+" y en la tarjeta "+dela(d));
+  const f=deUno(antigua,d);assert.match(f.ev.filas[iMasa].entregado,/ g$/);assert.deepEqual(ajustes(f),["La masa sale de sus ajustes: material TPU (de partida, PLA"+(nombre==="con la suya"?") y densidad 1,1 g/cm³ (de partida, 1,21)":"; 1,21 g/cm³ es criterio de la app)")],nombre);}
+ assert.equal(T.medir(con({},{material:"TPU"}),solido).maciza,solido.volumen/1000*DENSIDAD.TPU);
+ // Las que se corrigieron sin ese dato se vuelven a medir. Las que siguen sin poder calcularse, no.
+ for(const [d,otra] of [[con({},{material:"TPU"}),true],[con({fill:""},{material:"TPU"}),false],[con({density:"9"}),false]]){const m=medidas(antigua,partida),b=A.tablaNueva("c1",T.huella(antigua));
+  A.anadir(antigua,b,E.leerEntrega(E.montar({tarea:antigua,alias:"5",respuestas:antigua.preguntas.map(()=>null),justificacion:"",diseno:d,vista:false,resultado:antigua.criterios.map(()=>null)})),1);Object.assign(b.entregas[0],{medidas:{...m,masa:null,maciza:null},nota:7,comentario:"sigue"});
+  const x=A.leerTabla(structuredClone(b),new Map([["c1",A.leerClase({id:"c1",nombre:"A",alumnos:5})]]),new Map([[T.huella(antigua),A.leerRegistro({tarea:antigua})]])).entregas[0];assert.equal(x.medidas===null,otra);assert.deepEqual([x.nota,x.comentario],[7,"sigue"]);}
+ // La tabla es una: la tarjeta, el editor y las tareas leen la misma.
+ for(const [material,x] of Object.entries(DENSIDAD)){const d=con({},{material});assert(Math.abs(medidas(antigua,d).masa-dela(d))<1e-9,material);assert(Math.abs(medidas(antigua,d).maciza-solido.volumen/1000*x)<1e-9,material)}}
 // Una tarea antigua que no usa la masa no avisa de nada.
 {const t=T.leerTarea({...copia(antigua),criterios:antigua.criterios.filter(c=>c.que!=="masa")});assert.deepEqual(ajustes(deUno(t,TRUCOS[0][1])),[]);}
 // Si solo se pregunta la masa maciza, el relleno, los perímetros y la boquilla no la cambian: solo cuentan el material y la densidad.
