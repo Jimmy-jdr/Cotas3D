@@ -5,10 +5,12 @@
 | Fase | Estado |
 |---|---|
 | 1 · Postura de impresión | Terminada. Pendiente de que abras los tres 3MF en Bambu Studio |
-| 2 · Tareas y entregas | Programada. Pendiente de tu visto bueno |
-| 3 a 5 | Sin empezar |
+| 2 · Tareas y entregas | Terminada |
+| 3 · Corrección y seguimiento | Terminada |
+| 4 · Para quien empieza | Programada. Pendiente de tu visto bueno |
+| 5 · Cierre | Sin empezar |
 
-Para seguir en otra conversación, lee «Cierre de la fase 3» y «Para empezar la fase 4», al final de la fase 3.
+Para seguir en otra conversación, lee «Cierre de la fase 4» y «Para empezar la fase 5», al final de la fase 4.
 
 Marcas de este documento: **[F]** sale de una fuente, citada al final · **[C]** es criterio de la app y se puede cambiar ·
 **[M]** lo he medido en un ensayo desechable, fuera del repositorio.
@@ -537,6 +539,76 @@ local no garantiza la autoría.
 - **«¿Cómo ha salido?»:** se despega, no encaja, hilos, esquinas levantadas. Cada una con su causa probable y qué cambiar; «No encaja» lleva a la galga y a la cota de holgura.
 - **Accesibilidad:** WCAG 2.2 AA **[F11]**: contraste 4,5:1 en texto y 3:1 en controles, botones de 24 × 24 px como mínimo, foco siempre visible, nada que dependa solo del color y avisos que lee el lector de pantalla. Se mide en
   móvil y ordenador, y el recorrido completo con teclado.
+
+## Cierre de la fase 4
+
+**Hecho.** Todo lo de esta fase.
+
+**Cómo funciona**
+
+- **Modo guiado y completo.** Se decide una sola vez, la primera vez que se abre: con un diseño guardado, completo; sin él, guiado. Se guarda en `Cotas3D-modo`. Un enlace de diseño o de tarea no lo cambia. El guiado oculta lo que
+  ya existe, no lo duplica, y las tareas se hacen enteras en él.
+- **Cota señalada.** Una flecha con el largo real de la medida, o el contorno de lo que cambia. En el móvil la pieza queda fija encima de los campos, en los dos modos. Las cotas que no son una medida (textos, cantidades, inclinación)
+  marcan su zona. Las que no se ven en la pieza, como el juego de los engranajes, lo dicen.
+- **Errores con botón.** Primero se busca el valor más cercano que vale para esa cota. Si no hay, se cambia la otra cota que lo impide. Cada propuesta pasa `validateDesign` y cabe en la cama antes de enseñarla.
+- **Tarjeta.** Usa la postura de la fase 1 y la misma cuenta que Cálculos. Si el usuario cambió allí el relleno o la densidad, aquí también cuentan.
+- **«Mi primera pieza»** es el llavero con iniciales, en cuatro pasos, y no cambia el modo que tuvieras elegido.
+- **«¿Cómo ha salido?»** lleva a la galga o a la cota que afloja ese encaje. Con una tarea abierta no ofrece la galga, para no cambiar de pieza.
+
+**Añadido al diseño aprobado**
+
+- La fila «Medidas» en la tarjeta, solo cuando hay un aviso como «pared más fina que dos pasadas».
+- La pieza fija en el móvil también en el modo completo: sin eso, la marca no se veía al tocar la cota.
+- Quien entra por primera vez ya no ve el aviso de novedades de la versión.
+
+**Lo que no lleva botón:** los soportes. La tarjeta dice cuántos mm² son y que los actives. El arreglo de la garita y el de la Caja ESP32 esperan tu decisión.
+
+**Fuentes y criterios**
+
+- **De una norma, WCAG 2.2 AA [F11]:** contraste 4,5:1 en texto y 3:1 en controles, 24 × 24 px, foco visible y no tapado, nada solo con color, errores con texto y sugerencia, página sin desplazar de lado a 320 px.
+- **De las fichas que ya usa la app:** densidad del PLA, PETG y ABS.
+- **Criterio de la app [C]:** cuándo pedir borde de adherencia, la densidad del TPU (1,21 g/cm³), el tiempo y los gramos, todas las causas y remedios de «¿Cómo ha salido?» y los 44 px de los botones en el móvil.
+
+**Comprobado**
+
+- Cota señalada: 50 piezas construidas y 537 cotas. Cada una de las 328 líneas mide lo que dice su cota y sus extremos tocan la pieza.
+- Arreglos: 863 entradas mal puestas, en todas las cotas de las 19 plantillas y de las operaciones de «Pieza nueva». Todas tienen botón y todos los botones funcionan.
+- Tarjeta en las 20 piezas de partida: 17 en verde y 3 con avisos (carcasa, Caja ESP32 y garita).
+- Recorrido completo en ordenador y en iPhone 13 emulado, y otro solo con el teclado hasta descargar.
+- Accesibilidad medida en 56 pantallas, en claro y en oscuro: 2830 textos y 276 paradas del tabulador, sin fallos. La prueba pone antes seis fallos a propósito para ver que los detecta.
+- Cambio de versión en el navegador, de la 1.3.7 a esta rama (`actualizacion-real`): conserva el diseño, sigue en el modo completo y funciona sin conexión.
+- Batería sin FreeCAD, en Linux: **91 correctas y 0 con fallo**, con cinco pruebas nuevas. Se omite `esquema.cjs`, porque falta ajv.
+- FreeCAD 26.3 y 1.1.3, Windows y Mac: en marcha al escribir esto. Esta fase no toca nada de lo que usa FreeCAD: ni el motor, ni el banco, ni los archivos que copia.
+
+**Corregido de paso**
+
+- La barra de descargar tapaba «Material» al llegar con el tabulador en el móvil, y el enlace a la guía de montaje medía 20 px de alto.
+- Los bordes de campos y botones no llegaban a 3:1 de contraste.
+- `pruebas/taller.html`, que se abre a mano, fallaba ya en la versión publicada porque esperaba 19 tarjetas y un texto antiguo. Vuelve a pasar.
+
+**No probado:** un lector de pantalla, un iPhone real, Bambu Studio, ninguna impresión, ni la app con una persona que empiece de verdad. Esto último es lo que más diría de esta fase.
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `js/guia.js` | Los cuatro pasos, el modo y «Mi primera pieza» |
+| `js/senalar.js`, `js/campos.js` | Qué dibujar para cada cota y qué cotas se ven. Sin DOM |
+| `js/arreglos.js` | Arreglos de errores, avisos y piezas que no caben. Sin DOM |
+| `js/lista-imprimir.js`, `js/resultado.js` | Tarjeta, pasos del laminador y «¿Cómo ha salido?». Sin DOM |
+| `js/listo-ui.js` | Tarjeta y botones de arreglo en pantalla |
+| `pruebas/senalar.mjs`, `arreglos.mjs`, `lista-imprimir.mjs`, `guia-web.mjs`, `accesible-web.mjs` | Pruebas de la fase, ya en `INVENTARIO.md` |
+
+## Para empezar la fase 5
+
+- **Una prueba web nueva** entra en el modo guiado, porque su navegador está vacío. Si comprueba el completo, guarda antes `Cotas3D-modo` = `completo`, como hacen las demás.
+- **Manual:** 30 páginas. «Empezar desde cero» es la última para no mover las demás; si se pasa al principio, hay que renumerar el índice.
+- **La fuente del PDF no tiene ✓, ▲ ni ✗:** en el manual se escriben con palabras.
+- **Práctica para la Unidad de Trabajo (UT):** `ejemplo` (`js/tarea.js`) es una tarea que ya funciona y `corregir-web.mjs` crea entregas. Las tres ficticias van con número de lista, sin nombres.
+- **CHANGELOG:** hay cuatro bloques «Sin publicar». Al publicar hay que ponerles versión y fecha, y cambiar la versión en `package.json`, el pie y el manual.
+- **Decisiones pendientes de ti:** los tres 3MF en Bambu Studio, «Evitar soportes» en la garita, la repisa con chaflán de la Caja ESP32, el hexágono de canto, el CSV en tu Excel y la probeta de la pestaña.
+
+---
 
 # Fase 5 · Cierre
 
