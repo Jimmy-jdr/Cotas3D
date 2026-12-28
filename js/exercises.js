@@ -1,6 +1,5 @@
 import {lesson,fmt} from "./lessons.js";
 import {exampleChallenge,assigned,metrics,meets,checkChallenge} from "./challenges.js";
-import {challengeEditor} from "./challenge-editor.js";
 import {studyAnalysis} from "./phase2.js";
 import {studyFeature} from "./quality.js";
 import {templates,plantilla} from "./templates.js";
@@ -8,9 +7,9 @@ import {catalog} from "./catalog.js";
 const $=id=>document.getElementById(id);
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
 const kinds={reto:"Reto de diseño",plano:"Vistas y cotas",resistencia:"Resistencia de materiales",calidad:"Control dimensional",fabricación:"Orientación y soportes",ra:"Estimación en realidad aumentada",quiz:"Cuestionario de la plantilla"};
-export function classroom({getState,isValid,navigate,start,openAR,key}){
+export function classroom({abrirArchivo,getState,isValid,navigate,start,openAR,key}){
  const panel=$("ejercicios");
- panel.innerHTML='<h1>Ejercicios</h1><article><div class="pinputs"><label>Actividad<select id="study-kind"></select></label><label>Código de variante<input id="study-code" maxlength="60" value="Aula" autocomplete="off"></label></div><p id="study-model"></p><h2 id="study-title"></h2><p id="study-prompt"></p><div class="actions" id="study-tools"></div><form id="study-form"><div id="study-answers"></div><button class="primary" id="study-check">Comprobar</button></form><div id="study-feedback" role="status"></div><div class="actions"><button id="study-retry" hidden>Volver a intentar</button></div></article><article><details id="study-editor"></details><p><a href="./docs/fase7.html">Guía docente y actividades de ejemplo</a> · <a href="./docs/glosario.html">Glosario CAD y fabricación</a></p><p>Retos de ejemplo: <a href="./ejemplos/reto-nano.json" download>Carcasa Nano (JSON)</a> · <a href="./ejemplos/reto-viga.json" download>Probeta de flexión (JSON)</a></p></article>';
+ panel.innerHTML='<h1>Ejercicios</h1><article><div class="pinputs"><label>Actividad<select id="study-kind"></select></label><label>Código de variante<input id="study-code" maxlength="60" value="Aula" autocomplete="off"></label></div><p id="study-model"></p><h2 id="study-title"></h2><p id="study-prompt"></p><div class="actions" id="study-tools"></div><form id="study-form"><div id="study-answers"></div><button class="primary" id="study-check">Comprobar</button></form><div id="study-feedback" role="status"></div><div class="actions"><button id="study-retry" hidden>Volver a intentar</button></div></article><article><div class="actions"><label class="button">Abrir un reto JSON<input type="file" id="reto-import" accept=".json" hidden></label><button type="button" id="irTareas">Crear una tarea para clase</button></div><p id="reto-message" role="status"></p><p><a href="./docs/fase7.html">Guía docente y actividades de ejemplo</a> · <a href="./docs/glosario.html">Glosario CAD y fabricación</a></p><p>Retos de ejemplo: <a href="./ejemplos/reto-nano.json" download>Carcasa Nano (JSON)</a> · <a href="./ejemplos/reto-viga.json" download>Probeta de flexión (JSON)</a></p></article>';
  const kind=$("study-kind"),code=$("study-code"),tools=$("study-tools"),answers=$("study-answers"),feedback=$("study-feedback");
  let area="Inicio";
  let challenge=exampleChallenge,active=false,items=[],criterion=[],justify=false,ready=false;
@@ -88,6 +87,9 @@ export function classroom({getState,isValid,navigate,start,openAR,key}){
  $("study-check").hidden=true;$("study-retry").hidden=false;answers.querySelectorAll("input,select,textarea").forEach(e=>e.disabled=true);
  }
  $("study-form").onsubmit=check;kind.onchange=show;code.oninput=show;$("study-retry").onclick=show;
- challengeEditor($("study-editor"),challenge,c=>{challenge=c;try{localStorage.setItem(key+"-reto",JSON.stringify(c))}catch{}visit("reto")});
- return {opened(name){area=name;if(name==="Ejercicios")show()},changed(){if(!panel.hidden)show()},get active(){return active}};
+ $("irTareas").onclick=()=>{navigate("Tareas");const d=$("tarea-editor");d.open=true;d.querySelector("summary").focus()};
+ $("reto-import").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{$("reto-message").textContent="";await abrirArchivo(f)}catch(error){$("reto-message").textContent=error.message}};
+ // Los retos anteriores se abren igual, con los mismos datos para cada código.
+ const reto=c=>{challenge=c;try{localStorage.setItem(key+"-reto",JSON.stringify(c))}catch{}visit("reto");$("reto-message").textContent="Reto abierto: «"+c.title+"»."};
+ return {opened(name){area=name;if(name==="Ejercicios")show()},changed(){if(!panel.hidden)show()},reto,get active(){return active}};
 }

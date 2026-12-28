@@ -136,7 +136,8 @@ export function tareaDeEnlace(hash){
  if(!hash.startsWith("#t1="))return null;
  if(hash.length>TOPE.enlace*4/3+100)falla("El enlace supera el tamaño admitido.");
  let x;try{x=new TextDecoder("utf-8",{fatal:true}).decode(inflateSync(Uint8Array.from(atob(hash.slice(4).replaceAll("-","+").replaceAll("_","/")),c=>c.charCodeAt(0))))}
- catch{falla("El enlace de la tarea está incompleto. Pide que te lo envíen otra vez.")}
+ catch{x=""}
+ if(!x)falla("El enlace de la tarea está incompleto. Pide que te lo envíen otra vez.");
  return leerTextoTarea(x);
 }
 
@@ -208,9 +209,11 @@ export function decir(t,c,dato){
  }
 }
 const cumple=(x,op,y,margen=1e-6)=>op==="="?Math.abs(x-y)<=margen:op===">="?x>=y-margen:x<=y+margen;
+// Recorrer una malla grande cuesta: se hace una vez por pieza construida.
+const formas=new WeakMap(),forma=meshes=>{let r=formas.get(meshes);if(!r){const {size,area}=analyse(meshes,"Z");formas.set(meshes,r={size,area})}return r};
 // Lo que se mide de la pieza ya construida. «hecha» lleva las mallas, el volumen en mm³ y, si se conoce, la medida exacta.
 export function medir(d,{meshes,volumen,medida}){
- const {size,area}=analyse(meshes,"Z"),[x,y,z]=(medida??size).map(v=>Math.round(v*1000)/1000),a=d.analysis??{},perfil=profiles[d.material==="ABS/ASA"?"ABS":d.material];
+ const {size,area}=forma(meshes),[x,y,z]=(medida??size).map(v=>Math.round(v*1000)/1000),a=d.analysis??{},perfil=profiles[d.material==="ABS/ASA"?"ABS":d.material];
  const dato=(k,de,min,max)=>{const v=a[k]===undefined?de:Number(a[k]);return a[k]!==""&&v>=min&&v<=max?v:NaN};
  const rho=a.density!==undefined&&(a.designMaterial??d.material)===d.material?dato("density",0,.1,5):perfil?.rho??NaN;
  const masa=estimate(volumen,area,d.nozzle,dato("loops",3,1,15),dato("fill",20,0,100),rho,6,1,0).mass;
@@ -278,4 +281,4 @@ export function deReto(r){
 }
 export const ejemplo={format:FORMATO,titulo:"Caja para sensor",enunciado:"Diseña una caja con tapa para un sensor. Respeta tus medidas, ajusta el resto para gastar poco material y comprueba que se imprime sin soportes.",pieza:"caja",fecha:"",solucion:false,alumnos:30,
  criterios:[{tipo:"cota",cota:"length",op:"=",min:60,max:100,paso:5,puntos:2},{tipo:"cota",cota:"wall",op:"=",min:1.6,max:2.8,paso:.4,puntos:1},{tipo:"medida",que:"masa",op:"<=",valor:45,puntos:2},{tipo:"soportes",puntos:1}],
- preguntas:[{tipo:"calculo",texto:"Volumen de tu pieza, en cm³.",que:"volumen",tolerancia:2,puntos:2},{tipo:"abierta",texto:"¿Por qué has elegido esas medidas y esa postura de impresión?",puntos:2}]};
+ preguntas:[{tipo:"calculo",texto:"Volumen de tu pieza, en cm³.",que:"volumen",tolerancia:2,puntos:2},{tipo:"abierta",texto:"¿Qué cambiarías para gastar menos material sin que la caja pierda resistencia?",puntos:2}]};

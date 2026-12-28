@@ -77,11 +77,14 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `complementos/freecad/Cotas3D/pruebas/comprobar.py` | Diseños del banco, formatos antiguos, volúmenes y rechazos. |  |
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (4)
+## Necesita las bibliotecas de desarrollo (npm ci) (7)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
 | `pruebas/ejecutar-recetas.mjs` | Recetas Part Design de las plantillas ampliadas frente al Taller. | Usa node_modules/replicad y el plan de pruebas/plan-cad.py. |
+| `pruebas/tareas.mjs` | Formato de tarea: errores rechazados, datos por alumno, enlace, alias, criterios medidos en piezas reales y retos anteriores. |  |
+| `pruebas/entregas.mjs` | Entrega del alumno en un PDF con los datos dentro: ida y vuelta, privacidad y archivos cortados, cambiados o vueltos a guardar. |  |
+| `pruebas/tareas-web.mjs` | Página «Tareas» en ordenador y iPhone 13 emulado: crear, repartir, alias, lista de lo que falta, guardado, entrega, solución, copia y archivos dañados. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/postura-archivos.mjs` | 3MF y STL exportados de las 19 plantillas (nominal, mínimo y máximo) y 80 piezas nuevas: tocan la cama, caben, no se solapan y son cerrados. |  |
 | `pruebas/esquema.cjs` | Validación independiente con el esquema JSON (Draft 2020-12). | Necesita ajv 8, que no figura en package.json. |
 | `pruebas/build-reproducible.mjs` | npm run build regenera exactamente los archivos del repositorio. |  |

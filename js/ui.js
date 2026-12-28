@@ -24,11 +24,15 @@ import {visibles} from "./libre.js";
 import {panelLibre} from "./libre-ui.js";
 import {createView} from "./view.js";
 import {save,stl,threeMF,glb,archive} from "./exports.js";
+import {checkChallenge} from "./challenges.js";
+import {leerArchivo} from "./entrega.js";
+import {leerTextoTarea,medir,medirImpresion,tareaDeEnlace} from "./tarea.js";
+import {paginaTareas} from "./tareas-ui.js";
 const $=id=>document.getElementById(id), el=tag=>document.createElement(tag);
-const groups={"Taller":["Inicio","Diseño"],"Fabricación":["Fabricación"],"Ingeniería":["Cálculos","Plano","Calidad"],"Aula y descargas":["Descargas","Ejercicios"],"Acerca de":["Acerca"]};
+const groups={"Taller":["Inicio","Diseño"],"Fabricación":["Fabricación"],"Ingeniería":["Cálculos","Plano","Calidad"],"Aula y descargas":["Descargas","Ejercicios","Tareas"],"Acerca de":["Acerca"]};
 const remembered={};
 const sections=$("subsections");
-let school, currentPage="Inicio";
+let school, tareas, currentPage="Inicio";
 function tab(name){currentPage=name;
  for(const [area,pages] of Object.entries(groups)){
  const active=pages.includes(name),button=$("nav-"+area);
@@ -37,7 +41,7 @@ function tab(name){currentPage=name;
  if(active){remembered[area]=name;sections.replaceChildren();sections.hidden=pages.length===1;
  for(const page of pages){const b=el("button");b.textContent=page;b.id="tab"+page;if(page===name)b.setAttribute("aria-current","page");b.onclick=()=>tab(page);sections.append(b)}}
  }
- if(name==="Plano")openSheet();school?.opened(name);
+ if(name==="Plano")openSheet();school?.opened(name);tareas?.abierta(name);
 }
 for(const [area,pages] of Object.entries(groups)){const b=el("button");b.id="nav-"+area;b.textContent=area;b.onclick=()=>tab(remembered[area]||pages[0]);document.querySelector("nav").append(b)}
 tab("Inicio");
@@ -57,14 +61,18 @@ try {
   if(snapshot){state=checked(snapshot.design); returnPage=snapshot.page;}
   sessionStorage.removeItem(returnKey);
 } catch {}
+// Un enlace dañado se avisa junto al primer sólido, que si no taparía el mensaje.
+let avisoEnlace="";
 let candidate=null, componentPending=false, exporting=false, lastSize=null, lastTemplate=null;
 const numberES=new Intl.NumberFormat("es-ES",{maximumFractionDigits:2});
 let sheetWait=null;
-let previous=[],future=[],rev=0,valid=false,stepWait=null,installEvent,meshes=[],lastFit=false,arUrl;
+let previous=[],future=[],rev=0,valid=false,stepWait=null,installEvent,meshes=[],solido=null,lastFit=false,arUrl;
 const view=createView($("viewport")),worker=new Worker("./js/engine.js",{type:"module"});
 // Postura de impresión: «impresion» es null mientras se calcula, y entonces las descargas de la pieza esperan.
 const medidor=new Worker("./js/posturas.js",{type:"module"});let impresion=null,placa=0,medidorRoto=false,medidosAqui=null;
 function status(s){$("status").textContent=s}
+// En una tarea, la pieza se guarda con ella y el diseño propio no se toca.
+function guardar(){if(tareas?.guardarDiseno(state))return;try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function tCurrent(){return plantilla(state.id,state.values)}
 function commit(next, redraw=true){try{checked(next)}catch(e){status(e.message);return false}previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=next;refresh(redraw);return true}
 function change(fn){const next=structuredClone(state);fn(next);commit(next)}
@@ -119,10 +127,11 @@ function validarEntrada(input,p,value,write,confirmar) {
    $("draftState").textContent="Corrige la entrada. El visor conserva el último diseño válido.";
    buttons();return;
  }
- $("draftState").textContent=confirmar?"":"Confirma la cota con Intro o al salir del campo.";
+ // Volver a escribir el valor que ya había no deja nada pendiente: el navegador no avisa de ningún cambio al salir del campo.
+ const igual=JSON.stringify(candidate)===JSON.stringify(state);if(igual)candidate=null;
+ $("draftState").textContent=confirmar||igual?"":"Confirma la cota con Intro o al salir del campo.";
  buttons();
- if(!confirmar)return;
- if(JSON.stringify(candidate)===JSON.stringify(state)){candidate=null;buttons();return;}
+ if(!confirmar||igual)return;
  const next=candidate;
  const structural=["pcb","window","closure","insert","key","gland","fasten","vent","grille"].some(k=>state.values[k]!==next.values[k])||state.plate!==next.plate||state.id==="libre"&&visibles(state.values)!==visibles(next.values)||state.id==="termica"&&thermalForm(state)!==thermalForm(next);
  commit(next,structural);
@@ -238,7 +247,7 @@ function bedNotice(r){
 function refresh(redraw=true){
  candidate=null;if(redraw)componentPending=false;$("draftState").textContent=componentPending?"La ficha tiene cambios pendientes.":"";
  $("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent=$("reportStatus").textContent="";$("phase5notes").textContent="";qualityPending();invalidateSheet();resetAnalysis();rev++;valid=false;school?.changed();buttons();if(redraw){const cota=/^f-/.test(document.activeElement?.id)&&document.activeElement.id;renderForm();if(cota)$(cota)?.focus({preventScroll:true})}else{if(state.id==="libre")libre.actualizar();airNotice();for(const poner of topes.values())poner();$("undo").disabled=!previous.length;$("redo").disabled=!future.length;}
- $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+ $("envelope").textContent="Calculando…";$("delta").textContent="";$("fit").textContent="Calculando…";$("avisoCama").hidden=true;status("Preparando el sólido con OpenCascade…");worker.postMessage({type:"build",rev,id:state.id,values:state.values,placements:state.placements});guardar();}
 worker.onmessage=({data})=>{
  if(data.type==="archiveSheets"){
  const pending=sheetWait;sheetWait=null;if(!pending)return;
@@ -250,14 +259,24 @@ worker.onmessage=({data})=>{
  if(data.type==="error"&&stepWait){stepWait.reject(Error(data.message));stepWait=null}
  if(data.rev!==rev)return;
  if(data.type==="error"){valid=false;$("envelope").textContent="Geometría pendiente";$("draftState").textContent=data.message;buttons();status(data.message);return}
- if(data.type==="mesh"){meshes=data.meshes;const size=view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});updateAnalysis(state,meshes,data.volume,()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}});view.references(state);pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();buttons();status("Sólido listo · "+tCurrent().name)}
+ if(data.type==="mesh"){meshes=data.meshes;solido={meshes,volumen:data.volume,medida:data.medida};const size=view.update(meshes,state);impresion=null;placa=0;posturas.esperar();if(state.id==="libre")libre.señalar();$("explodeLabel").hidden=meshes.length<2;$("explode").checked=false;$("section").value=100;view.section(1);showSize(data.medida&&state.rotation%90===0?(state.rotation%180?[data.medida[1],data.medida[0],data.medida[2]]:data.medida):size);qualityReady(state,meshes,guardar);geometryReady(state,rev,meshes.map(m=>m.name),index=>worker.postMessage({type:"drawing",rev,index}),guardar);updateAnalysis(state,meshes,data.volume,guardar);view.references(state);pedirPostura(true);$("phase5notes").textContent=state.id==="termica"?"El bloque ámbar representa el DevKit y el azul el sensor. Mide tu ejemplar antes de imprimir. Las tapas están dispuestas para impresión.":state.id==="garita"?"Imprime los platos con la cara plana en la cama. Para el montaje, inviértelos y orienta sus aleros hacia abajo.":state.id==="carril"?"Engancha el clip en un tramo de carril suelto y verifica la retención en banco.":state.id==="carcasa"?fitNotes(state).join(" "):state.id==="engranaje"?gearSummary(state.values):"";valid=true;school?.changed();tareas?.cambiado();buttons();status(avisoEnlace+"Sólido listo · "+tCurrent().name);avisoEnlace=""}
 };
 worker.onerror=()=>{valid=false;buttons();status("No se ha podido iniciar el núcleo CAD. Comprueba que los archivos JS y WASM están publicados y recarga.")};
 $("undo").onclick=()=>{if(previous.length){future.push(state);state=previous.pop();refresh()}};$("redo").onclick=()=>{if(future.length){previous.push(state);state=future.pop();refresh()}};$("reset").onclick=()=>commit(fresh(tCurrent()));
 for(const mode of ["Isométrica","Alzado","Planta","Perfil"]){const b=el("button");b.textContent=mode;b.onclick=()=>view.setCamera(mode);$("views").append(b)}
 $("explode").onchange=e=>view.explode(e.target.checked);
 $("section").oninput=e=>view.section(+e.target.value/100);$("transparent").onchange=e=>view.transparent(e.target.checked);
-$("import").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error("El archivo de diseño supera 100 kB.");commit(readDesign(await file.text()));tab("Diseño")}catch(err){status(err.message)}e.target.value=""};
+// Cualquier archivo de la app se abre desde cualquier sitio: se reconoce por su contenido.
+async function abrirArchivo(file){
+ if(file.size>10e6)throw Error("El archivo supera 10 MB.");
+ const bytes=new Uint8Array(await file.arrayBuffer()),texto=new TextDecoder().decode(bytes);let formato="";try{formato=String(JSON.parse(texto.replace(/^\uFEFF/,""))?.format??"")}catch{}
+ if(texto.slice(0,1024).includes("%PDF-")||formato.startsWith("cotas3d-entrega-"))return tareas.abrirEntrega(leerArchivo(bytes));
+ if(formato.startsWith("cotas3d-tarea-"))return tareas.abrirTarea(leerTextoTarea(texto));
+ if(formato==="cotas3d-reto-1"){if(file.size>32000)throw Error("El límite del reto es 32 kB.");return school.reto(checkChallenge(JSON.parse(texto.replace(/^\uFEFF/,""))))}
+ if(file.size>100000)throw Error("El archivo de diseño supera 100 kB.");
+ commit(readDesign(texto));tab("Diseño");
+}
+$("import").onchange=async e=>{try{const file=e.target.files[0];if(file)await abrirArchivo(file)}catch(err){status(err.message)}e.target.value=""};
 function allSheets(convert=sheetsForArchive){
  if(sheetWait)throw Error("Hay una descarga en curso.");
  return new Promise((resolve,reject)=>{sheetWait={resolve,reject,convert};worker.postMessage({type:"archiveSheets",rev})});
@@ -307,32 +326,51 @@ function pedirPostura(nueva){
 medidor.onmessage=({data})=>{if(data.rev!==rev)return;if(data.error){medirAqui(true);return}ponerPostura(data)};
 medidor.onerror=()=>{medidorRoto=true;if(valid&&!impresion)medirAqui(true)};
 function ponerPostura(r){impresion=r;placa=Math.min(placa,r.placas.length-1);bedNotice(r);ponerPlaca(placa)}
-function ponerPlaca(n){placa=n;$("explode").checked=false;view.colocar(impresion,n);view.section(+$("section").value/100);if(state.id==="libre")libre.señalar();posturas.mostrar(impresion,n);updatePrint(state,impresion,n,view.piezas(impresion,n));buttons()}
+function ponerPlaca(n){placa=n;$("explode").checked=false;view.colocar(impresion,n);view.section(+$("section").value/100);if(state.id==="libre")libre.señalar();posturas.mostrar(impresion,n);updatePrint(state,impresion,n,view.piezas(impresion,n));buttons();tareas?.cambiado()}
 function siguientePlaca(format){const n=impresion.placas.length,falta=placa+1<n;status(format+" de la placa "+(placa+1)+" de "+n+" descargado."+(falta?" Se muestra la "+(placa+2)+": descárgala también.":""));if(falta)ponerPlaca(placa+1)}
 // La postura no cambia el sólido: solo se vuelve a elegir y a colocar. La recomendada no se guarda.
 function cambiarPostura(nombres,arriba){
  const lista=(state.postura||[]).filter(p=>!nombres.includes(p.cuerpo)),{postura,...resto}=state;if(arriba)lista.push(...nombres.map(cuerpo=>({cuerpo,arriba})));
  previous.push(structuredClone(state));if(previous.length>40)previous.shift();future=[];state=lista.length?{...resto,postura:lista}:resto;
  $("undo").disabled=false;$("redo").disabled=true;$("shareBox").hidden=true;$("shareURL").value="";$("shareStatus").textContent="";
- try{localStorage.setItem(key,JSON.stringify(state))}catch{}pedirPostura(false);
+ guardar();pedirPostura(false);
 }
-school=classroom({getState:()=>state,isValid:()=>valid&&!candidate&&!componentPending,navigate:tab,key:P.name,openAR:()=>$("ar").click(),start:(t,component)=>{
+school=classroom({abrirArchivo,getState:()=>state,isValid:()=>valid&&!candidate&&!componentPending,navigate:tab,key:P.name,openAR:()=>$("ar").click(),start:(t,component)=>{
  const draft=fresh(t);
  if(component){draft.placements=[{component:structuredClone(catalog.find(c=>c.id===component)),x:0,y:0,turn:0}]}
  commit(draft);tab("Diseño");window.scrollTo(0,0);
 }});
+// Diseño propio: el último que se guardó fuera de las tareas.
+function propio(){try{const old=localStorage.getItem(key);if(old)return checked(JSON.parse(old))}catch{}return fresh(templates[0])}
+// Otra pieza empieza su propia lista de cambios: «Deshacer» no pasa de una tarea a otra.
+function ponerDiseno(d,deshacer){
+ try{d=checked(d)}catch{return false}
+ if(deshacer)return commit(d);
+ previous=[];future=[];lastSize=null;state=d;refresh();return true;
+}
+// Lleva a donde se cambia lo que pide un criterio.
+function irA(c){
+ tab("Diseño");const vista=c.tipo==="soportes"||c.tipo==="medida";panelMovil(vista?"vista":"cotas");
+ const n=c.tipo==="cota"||c.tipo==="opcion"?$("f-"+c.cota):c.tipo==="cabe"?$("f-plate"):c.tipo==="operaciones"?document.querySelector(".anadir-libre button"):c.tipo==="componente"?$("catalogue"):$(c.tipo==="soportes"?"paraImprimir":"dims");
+ if(!n){status("Esa cota aparece al activar la opción de la que depende.");$("fields").scrollIntoView({block:"start"});return}
+ for(let d=n.closest("details");d;d=d.parentElement.closest("details"))d.open=true;
+ n.scrollIntoView({block:vista?"start":"center"});if(!vista)n.focus({preventScroll:true});
+}
+tareas=paginaTareas({host:$("tareas"),barra:$("tareaBarra"),cuenta:$("tareaCuenta"),navegar:tab,estado:()=>state,listo:()=>valid&&!candidate&&!componentPending&&!!impresion,ponerDiseno,volver:()=>ponerDiseno(propio()),abrirArchivo,irA,save,
+ medidas:()=>valid&&solido?{...medir(state,solido),...(impresion?medirImpresion(impresion):{})}:null,foto:()=>{view.explode(false);$("explode").checked=false;return view.foto(960,720)}});
 function acceptShared(){if(location.hash==="#aula-descargas"){tab("Descargas");history.replaceState(null,"",location.pathname+location.search);return true;}
+ if(location.hash.startsWith("#t1="))try{tareas.abrirTarea(tareaDeEnlace(location.hash));return true}catch(e){history.replaceState(null,"",location.pathname+location.search);tareas.avisar(e.message);return true}
  try{const shared=sharedState(location.hash,fresh,checked);if(!shared)return false;
- commit(shared);tab("Diseño");history.replaceState(null,"",location.pathname+location.search);return true;
- }catch{status("Enlace de diseño no válido. Puedes cargar un diseño JSON.");return false}}
-installLabel();refresh();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage))tab(returnPage);window.addEventListener("hashchange",acceptShared);
+ tareas.salir();commit(shared);tab("Diseño");history.replaceState(null,"",location.pathname+location.search);return true;
+ }catch{const x="Enlace de diseño no válido. Puedes cargar un diseño JSON. ";if(!valid)avisoEnlace=x;status(x);return false}}
+installLabel();if(!tareas.recuperar())refresh();if(!acceptShared()&&Object.values(groups).flat().includes(returnPage))tab(returnPage);window.addEventListener("hashchange",acceptShared);
 $("moreExports").addEventListener("keydown",event=>{
  if(event.key==="Escape"){$("moreExports").open=false;$("moreExports").querySelector("summary").focus();}
 });
 document.addEventListener("pointerdown",event=>{if(!$("moreExports").contains(event.target))$("moreExports").open=false});
 iniciarActualizacion(P.version,()=>{
  const editing=document.activeElement?.matches("input,textarea,select,[contenteditable=true]");
- if(editing||candidate||componentPending||exporting||sheetWait||stepWait||school.active||!valid||$("arDialog").open||
+ if(editing||candidate||componentPending||exporting||sheetWait||stepWait||school.active||tareas.ocupada||!valid||$("arDialog").open||
     currentPage==="Calidad"||currentPage==="Cálculos"||currentPage==="Plano"||$("resultadoFreeCAD").textContent==="Esperando a FreeCAD…")return false;
  try{sessionStorage.setItem(returnKey,JSON.stringify({design:state,page:currentPage}));return true;}catch{return false;}
 });
@@ -356,4 +394,4 @@ const conexion=iniciarConexion(()=>{if(!valid||candidate||componentPending) thro
  }
 });
 avisarFreeCAD=conexion.avisar;avisarFreeCAD(state.pieza_id);
-function guardarVinculo(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}buttons();}
+function guardarVinculo(){guardar();buttons();}

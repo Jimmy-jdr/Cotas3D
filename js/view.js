@@ -99,5 +99,15 @@ export function createView(host){
  }}
  render();
  }
- return {update,colocar,piezas,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=(m.userData.z||0)+(on&&i?size.z*.8:0)});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
+ // Imagen de la placa que se ve, en JPEG, para el PDF de la entrega. Deja la vista como estaba.
+ function foto(w,h){
+ if(!renderer||box.isEmpty())return null;const antes=renderer.getSize(new T.Vector2()),pr=renderer.getPixelRatio(),cam=camera.clone(),planos=material.clippingPlanes,tapados=[marca,dim,refs].filter(x=>x?.visible);
+ try{
+ cam.aspect=w/h;cam.position.copy(center).addScaledVector(new T.Vector3(1,-1.45,1.1).normalize(),Math.max(size.length(),16)/2/Math.sin(cam.fov*Math.PI/360)*1.02);cam.lookAt(center);cam.updateProjectionMatrix();
+ for(const x of tapados)x.visible=false;material.clippingPlanes=[];renderer.setPixelRatio(1);renderer.setSize(w,h,false);renderer.render(scene,cam);
+ const url=renderer.domElement.toDataURL("image/jpeg",.85);if(!url.startsWith("data:image/jpeg"))return null;
+ return {jpeg:Uint8Array.from(atob(url.split(",")[1]),c=>c.charCodeAt(0)),px:[w,h]};
+ }finally{for(const x of tapados)x.visible=true;material.clippingPlanes=planos;renderer.setPixelRatio(pr);renderer.setSize(antes.x,antes.y,false);render()}
+ }
+ return {foto,update,colocar,piezas,outline,references,setCamera,highlight,explode(on){group.children.forEach((m,i)=>{m.position.z=(m.userData.z||0)+(on&&i?size.z*.8:0)});group.updateMatrixWorld(true);render()},transparent(on){material.transparent=on;material.opacity=on?.42:1;render()},section(fraction){if(!renderer)return;renderer.localClippingEnabled=true;material.clippingPlanes=fraction<1?[new T.Plane(new T.Vector3(0,0,-1),box.min.z+size.z*fraction)]:[];render()}};
 }
