@@ -698,6 +698,8 @@ Cada pestaña escribía la tabla entera con lo que tenía en memoria. Bastaba co
 - **Trabajo del alumno** (`localStorage`): antes de escribir se lee lo guardado y se junta por respuesta, justificación y pieza entera. El evento `storage` trae los cambios de la otra pestaña. Lo borrado no reaparece.
 - **Borrador del editor:** igual, por campos de cabecera, criterios y preguntas.
 
+- **Se borra lo que decía la pregunta**, aunque se elija otra clase nada más confirmar. La primera versión de este arreglo podía borrar la otra; lo vio la batería del bloque 4 y `corregir-web.mjs` lo comprueba.
+
 Otros caminos descartados: que gane el último y se avise, porque pierde uno de los dos si no se lee el aviso; y bloquear la segunda pestaña, porque impide mirar una clase mientras se corrige otra.
 
 ## Bloque 2 · Lo guardado que no se entiende

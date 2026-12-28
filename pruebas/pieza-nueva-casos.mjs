@@ -69,8 +69,9 @@ function arranque(i){
   // Los tres tipos de boca, por turno. El avellanado por las dos caras solo va en un taladro pasante.
   if(tipo==="Taladro"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length,bocas=L.CATALOGO.operaciones.Taladro.find(p=>p.id==="seat").choices;x["op"+n+"_seat"]=bocas[(k+semilla)%3];if(L.bocas(L.operacion(x,n))===2)x["op"+n+"_end"]="Pasante"}
   // Las ranuras se giran con el ángulo; «A lo largo de X» solo queda en diseños anteriores y nunca en una pared.
-  if(tipo==="Rejilla"){const antes=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo),k=antes.length,pared=L.esPared(b,face),tumbada=!pared&&antes.filter(c=>!L.esPared(c[0],c[1])).length%2===0;
-   Object.assign(x,{["op"+n+"_mesh"]:tumbada?"Ranuras":["Ranuras","Texto","Ranuras","Agujeros"][k%4],["op"+n+"_dir"]:tumbada?"A lo largo de X":"A lo largo de Y",["op"+n+"_ang"]:pared?entre(-45,45):entre(-90,90),["op"+n+"_size"]:8+Math.floor(azar()*4)})}
+  // La forma va por turno entre las que no están tumbadas.
+  if(tipo==="Rejilla"){const lista=combos.slice(0,i%combos.length+1).filter(c=>c[2]===tipo),tumbadas=lista.reduce((l,c)=>[...l,!L.esPared(c[0],c[1])&&l.filter((_,j)=>!L.esPared(lista[j][0],lista[j][1])).length%2===0],[]),tumbada=tumbadas.at(-1),pared=L.esPared(b,face);
+   Object.assign(x,{["op"+n+"_mesh"]:tumbada?"Ranuras":["Texto","Agujeros","Ranuras"][tumbadas.slice(0,-1).filter(t=>!t).length%3],["op"+n+"_dir"]:tumbada?"A lo largo de X":"A lo largo de Y",["op"+n+"_ang"]:pared?entre(-45,45):entre(-90,90),["op"+n+"_size"]:8+Math.floor(azar()*4)})}
   if(tipo==="Pestaña")x["op"+n+"_look"]=L.CATALOGO.operaciones[tipo].find(p=>p.id==="look").choices[combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length%4];
   // El fondo de un saliente solo cuenta si lleva taladro.
   if(tipo==="Saliente"){const k=combos.slice(0,i%combos.length).filter(c=>c[2]===tipo).length;Object.assign(x,{["op"+n+"_form"]:k%2?"Cilíndrico":"Rectangular",["op"+n+"_bore"]:k===2?"Macizo":"Con taladro",["op"+n+"_end"]:k%4===1?"Pasante":"Ciego"})}
