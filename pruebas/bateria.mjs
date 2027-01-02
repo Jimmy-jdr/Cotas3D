@@ -101,6 +101,7 @@ const PRUEBAS = [
   ["pruebas/actualizador-140.py", "base", "Actualizador: instalación, repetición, migración y copias de seguridad.", "Se niega a actuar con FreeCAD o Claude Desktop abiertos."],
   ["pruebas/actualizador-procesos-140.py", "base", "Distingue Claude Desktop de Claude Code en Windows, macOS y Linux (listas simuladas)."],
   ["pruebas/actualizador-autoactualizacion-140.py", "base", "El actualizador se renueva solo y rechaza una huella manipulada.", "Se niega a actuar con FreeCAD o Claude Desktop abiertos."],
+  ["pruebas/actualizador-sedes.py", "base", "El actualizador con las dos direcciones de Cotas3D: puente, versión siguiente, dirección caída o filtrada, equipos atrasados y descargas sin mezclar.", "Usa el historial de Git. Se niega a actuar con FreeCAD o Claude Desktop abiertos."],
   ["pruebas/actualizador-claude-140.py", "base", "Conecta el MCP con todas las configuraciones de Claude Desktop, incluida Claude-Data.", "Simula las carpetas de macOS: se omite en Windows."],
   ["pruebas/actualizador-perfiles-140.py", "base", "Instala el banco en el perfil de cada versión de FreeCAD.", "Simula las carpetas de macOS: se omite en Windows."],
   ["pruebas/actualizador-desde-cero-140.py", "base", "Ordenador nuevo: FreeCAD.exe, perfil y Node.js portátil sin preguntas.", "Usa programas simulados con sh: se omite en Windows."],

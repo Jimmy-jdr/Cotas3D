@@ -17,11 +17,15 @@ import sys
 import tarfile
 import tempfile
 import uuid
-from urllib.request import build_opener, HTTPRedirectHandler
+from urllib.request import build_opener, HTTPRedirectHandler, Request
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-PAGES = "https://jimmy-jdr.github.io/Cotas3D/descargas/"
+# Primero la dirección actual. La de siempre se conserva en la última versión que tuvo, por si la otra no responde.
+SEDES = ("https://cotas3d.jaimakes.com/descargas/", "https://jimmy-jdr.github.io/Cotas3D/descargas/")
+# Cloudflare rechaza (error 1010) el nombre con el que se presenta Python si no lleva uno propio.
+AGENTE = "Cotas3D-Actualizador/1.5.0"
+MANIFIESTO = "cotas3d-estable.json"
 CONFIG = Path.home()/".cotas3d"/"actualizador.json"
 ZIP_ACTUALIZADOR = "Cotas3D-Actualizador-escritorio.zip"
 # Node.js oficial, línea LTS 24: el banco necesita Node.js 22 o posterior.
@@ -39,11 +43,24 @@ def descargar(nombre, limite, local):
         if p.stat().st_size > limite:
             raise ValueError("Archivo demasiado grande")
         return p.read_bytes()
-    with build_opener(SinRedirecciones()).open(PAGES+nombre,timeout=25) as respuesta:
-        contenido=respuesta.read(limite+1)
-    if len(contenido)>limite:
-        raise ValueError("Descarga demasiado grande")
-    return contenido
+    # El manifiesto elige la sede y los archivos salen siempre de esa: las huellas de una no valen para la otra.
+    fallo=None
+    for sede in SEDES if nombre==MANIFIESTO or not descargar.sede else (descargar.sede,):
+        try:
+            with build_opener(SinRedirecciones()).open(Request(sede+nombre,headers={"User-Agent":AGENTE}),timeout=25) as respuesta:
+                contenido=respuesta.read(limite+1)
+            if len(contenido)>limite:
+                raise ValueError("Descarga demasiado grande")
+            if nombre==MANIFIESTO: json.loads(contenido)
+        except (OSError,ValueError) as exc:
+            fallo=exc
+            continue
+        descargar.sede=sede
+        return contenido
+    raise fallo
+
+
+descargar.sede = None
 
 
 def escribir_json(p, d):
@@ -354,7 +371,7 @@ def autoactualizar(args):
     propio=Path(__file__).resolve()
     if os.environ.get("COTAS3D_AUTOACTUALIZADO") or en_repositorio(propio): return None
     try:
-        huella=json.loads(descargar("cotas3d-estable.json",64_000,args.desde)).get("actualizador")
+        huella=json.loads(descargar(MANIFIESTO,64_000,args.desde)).get("actualizador")
         if not isinstance(huella,str) or not re.fullmatch("[0-9a-f]{64}",huella): return None
         if hashlib.sha256(propio.read_bytes()).hexdigest()==huella: return None
         with ZipFile(io.BytesIO(descargar(ZIP_ACTUALIZADOR,2_000_000,args.desde))) as z:
@@ -411,7 +428,7 @@ def ejecutar(args):
         for directorio in directorios:
             if (args.perfil or directorio==elegido) and not ((directorio/"Mod").is_dir() or (directorio/"user.cfg").is_file()):
                 raise ValueError("Elige el perfil de FreeCAD, justo por encima de Mod")
-        m=json.loads(descargar("cotas3d-estable.json",64_000,args.desde))
+        m=json.loads(descargar(MANIFIESTO,64_000,args.desde))
         v=m["version"]
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",v) or not re.fullmatch("[0-9a-f]{64}",m["sha256"]):
             raise ValueError("Manifiesto no válido")

@@ -11,7 +11,7 @@ assert manifiesto["actualizador"]==hashlib.sha256(publicado).hexdigest(),"cotas3
 def preparar(h):
     """Carpeta del alumno con un actualizador anterior, fuera de cualquier repositorio, y un perfil de FreeCAD."""
     carpeta=Path(h)/"Documentos/Cotas3D-Actualizador";carpeta.mkdir(parents=True)
-    anterior=publicado.replace(b'PAGES = "',b'# version anterior\nPAGES = "',1)
+    anterior=publicado+b"\n# version anterior\n"
     (carpeta/"actualizar.py").write_bytes(anterior)
     mod=Path(h)/"perfil/Mod";mod.mkdir(parents=True)
     cfg=Path(h)/"claude_desktop_config.json";cfg.write_text('{"mcpServers":{}}')
