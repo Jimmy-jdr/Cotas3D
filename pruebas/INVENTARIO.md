@@ -79,7 +79,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `complementos/freecad/Cotas3D/pruebas/inicializacion.py` | Orden del menú y de la barra de herramientas del banco. |  |
 | `pruebas/arreglos.mjs` | Errores con botón: más de 700 entradas mal puestas, todas con un arreglo que vale y cabe; avisos y piezas que no caben. |  |
 
-## Necesita las bibliotecas de desarrollo (npm ci) (27)
+## Necesita las bibliotecas de desarrollo (npm ci) (28)
 
 | Archivo | Qué comprueba | Nota |
 |---|---|---|
@@ -94,6 +94,7 @@ Las pruebas de Fusion y SOLIDWORKS están archivadas en `archivo/fusion-solidwor
 | `pruebas/cuerpos.mjs` | Medida exacta de cada cuerpo con su nombre, girado como en la vista, y la misma, con dos decimales, en los criterios «Medida total» de las tareas. |  |
 | `pruebas/tabla-danada.mjs` | Datos guardados que no se entienden, sin pantalla: se recuperan las demás entregas, se dice qué son y viajan en la copia de seguridad. |  |
 | `pruebas/corregir-web.mjs` | Pantalla «Corregir» en ordenador y iPhone 13 emulado: cargar, rehacer piezas, parar, puntos, versiones, clases, exportar, seguimiento, copia, borrado y una entrega hecha con la app. | Necesita Playwright con Chromium; sin él se omite. |
+| `pruebas/traer-web.mjs` | Traer los datos de la dirección antigua, por mensaje o con un archivo: nada se pierde ni se pisa, y lo ajeno se rechaza. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/volver-web.mjs` | Volver a la app desde todas las páginas que abre, y descargas que no ocupan la ventana en el iPhone instalado, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/trabajo-danado-web.mjs` | Trabajo del alumno, borrador del editor y diseño propio que no se entienden: se recupera lo que vale y lo demás se aparta y se descarga, en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |
 | `pruebas/primera-vista-web.mjs` | Medida de cada cuerpo, lista de la tarea plegada con la pieza a la vista y «Acerca de», en ordenador y iPhone 13 emulado. | Necesita Playwright con Chromium; sin él se omite. |

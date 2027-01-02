@@ -1,5 +1,5 @@
 // Las dos direcciones de Cotas3D, la actual primero. El complemento de FreeCAD acepta las mismas (servidor.py).
-const ORIGENES=["https://cotas3d.jaimakes.com","https://jimmy-jdr.github.io"];
+export const ORIGENES=["https://cotas3d.jaimakes.com","https://jimmy-jdr.github.io"];
 export function esMovilCAD(equipo) {
   return /Android|iPhone|iPad|iPod/i.test(equipo.userAgent || "") ||
     (equipo.platform === "MacIntel" && equipo.maxTouchPoints > 1);

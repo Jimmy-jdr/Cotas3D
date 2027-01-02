@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trae tus datos a Cotas3D</title><meta name="robots" content="noindex"><link rel="icon" href="./icons/favicon.ico">
+<link rel="stylesheet" href="./volver.css"><link rel="stylesheet" href="./traer.css"><script src="./traer.js" defer></script></head>
+<body><a class="volver-app" href="./index.html#volver">← Volver a Cotas3D</a><main>
+  <img src="./icons/icon-192.png" width="72" height="72" alt="">
+  <h1>Trae tus datos a Cotas3D</h1>
+  <p id="estado" role="status">Abre el archivo que guardaste en la dirección antigua.</p>
+  <ul id="detalle"></ul>
+  <div class="botones">
+    <button type="button" id="elegir">Abrir mi archivo…</button>
+    <input type="file" id="archivo" accept=".json,application/json" hidden>
+    <button type="button" id="cambiar" class="secundario" hidden>Usar los de la dirección antigua</button>
+    <button type="button" id="choques" class="secundario" hidden>Descargar los de la dirección antigua</button>
+    <a class="boton secundario" id="abrir" href="./index.html">Abrir Cotas3D</a>
+  </div>
+  <p class="nota">No se sustituye nada de lo que ya tengas aquí sin que tú lo elijas. El archivo no sale de tu navegador.</p>
+</main></body></html>

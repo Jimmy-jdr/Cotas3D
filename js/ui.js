@@ -1,4 +1,4 @@
-import {iniciarActualizacion,iniciarConexion} from "./taller-local.js";
+import {iniciarActualizacion,iniciarConexion,ORIGENES} from "./taller-local.js";
 import {maximo,recorrido,motivoCama,pasaDeAntes} from "./medidas.js";
 import {medirDiseno} from "./postura.js";
 import {ESBELTA,preparada} from "./postura-textos.js";
@@ -453,6 +453,8 @@ function acceptShared(){
  tareas.salir();commit(shared);aDiseno();history.replaceState(null,"",location.pathname+location.search);return true;
  }catch{const x="Enlace de diseño no válido. Puedes cargar un diseño JSON. ";if(!valid)avisoEnlace=x;status(x);return false}}
 cuidarDescargas();
+// En la dirección de siempre no hay nada que traer.
+if(location.origin!==ORIGENES[1])for(const id of ["guiaTraer","traerDatos"])$(id).hidden=false;
 // Al volver de una guía se vuelve a donde se estaba.
 const vueltaKey="Cotas3D-vuelta";
 addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(a&&!a.hasAttribute("download")&&!a.getAttribute("href").startsWith("#"))try{sessionStorage.setItem(vueltaKey,JSON.stringify({page:currentPage,paso:pasos.paso}))}catch{}},true);
