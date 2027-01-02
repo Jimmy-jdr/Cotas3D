@@ -140,7 +140,7 @@ def crear_documento(ident,v,supuestos,peticion):
             vista.viewAxonometric()
             vista.fitAll()
         return {"pieza_id":ident,"plantilla":tipo,"revision":0,"parametros":parametros,
-                "medidas":medidas,"supuestos":supuestos,"enlace_taller":"https://jimmy-jdr.github.io/Cotas3D/#d1="+contenido}
+                "medidas":medidas,"supuestos":supuestos,"enlace_taller":"https://cotas3d.jaimakes.com/#d1="+contenido}
     except Exception:
         App.closeDocument(doc.Name)
         raise

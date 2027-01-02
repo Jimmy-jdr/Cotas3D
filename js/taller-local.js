@@ -1,3 +1,5 @@
+// Las dos direcciones de Cotas3D, la actual primero. El complemento de FreeCAD acepta las mismas (servidor.py).
+const ORIGENES=["https://cotas3d.jaimakes.com","https://jimmy-jdr.github.io"];
 export function esMovilCAD(equipo) {
   return /Android|iPhone|iPad|iPod/i.test(equipo.userAgent || "") ||
     (equipo.platform === "MacIntel" && equipo.maxTouchPoints > 1);
@@ -207,9 +209,9 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
     pendiente?.abort();
     if (document.hidden) return;
     const clave = codigo.value.trim();
-    if (!clave || location.origin !== "https://jimmy-jdr.github.io") conectado(false);
+    if (!clave || !ORIGENES.includes(location.origin)) conectado(false);
     indicador.dataset.estado = "pendiente";
-    if (location.origin !== "https://jimmy-jdr.github.io") {
+    if (!ORIGENES.includes(location.origin)) {
       indicador.textContent = "Abre Cotas3D desde su publicación oficial para conectar.";
       return;
     }
@@ -264,7 +266,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
       const ayuda=permisoNavegador(globalThis.navigator?.userAgent||"");
       indicador.textContent = denegado
         ? "Permiso de acceso local denegado. "+ayuda
-        : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD en este ordenador. "+ayuda+" Reintentando…";
+        : "Sin respuesta. Comprueba que Taller está conectado en FreeCAD en este ordenador. "+ayuda+(location.origin===ORIGENES[0]?" Si acabas de pasar a esta dirección, abre FreeCAD desde el acceso de Cotas3D para actualizar el complemento.":"")+" Reintentando…";
     } finally {
       clearTimeout(plazo);
       if (pendiente === solicitud && !document.hidden)

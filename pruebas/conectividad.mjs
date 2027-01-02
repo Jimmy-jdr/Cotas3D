@@ -32,4 +32,17 @@ const previas=solicitudes;
 elementos.conexionCad.open=false;
 elementos.conexionCad.toggle();await proximo();
 assert.equal(solicitudes,previas+1);assert.equal(elementos.conexionCabecera.textContent,"FreeCAD · Conectado");
-console.log("Correcto: diagnóstico, restauración de pestaña, caducidad y recuperación sin reenvíos.");
+// Las dos direcciones publicadas consultan a FreeCAD. Las demás, ni lo intentan.
+for(const [origin,consulta] of [["https://cotas3d.jaimakes.com",true],["https://jimmy-jdr.github.io",true],["https://jaimakes.com",false],["https://cotas3d.jaimakes.com.otro.example",false]]){
+  location.origin=origin;const antes=solicitudes;await proximo();
+  assert.equal(solicitudes>antes,consulta,origin);
+  assert.equal(elementos.estadoFreeCAD.textContent,consulta?"FreeCAD conectado":"Abre Cotas3D desde su publicación oficial para conectar.",origin);
+}
+// Si FreeCAD no responde, dice qué hacer a quien acaba de pasar a la dirección nueva. En la de siempre, no.
+globalThis.fetch=async()=>{throw new TypeError("Failed to fetch")};
+for(const [origin,avisa] of [["https://cotas3d.jaimakes.com",true],["https://jimmy-jdr.github.io",false]]){
+  location.origin=origin;await proximo();
+  assert.equal(elementos.estadoFreeCAD.dataset.estado,"error");
+  assert.equal(/abre FreeCAD desde el acceso de Cotas3D para actualizar el complemento/.test(elementos.estadoFreeCAD.textContent),avisa,elementos.estadoFreeCAD.textContent);
+}
+console.log("Correcto: diagnóstico, restauración de pestaña, caducidad y recuperación sin reenvíos, desde las dos direcciones.");

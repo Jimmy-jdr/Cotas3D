@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory() as carpeta, patch.object(adaptador,"compartir
     motor.modo="proponer";res=crear()
     assert res["medidas"]=={"envolvente_mm":[60,40,4],"taladros":6} and len(res["supuestos"])==2 and len(docs)==1
     assert crear()["error"]=="datos_incoherentes" and len(docs)==1
+    assert res["enlace_taller"].startswith("https://cotas3d.jaimakes.com/#d1="),res["enlace_taller"][:60]
     data=json.loads(base64.urlsafe_b64decode(res["enlace_taller"].split("#d1=")[1]+"==="))
     assert data["pieza_id"]==ident and data["values"]["pitch"]==20
     assert orden("listar_piezas")["piezas"][0]["pieza_id"]==ident

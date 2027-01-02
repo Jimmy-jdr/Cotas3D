@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'complementos/freecad/Cotas3D'))
-from cotas3d_fc.servidor import ORIGEN, PUERTO, Peticion
+from cotas3d_fc.servidor import ORIGEN, ORIGENES, PUERTO, Peticion
 
 def procesar(metodo='POST',origen=ORIGEN,host=None,clave='prueba',body=b'{"id":"placa"}', ruta='/placa'):
     cabecera = (f'{metodo} {ruta} HTTP/1.1\r\nHost: {host or "127.0.0.1:"+str(PUERTO)}\r\n'
@@ -36,6 +36,17 @@ assert b'403 Forbidden' in procesar(ruta='/otro')
 assert b'Access-Control-Allow-Origin:' not in procesar(origen='https://otro.example')
 assert b'400 Bad Request' in procesar(body=b'x')
 assert b'400 Bad Request' in procesar(body=b'x'*100001)
+# Las dos direcciones publicadas conectan, y cada una recibe su propio permiso. Las parecidas, no.
+assert set(ORIGENES)=={'https://cotas3d.jaimakes.com','https://jimmy-jdr.github.io'}
+for origen in ORIGENES:
+    for respuesta in (procesar(origen=origen),procesar('OPTIONS',origen=origen),procesar('GET',ruta='/estado',origen=origen)):
+        cabeceras=respuesta.split(b'\r\n\r\n')[0].split(b'\r\n')
+        assert b'200 OK' in cabeceras[0],respuesta
+        assert [c for c in cabeceras if c.startswith(b'Access-Control-Allow-Origin:')]==[b'Access-Control-Allow-Origin: '+origen.encode()],cabeceras
+        assert b'Vary: Origin' in cabeceras
+for origen in ('https://cotas3d.jaimakes.com.otro.example','http://cotas3d.jaimakes.com','https://jaimakes.com','https://radioenlace.jaimakes.com','null'):
+    for respuesta in (procesar(origen=origen),procesar('OPTIONS',origen=origen)):
+        assert b'403 Forbidden' in respuesta and b'Access-Control-Allow-Origin' not in respuesta,(origen,respuesta)
 print('HTTP: envío, preflight, autenticación, origen, destino, ruta, formato y tamaño comprobados sobre streams.')
 
 from unittest.mock import patch

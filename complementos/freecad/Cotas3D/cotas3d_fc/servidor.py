@@ -12,7 +12,9 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PUERTO = 49321
-ORIGEN = "https://jimmy-jdr.github.io"
+# Las dos direcciones de Cotas3D: la actual y la de siempre, que se conserva para quien no haya cambiado.
+ORIGENES = ("https://cotas3d.jaimakes.com", "https://jimmy-jdr.github.io")
+ORIGEN = ORIGENES[0]
 
 class Trabajo:
     def __init__(self, datos):
@@ -42,7 +44,7 @@ class Peticion(BaseHTTPRequestHandler):
         self.connection.settimeout(8)
 
     def permitido(self):
-        return (self.path in ("/solido", "/placa", "/estado", "/contrato", "/emparejar") and self.headers.get("Origin") == ORIGEN and
+        return (self.path in ("/solido", "/placa", "/estado", "/contrato", "/emparejar") and self.headers.get("Origin") in ORIGENES and
                 self.headers.get("Host") == "127.0.0.1:"+str(self.server.server_port))
 
     def responder(self, estado, contenido):
@@ -50,7 +52,8 @@ class Peticion(BaseHTTPRequestHandler):
         datos = json.dumps(contenido, ensure_ascii=False).encode("utf-8")
         self.send_response(estado)
         if self.permitido():
-            self.send_header("Access-Control-Allow-Origin", ORIGEN)
+            self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin"))
+            self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Private-Network", "true")
