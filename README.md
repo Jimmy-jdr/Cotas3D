@@ -1,6 +1,6 @@
 # Cotas3D · Taller de diseño para FP
 
-Cotas3D permite dimensionar 19 piezas paramétricas, inspeccionar sus sólidos y preparar archivos para fabricación. El alumnado trabaja en milímetros y puede conservar las cotas en JSON. [Abrir el Taller](https://jimmy-jdr.github.io/Cotas3D/)
+Cotas3D permite dimensionar 19 piezas paramétricas, inspeccionar sus sólidos y preparar archivos para fabricación. El alumnado trabaja en milímetros y puede conservar las cotas en JSON. [Abrir el Taller](https://cotas3d.jaimakes.com/)
 
 ## Publicar y actualizar el ordenador
 

@@ -1,2 +1,2 @@
-Cotas3D 1.4.0 · FreeCAD
+Cotas3D 1.5.0 · FreeCAD
 Abre Guia.html para instalar y usar el banco. Guia-IA.html explica el trabajo con Claude. Node.js 22 o posterior permite regenerar las plantillas que requieren el motor.

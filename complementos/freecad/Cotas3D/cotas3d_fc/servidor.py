@@ -83,7 +83,7 @@ class Peticion(BaseHTTPRequestHandler):
         perfil = hashlib.sha256(token.encode("ascii")).hexdigest() if token.startswith("p1_") else None
         self.server.ultimo_contacto = (time.monotonic(), perfil)
         disponibles = [p for p in EDITABLES if estado["ok"] or p not in REQUIEREN_NODE]
-        self.responder(200, {"conexion":"activa","version":"1.4.0","parametricas":disponibles,
+        self.responder(200, {"conexion":"activa","version":"1.5.0","parametricas":disponibles,
                              "requieren_node":list(REQUIEREN_NODE),"node_ok":estado["ok"],
                              "node_version":estado["version"],"envio_solidos":True,"emparejamiento":True,"cotas_termica":True,"ventilacion":True,"medidas_grandes":True,"pestanas":True,"avellanado_doble":True})
 

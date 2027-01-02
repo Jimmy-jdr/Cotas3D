@@ -75,7 +75,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
   function capacidades(datos){
     requierenNode=datos.requieren_node||[];nodeOK=datos.node_ok;
     const aviso=porId("actualizarBancoCAD");
-    if(aviso)aviso.hidden=compararVersion(datos.version,"1.4.0")>=0&&datos.emparejamiento===true;
+    if(aviso)aviso.hidden=compararVersion(datos.version,"1.5.0")>=0&&datos.emparejamiento===true;
     versionBanco=datos.version;parametricas=Array.isArray(datos.parametricas)?datos.parametricas:[];admiteSolidos=datos.envio_solidos===true;cotasTermica=datos.cotas_termica===true;ventilacion=datos.ventilacion===true;medidasGrandes=datos.medidas_grandes===true;pestanas=datos.pestanas===true;avellanadoDoble=datos.avellanado_doble===true;}
   const recuperar=document.getElementById("recuperarCAD");
   async function contrato(accion,id,extra,signal){
@@ -367,7 +367,7 @@ export function iniciarConexion(disenoActual, actualizarBotones, taller) {
 }
 
 // Se enseña una vez a quien ya usaba la app. Al publicar novedades sin cambiar de versión, basta con cambiar la marca y el texto.
-export const NOVEDADES = {marca: "1.4.0 · arreglos", texto: "Novedades: las tareas fijan con qué se calcula la masa, y «Corregir» ya no pierde nada con dos pestañas abiertas. En Pieza nueva, un taladro se puede avellanar por las dos caras. Las guías tienen un botón para volver a la app. Si usas FreeCAD, pasa el actualizador, que está en Descargas."};
+export const NOVEDADES = {marca: "1.5.0", texto: "Novedades: Cotas3D se muda a cotas3d.jaimakes.com. Tus datos se podrán llevar con un botón. Si usas FreeCAD, pasa el actualizador, que está en Descargas."};
 // «nuevo»: es la primera vez que entra, y no hay novedades que contarle.
 export function iniciarActualizacion(prepararRecarga, nuevo = false) {
   const sw = navigator.serviceWorker;

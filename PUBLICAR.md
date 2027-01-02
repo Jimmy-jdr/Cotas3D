@@ -14,7 +14,7 @@ Sustituye como referencia a `PUBLICAR-1.3.7.md`, que describe el paso de la 1.3.
 
 | Paso | Orden | Qué produce | Estado comprobado |
 |---|---|---|---|
-| 1. Paquetes de la web | `npm run build` (`build.mjs`) | `app.js`, `js/engine.js`, bloque de identidad de `index.html`, `manifest.json` | Reproduce exactamente los archivos del repositorio (`pruebas/build-reproducible.mjs`) |
+| 1. Paquetes de la web | `npm run build` (`build.mjs`) | `app.js`, `traer.js`, `js/engine.js`, bloque de identidad de `index.html`, `manifest.json` | Reproduce exactamente los archivos del repositorio (`pruebas/build-reproducible.mjs`) |
 | 2. Motor del banco | lo llama `build.mjs` (`scripts/sincronizar-motor.mjs`) | Copia el motor de la web en `complementos/freecad/Cotas3D/motor/` | Correcto: coinciden los SHA-256 (`pruebas/fase-a-motor.mjs`) |
 | 3. Contrato | lo llama `build.mjs` (`scripts/contract.mjs`) | `intercambio/design-1.schema.json`, `ejemplos/intercambio/*.json`, `pruebas/invalidos/*.json` | Sin cambios al regenerarlo |
 | 4. Guía | lo llama `build.mjs` (`scripts/guide.mjs`) | `intercambio/guia.html` | Sin cambios al regenerarlo |
@@ -36,24 +36,24 @@ Tras cualquier cambio, en este orden: `python3 scripts/publicar-escritorio.py` (
 2. **El ZIP del MCP se empaqueta a mano.**
 3. **`pruebas/motor-publicado.mjs` fija la huella de `js/engine.js`.** Si cambia el motor hay que actualizarla, junto con los nombres internos que usa.
 
-## 4. Dónde aparece «1.4.0» escrita a mano
+## 4. Dónde aparece la versión («1.5.0») escrita a mano
 
 Hay que cambiarla en todos estos sitios en cada versión (o generarla desde una sola fuente, ver propuesta).
 
 **Fuentes de la web y del banco (cambian el comportamiento):**
 
 - `package.json` (`version`) y `package-lock.json` (2 veces)
-- `js/config.js` → `PROJECT.version` (de aquí salen la caché y el texto «Cotas3D 1.4.0»)
-- `js/ui.js` → encabezado «Cotas3D 1.4.0» de las novedades
-- `js/taller-local.js` → versión mínima del banco para ocultar el aviso de actualización (`compararVersion(datos.version,"1.4.0")`), y `NOVEDADES`: marca y texto del aviso que ve una vez quien ya usaba la app. Cámbialos en cada publicación con novedades, aunque la versión sea la misma
+- `js/config.js` → `PROJECT.version` (de aquí salen la caché y el texto «Cotas3D 1.5.0»)
+- `js/taller-local.js` → versión mínima del banco para ocultar el aviso de actualización (`compararVersion(datos.version,"1.5.0")`), y `NOVEDADES`: marca y texto del aviso que ve una vez quien ya usaba la app. Cámbialos en cada publicación con novedades, aunque la versión sea la misma
 - `complementos/freecad/Cotas3D/package.xml` → `<version>`
 - `complementos/freecad/Cotas3D/cotas3d_fc/servidor.py` → versión que el banco anuncia en `/estado`
 - `complementos/freecad/Cotas3D/cotas3d_fc/ensayo.py` → versión del complemento en los informes
-- `complementos/freecad/Cotas3D/cotas3d_mcp.py` → `serverInfo.version` y el mensaje «Instala el banco FreeCAD 1.4.0»
+- `complementos/freecad/Cotas3D/cotas3d_mcp.py` → `serverInfo.version` y el mensaje «Instala el banco FreeCAD 1.5.0»
+- `complementos/actualizador/actualizar.py` → `AGENTE`, el nombre con el que el actualizador se presenta al descargar
 - `descargas/cotas3d-estable.json` → versión del manifiesto del actualizador
-- `scripts/cache.mjs` → nombres de `Cotas3D-FreeCAD-1.4.0.zip` y `Cotas3D-MCP-1.4.0.zip`
+- `scripts/cache.mjs` → nombres de `Cotas3D-FreeCAD-1.5.0.zip` y `Cotas3D-MCP-1.5.0.zip`
 - `scripts/manual.py` → título y pie del PDF (2 veces)
-- `index.html` → enlaces de descarga del banco y del MCP, y de `intercambio/actualizar-1.4.0.html`
+- `index.html` → enlaces de descarga del banco y del MCP. La guía `intercambio/actualizar-1.4.0.html` conserva su nombre mientras sus pasos no cambien
 
 **Documentación (títulos y texto):** `docs/manual.html`, `docs/freecad.html`, `complementos/freecad/Cotas3D/Guia.html`, `Guia-IA.html`, `LEEME.txt`, `intercambio/conexion.html`, `intercambio/ia-1.2.5.html`.
 

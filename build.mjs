@@ -11,7 +11,7 @@ await build({entryPoints:['js/postura-worker.js'],bundle:true,format:'esm',minif
 // Se carga sin empaquetar: un módulo que importara faltaría en la caché y la app no se abriría sin conexión.
 if(/^\s*import\b/m.test(readFileSync('js/taller-local.js','utf8')))throw Error('taller-local.js no puede importar otros módulos.');
 writeFileSync('app.js',readFileSync('app.js','utf8').replaceAll('from"./config.js"','from"./js/config.js"').replaceAll('from"./taller-local.js"','from"./js/taller-local.js"'));
-const homeURL="https://jimmy-jdr.github.io/Cotas3D/";
+const homeURL="https://cotas3d.jaimakes.com/";
 const meta='<title>'+PROJECT.name+'</title><meta property="og:title" content="'+PROJECT.name+'"><meta property="og:site_name" content="'+PROJECT.name+'"><meta property="og:type" content="website"><meta property="og:url" content="'+homeURL+'"><meta property="og:image" content="'+homeURL+'icons/icon-512.png"><meta property="og:description" content="Diseña, imprime y comprueba piezas paramétricas."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+PROJECT.name+'"><meta name="application-name" content="'+PROJECT.name+'"><meta name="apple-mobile-web-app-title" content="'+PROJECT.name+'">';
 writeFileSync('index.html',readFileSync('index.html','utf8').replace(/<!-- identidad -->[\s\S]*?<!-- \/identidad -->/,'<!-- identidad -->'+meta+'<!-- /identidad -->'));
 const icons=[['icon-192.png',192,'any'],['icon-512.png',512,'any'],['icon-maskable-512.png',512,'maskable']];

@@ -34,7 +34,7 @@ class Ensayo(BaseHTTPRequestHandler):
             return self.send_error(503, "Corte de red de prueba")
         datos = archivo.read_bytes()
         if relativo == "service-worker.js" and edicion in ("rota", "siguiente"):
-            datos = datos.replace(b"1.4.0-", b"1.4.0-siguiente-")
+            datos = datos.replace(b"1.5.0-", b"1.5.0-siguiente-")
         self.responder(datos, mimetypes.guess_type(archivo.name)[0] or "application/octet-stream")
 
     def responder(self, datos, tipo):

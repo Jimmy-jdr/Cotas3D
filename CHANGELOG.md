@@ -1,3 +1,13 @@
+# 1.5.0 · 2 de enero de 2027 · Cotas3D se muda a cotas3d.jaimakes.com
+
+Actualiza FreeCAD en los ordenadores del aula antes de usar la dirección nueva: el banco anterior solo se conecta con la de siempre. Los diseños, enlaces, tareas, entregas y copias guardados se abren igual.
+
+- **Dirección nueva:** cotas3d.jaimakes.com. La de siempre funciona igual por ahora.
+- **Traer tus datos:** una página los recoge de la dirección antigua, con un botón o con un archivo. No sustituye lo que ya tengas: suma lo que falta y te avisa de lo que no coincide, para que elijas. Pasan de una página a otra dentro del navegador, sin servidor. La conexión con FreeCAD no se lleva: hay que volver a emparejarlo.
+- **FreeCAD** se conecta desde las dos direcciones, y solo desde ellas.
+- **El actualizador** busca primero en la dirección nueva y, si no responde, en la de siempre. El que ya está instalado se renueva solo.
+- Las piezas creadas en FreeCAD enlazan con la dirección nueva.
+
 # 1.4.0 · 28 de diciembre de 2026 · Arreglos del aula y avellanado por las dos caras
 
 Actualiza FreeCAD en los ordenadores del aula: el banco anterior no conoce el avellanado por las dos caras. Los diseños, enlaces, tareas, entregas y copias guardados se abren igual.

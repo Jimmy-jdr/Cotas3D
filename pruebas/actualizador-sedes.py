@@ -21,7 +21,7 @@ def con_version(v):
         for i in a.infolist():
             datos=a.read(i)
             if i.filename=="Cotas3D/package.xml":
-                antes=datos;datos=datos.replace(f"<version>{version}</version>".encode(),f"<version>{v}</version>".encode());assert datos!=antes
+                marca=f"<version>{version}</version>".encode();assert datos.count(marca)==1;datos=datos.replace(marca,f"<version>{v}</version>".encode())
             b.writestr(i,datos)
     return salida.getvalue()
 
