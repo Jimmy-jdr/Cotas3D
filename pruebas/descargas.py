@@ -30,7 +30,7 @@ class Descargas(HTMLParser):
 root = Path(__file__).resolve().parents[1]
 panel = Descargas()
 panel.feed((root/'index.html').read_text(encoding='utf-8'))
-assert panel.enlaces[0] == ['./docs/manual.pdf','./descargas/Cotas3D-Actualizador-escritorio.zip','./ejemplos/caja-esp32-dht22.json']
+assert panel.enlaces[0] == ['./docs/manual.pdf','./descargas/Cotas3D-Actualizador-escritorio.zip','./ejemplos/caja-esp32-dht22.json','./traer.html']
 todos = sum(panel.enlaces, [])
 assert len(todos) == len(set(todos))
 for ruta in todos:
@@ -44,4 +44,4 @@ for ruta in todos:
 assert {'guiaIAEquipo','movilIAEquipo','manualPDF','ficha','reportStatus'} <= set(panel.ids)
 assert json.loads((root/'manifest.json').read_text())['id'] == '/Cotas3D/'
 assert "id:'/Cotas3D/'" in (root/'build.mjs').read_text()
-print(f'{len(todos)} enlaces únicos con destino, tres accesos principales en orden, controles de escritorio y móvil e identidad PWA correctos.')
+print(f'{len(todos)} enlaces únicos con destino, cuatro accesos principales en orden, controles de escritorio y móvil e identidad PWA correctos.')

@@ -40,7 +40,8 @@ const corregir=async p=>{await aTareas(p);await p.locator("#aula>summary").click
 const notas=p=>p.$$eval("#aula-tabla tbody tr",l=>l.map(f=>f.innerText.replace(/\s+/g," ")));
 const estado=(p,re)=>p.waitForFunction(t=>new RegExp(t).test(document.getElementById("estado").textContent),re.source);
 const archivo=(p,x,nombre="datos.json")=>p.setInputFiles("#archivo",{name:nombre,mimeType:"application/json",buffer:Buffer.from(typeof x==="string"?x:JSON.stringify(x))});
-const foto=async(p,n)=>{if(capturas)await p.screenshot({path:join(capturas,"traer-"+n+".png"),fullPage:true})};
+// La batería pasa un archivo .json a las pruebas de su categoría: no es una carpeta de capturas.
+const foto=async(p,n)=>{if(capturas&&!capturas.endsWith(".json"))await p.screenshot({path:join(capturas,"traer-"+n+".png"),fullPage:true})};
 
 async function caso(nombre,equipo,prueba,{modo="completo"}={}){
  const ctx=await navegador.newContext({...equipo,serviceWorkers:"block",acceptDownloads:true,locale:"es-ES"}),errores=[],fuera=[];ctx.setDefaultTimeout(20000);
