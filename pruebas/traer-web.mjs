@@ -103,6 +103,8 @@ await Promise.all([
   // Puede quedarse con los antiguos: los de aquí se guardan antes en un archivo, y se puede volver a ellos.
   assert.equal(JSON.parse(await baja("#cambiar")).local["Cotas3D-design"],habia.local["Cotas3D-design"]);await estado(w,/^Cambiado/);assert.equal((await datos(w)).local["Cotas3D-design"],antes.local["Cotas3D-design"]);
   assert.match(await w.textContent("#cambiar"),/los que había aquí/);await w.click("#cambiar");await estado(w,/^Recuperado/);assert.deepEqual(await datos(w),ahora);
+  // Con los antiguos puestos, abrir otro archivo empieza de nuevo: el botón vuelve a ofrecer los de ese archivo.
+  await Promise.all([w.waitForEvent("download"),w.click("#cambiar")]);await estado(w,/^Cambiado/);await archivo(w,copiaDe(habia));await estado(w,/^No se ha añadido/);assert.match(await w.textContent("#cambiar"),/^Usar los de la dirección antigua/);assert(await w.isVisible("#choques"));
  }),
  caso("lo que la app guarda sola no es trabajo de nadie",ordenador,async(ctx,p)=>{
   // Si la app cambia el diseño o la tarea con que arranca, hay que añadirlos a INICIALES, aquí y en la página de mudanza.

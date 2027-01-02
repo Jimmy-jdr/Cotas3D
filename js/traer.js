@@ -79,11 +79,12 @@ function pintar(r){
  $('choques').onclick=()=>bajar(r.choques.local[DISENO]&&ch.length===1?r.choques.local[DISENO]:{formato:FORMATO,v:1,...r.choques},'Cotas3D-direccion-antigua.json');
  // «otros»: los que no están puestos. Al cambiar se guardan los de aquí en un archivo y el botón permite volver a ellos.
  let otros=r.choques,cambiado=false;
+ const rotulo=()=>{$('cambiar').textContent=cambiado?'Volver a los que había aquí':'Usar los de la dirección antigua'};rotulo();
  $('cambiar').onclick=async()=>{
   const deAqui=await leerDeAqui(otros).catch(()=>null);if(deAqui&&!cambiado)bajar(deAqui,'Cotas3D-antes-del-cambio.json');
   try{if(!deAqui)throw Error();await cambiar(otros)}catch{if(deAqui)await cambiar(deAqui).catch(()=>{});$('estado').textContent='No se han podido cambiar. Siguen los que había.';return}
   otros=deAqui;cambiado=!cambiado;botones(!cambiado);$('detalle').replaceChildren(...(cambiado?[]:aviso));
-  $('cambiar').textContent=cambiado?'Volver a los que había aquí':'Usar los de la dirección antigua';
+  rotulo();
   $('estado').textContent=cambiado?'Cambiado: ahora tienes los de la dirección antigua. Hasta que salgas de esta página puedes volver a los que había aquí.':'Recuperado: vuelves a tener los que había aquí.';
  };
  $('abrir').classList.remove('secundario');$('elegir').classList.add('secundario');
